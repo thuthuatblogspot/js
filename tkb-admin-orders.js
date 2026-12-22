@@ -275,13 +275,6 @@
 
   /* =========================================
      NORMALIZE ORDER DATA
-
-     Hỗ trợ cả hai dạng:
-     customerName / phone / email / note
-
-     Và:
-     customer.name / customer.phone /
-     customer.email / customer.note
   ========================================= */
   function normalizeOrder(raw) {
     raw = raw && typeof raw === 'object' ? raw : {};
@@ -351,15 +344,11 @@
     order.itemsText = raw.itemsText || buildItemsText(normalizedItems);
 
     order.total = parseMoney(
-      raw.total != null
-        ? raw.total
-        : raw.subtotal
+      raw.total != null ? raw.total : raw.subtotal
     );
 
     order.subtotal = parseMoney(
-      raw.subtotal != null
-        ? raw.subtotal
-        : order.total
+      raw.subtotal != null ? raw.subtotal : order.total
     );
 
     order.status = normalizeStatus(raw.status);
@@ -1138,38 +1127,78 @@
   }
 
   /* =========================================
-     FIREBASE TOKEN
+     FIREBASE TOKEN - FIXED
+     Hỗ trợ:
+     1. auth.currentUser.getIdToken()
+     2. auth.getIdToken()
   ========================================= */
   function getFirebaseToken() {
-    if (!window.tkbAdminAuth ||
-        typeof window.tkbAdminAuth.getIdToken !== 'function') {
+    var auth = window.tkbAdminAuth;
+
+    if (!auth) {
       return Promise.reject(
-        new Error('Không tìm thấy hàm lấy Firebase ID Token.')
+        new Error('Không tìm thấy Firebase Auth. Vui lòng tải lại trang.')
       );
     }
 
-    return window.tkbAdminAuth.getIdToken(false).then(function (token) {
-      if (token) return token;
+    var user = auth.currentUser;
+    var getToken = null;
+    var tokenContext = null;
 
-      // Token chưa có hoặc đã hết hạn: yêu cầu Firebase làm mới.
-      return window.tkbAdminAuth.getIdToken(true);
-    }).then(function (token) {
-      if (!token) {
-        throw new Error(
-          'Không lấy được Firebase ID Token. Vui lòng đăng xuất và đăng nhập lại.'
-        );
-      }
+    if (user && typeof user.getIdToken === 'function') {
+      getToken = user.getIdToken;
+      tokenContext = user;
+    } else if (typeof auth.getIdToken === 'function') {
+      getToken = auth.getIdToken;
+      tokenContext = auth;
+    }
 
-      return token;
-    });
+    if (!getToken) {
+      return Promise.reject(
+        new Error(
+          'Không tìm thấy hàm lấy Firebase ID Token. ' +
+          'Hãy kiểm tra cấu hình Firebase Auth.'
+        )
+      );
+    }
+
+    function requestToken(forceRefresh) {
+      return Promise.resolve(
+        getToken.call(tokenContext, forceRefresh)
+      );
+    }
+
+    return requestToken(false)
+      .catch(function () {
+        return requestToken(true);
+      })
+      .then(function (token) {
+        if (!token) {
+          return requestToken(true);
+        }
+
+        return token;
+      })
+      .then(function (token) {
+        if (!token || typeof token !== 'string') {
+          throw new Error(
+            'Không lấy được Firebase ID Token. ' +
+            'Vui lòng đăng xuất và đăng nhập lại.'
+          );
+        }
+
+        return token;
+      });
   }
 
   /* =========================================
-     API REQUEST
+     API REQUEST - FIXED
   ========================================= */
   function callOrderApi(payload) {
     if (!requireAdmin()) {
-      return Promise.reject(new Error('Không có quyền Admin.'));
+      return Promise.reject(
+        new Error('Không có quyền Admin.')
+      );
     }
 
     var body = Object.assign({
@@ -1178,9 +1207,12 @@
 
     return getFirebaseToken().then(function (token) {
       if (!isAuthorized()) {
-        throw new Error('Phiên Admin đã hết hạn. Vui lòng đăng nhập lại.');
+        throw new Error(
+          'Phiên Admin đã hết hạn. Vui lòng đăng nhập lại.'
+        );
       }
 
+      body.blogId = BLOG_ID;
       body.idToken = token;
 
       var controller = typeof AbortController === 'function'
@@ -1201,7 +1233,16 @@
         body: JSON.stringify(body),
         signal: controller ? controller.signal : undefined
       }).then(function (response) {
-        return response.text().then(function (text) {
+        return response.text().then(function (responseText) {
+          var text = String(responseText || '').trim();
+
+          if (!text) {
+            throw new Error(
+              'Google Apps Script trả về dữ liệu rỗng. ' +
+              'Hãy kiểm tra lại Web App.'
+            );
+          }
+
           var data;
 
           try {
@@ -1209,27 +1250,40 @@
           } catch (error) {
             throw new Error(
               'Google Apps Script không trả về JSON hợp lệ. ' +
-              'Hãy kiểm tra URL triển khai Web App và quyền truy cập.'
+              'Hãy kiểm tra URL triển khai Web App, quyền truy cập ' +
+              'và phiên bản Apps Script.'
             );
           }
 
-          if (!data || typeof data !== 'object') {
-            throw new Error('Phản hồi từ máy chủ không hợp lệ.');
+          if (
+            !data ||
+            typeof data !== 'object' ||
+            Array.isArray(data)
+          ) {
+            throw new Error(
+              'Phản hồi từ máy chủ không đúng định dạng.'
+            );
           }
 
           if (!response.ok) {
             throw new Error(
               data.message ||
               data.error ||
-              ('HTTP ' + response.status)
+              ('Lỗi HTTP ' + response.status)
             );
           }
 
-          if (data.ok === false || data.success === false || data.error) {
+          if (
+            data.ok === false ||
+            data.success === false ||
+            data.error
+          ) {
+            var serverError = data.message || data.error;
+
             throw new Error(
-              data.message ||
-              data.error ||
-              'Google Apps Script từ chối yêu cầu.'
+              typeof serverError === 'string'
+                ? serverError
+                : 'Google Apps Script từ chối yêu cầu.'
             );
           }
 
@@ -1237,10 +1291,18 @@
         });
       }).catch(function (error) {
         if (error && error.name === 'AbortError') {
-          throw new Error('Yêu cầu quá thời gian chờ. Vui lòng thử lại.');
+          throw new Error(
+            'Yêu cầu quá thời gian chờ. Vui lòng thử lại.'
+          );
         }
 
-        throw error;
+        if (error && error.message) {
+          throw error;
+        }
+
+        throw new Error(
+          'Không thể kết nối Google Apps Script.'
+        );
       }).finally(function () {
         if (timer) clearTimeout(timer);
       });
@@ -1735,8 +1797,6 @@
 
   /* =========================================
      SAVE EDITED ORDER
-
-     QUAN TRỌNG:
      Backend nhận:
      order.customer.name
      order.customer.phone
@@ -1833,9 +1893,6 @@
         submitButton.textContent = 'Lưu thay đổi';
       }
 
-      /*
-       * Cập nhật dữ liệu giao diện sau khi API xác nhận thành công.
-       */
       targetOrder.customerName = customerName;
       targetOrder.phone = phone;
       targetOrder.email = email;
