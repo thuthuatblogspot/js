@@ -1,0 +1,854 @@
+(function () {
+  'use strict';
+
+  var root = document.getElementById('tkb-admin');
+  if (!root || root.dataset.tkbShellInit === 'true') return;
+  root.dataset.tkbShellInit = 'true';
+
+  var BLOG_ID = (window.tkbAdminAuth && window.tkbAdminAuth.blogId) || '1452417794068999357';
+  var BLOG_BASE_URL = 'https://www.thietkeblogspot.com';
+  var LOGIN_PAGE_URL = (window.tkbAdminAuth && window.tkbAdminAuth.loginPageUrl) || (BLOG_BASE_URL + '/p/login.html');
+  var BLOGGER_API_KEY = 'AIzaSyAvhka1h4zAy7kIDiDTH_bbW7vjrXa5JsY';
+  var FEED_PAGE_SIZE = 20;
+  var MSG_AUTO_HIDE_MS = 3500;
+
+  var SHARED_BLOG_INFO_KEY = 'tkb_shared_blog_info_' + BLOG_ID;
+  var SHARED_BLOG_INFO_TTL = 5 * 60 * 1000;
+  var DEFAULT_BLOG_DESC = 'Thiết kế Blogspot - Chia sẻ giao diện, thủ thuật và giải pháp web';
+
+  var COPY_DEFAULT_HTML = '&#128203; Sao chép UID';
+  var COPY_DONE_HTML = '&#10003; Đã sao chép UID';
+
+  var sectionTitles = {
+    overview: 'TRANG QUẢN TRỊ · TỔNG QUAN',
+    orders: 'TRANG QUẢN TRỊ · ĐƠN HÀNG',
+    'order-detail': 'TRANG QUẢN TRỊ · CHI TIẾT ĐƠN HÀNG',
+    customers: 'TRANG QUẢN TRỊ · KHÁCH HÀNG',
+    'customer-detail': 'TRANG QUẢN TRỊ · CHI TIẾT KHÁCH HÀNG',
+    posts: 'TRANG QUẢN TRỊ · BÀI VIẾT',
+    pages: 'TRANG QUẢN TRỊ · TRANG',
+    comments: 'TRANG QUẢN TRỊ · BÌNH LUẬN',
+    blog: 'TRANG QUẢN TRỊ · THÔNG TIN BLOG'
+  };
+
+  var sections = {
+    overview: document.getElementById('tkb-sec-overview'),
+    blog: document.getElementById('tkb-sec-blog'),
+    posts: document.getElementById('tkb-sec-posts'),
+    pages: document.getElementById('tkb-sec-pages'),
+    comments: document.getElementById('tkb-sec-comments'),
+    orders: document.getElementById('tkb-sec-orders'),
+    'order-detail': document.getElementById('tkb-sec-order-detail'),
+    customers: document.getElementById('tkb-sec-customers'),
+    'customer-detail': document.getElementById('tkb-sec-customer-detail')
+  };
+
+  var elNav = document.getElementById('tkb-adm-nav');
+  var elPageTitle = document.getElementById('tkb-page-title');
+  var elMsg = document.getElementById('tkb-adm-msg');
+  var elPostLabel = document.getElementById('tkb-posts-label');
+  var elBackdrop = document.getElementById('tkb-backdrop');
+  var elMobileToggle = document.getElementById('tkb-mobile-toggle');
+  var elCollapseBtn = document.getElementById('tkb-collapse-btn');
+
+  var activeSection = 'overview';
+  var pendingDeepLink = null;
+  var sharedBlogInfoLoading = false;
+  var msgTimer = null;
+
+  var feedState = {
+    posts: {
+      path: '/feeds/posts/default', cbPrefix: 'tkbPostsCb', tbodyId: 'tkb-posts-tbody',
+      searchId: 'tkb-posts-search', sizeId: 'tkb-posts-size', reloadId: 'tkb-posts-reload',
+      prevId: 'tkb-posts-prev', nextId: 'tkb-posts-next', moreId: 'tkb-posts-more',
+      pageId: 'tkb-posts-page', metaId: 'tkb-posts-meta', badgeId: 'tkb-nav-cnt-posts',
+      items: [], total: 0, nextStart: 1, hasMore: true, loading: false, page: 1, pageSize: 20,
+      colspan: 4, emptyText: 'Vui lòng đăng nhập Admin để xem bài viết.'
+    },
+    pages: {
+      path: '/feeds/pages/default', cbPrefix: 'tkbPagesCb', tbodyId: 'tkb-pages-tbody',
+      searchId: 'tkb-pages-search', sizeId: 'tkb-pages-size', reloadId: 'tkb-pages-reload',
+      prevId: 'tkb-pages-prev', nextId: 'tkb-pages-next', moreId: 'tkb-pages-more',
+      pageId: 'tkb-pages-page', metaId: 'tkb-pages-meta', badgeId: 'tkb-nav-cnt-pages',
+      items: [], total: 0, nextStart: 1, hasMore: true, loading: false, page: 1, pageSize: 20,
+      colspan: 4, emptyText: 'Vui lòng đăng nhập Admin để xem trang.'
+    },
+    comments: {
+      path: '/feeds/comments/default', cbPrefix: 'tkbCommentsCb', tbodyId: 'tkb-comments-tbody',
+      searchId: 'tkb-comments-search', sizeId: 'tkb-comments-size', reloadId: 'tkb-comments-reload',
+      prevId: 'tkb-comments-prev', nextId: 'tkb-comments-next', moreId: 'tkb-comments-more',
+      pageId: 'tkb-comments-page', metaId: 'tkb-comments-meta', badgeId: 'tkb-nav-cnt-comments',
+      items: [], total: 0, nextStart: 1, hasMore: true, loading: false, page: 1, pageSize: 20,
+      colspan: 4, emptyText: 'Vui lòng đăng nhập Admin để xem bình luận.'
+    }
+  };
+
+  var blogMeta = {
+    id: BLOG_ID, title: 'Thiết kế Blogspot', description: DEFAULT_BLOG_DESC,
+    url: BLOG_BASE_URL + '/', locale: 'vi', published: '--', updated: ''
+  };
+
+  function isAuthorized() {
+    return Boolean(window.tkbAdminAuth && window.tkbAdminAuth.isAuthorized());
+  }
+
+  function requireAdmin() {
+    return Boolean(window.tkbAdminAuth && window.tkbAdminAuth.requireAdmin());
+  }
+
+  function decodeEntities(v) {
+    var str = String(v == null ? '' : v);
+    if (str.indexOf('&') === -1) return str;
+    var ta = document.createElement('textarea');
+    for (var i = 0; i < 5; i++) {
+      var next = str
+        .replace(/&amp;(?=(?:#\d+|#x[0-9a-f]+|[a-z0-9]+);)/gi, '&')
+        .replace(/&#8599;|&#x2197;/gi, '\u2197')
+        .replace(/&#215;|&#x00d7;/gi, '\u00d7')
+        .replace(/&#8363;|&#x20ab;/gi, '\u20ab');
+      ta.innerHTML = next;
+      if (ta.value === str) break;
+      str = ta.value;
+    }
+    return str
+      .replace(/&#8599;|&#x2197;/gi, '\u2197')
+      .replace(/&#215;|&#x00d7;/gi, '\u00d7')
+      .replace(/&#8363;|&#x20ab;/gi, '\u20ab');
+  }
+
+  function esc(v) {
+    return decodeEntities(v)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function setTextClean(node, text) {
+    if (node) node.textContent = decodeEntities(text).replace(/&amp;#8363;|&#8363;/gi, '\u20ab');
+  }
+
+  function fmtDate(val) {
+    if (!val) return '';
+    var d = new Date(val);
+    return isNaN(d.getTime()) ? decodeEntities(val) : d.toLocaleString('vi-VN');
+  }
+
+  function extractFeedId(raw) {
+    var s = String(raw || '').trim();
+    var m = s.match(/(?:post|page|comment)-(\d+)/i);
+    if (m) return m[1];
+    var p = s.split(/[^0-9]+/).filter(Boolean);
+    return p.length ? p[p.length - 1] : s;
+  }
+
+  function getTotalResults(feed, fallbackLen) {
+    var raw = feed && feed['openSearch$totalResults'] && feed['openSearch$totalResults'].$t;
+    var n = parseInt(raw, 10);
+    return isFinite(n) && n > 0 ? n : fallbackLen;
+  }
+
+  function sanitizeUrl(raw) {
+    var s = decodeEntities(raw || '').trim();
+    if (!s) return '';
+    if (/^https?:\/\//i.test(s)) return s;
+    if (s.charAt(0) === '/') return BLOG_BASE_URL + s;
+    return '';
+  }
+
+  function setMsg(type, text, autoHideMs) {
+    clearTimeout(msgTimer);
+    if (!elMsg) return;
+    elMsg.className = 'tkb-msg ' + (type || 'info');
+    elMsg.textContent = '';
+    var span = document.createElement('span');
+    setTextClean(span, text);
+    elMsg.appendChild(span);
+    elMsg.hidden = false;
+    var ttl = typeof autoHideMs === 'number' ? autoHideMs : MSG_AUTO_HIDE_MS;
+    if (ttl > 0) msgTimer = setTimeout(function () { elMsg.hidden = true; }, ttl);
+  }
+
+  function readSharedBlogInfoFromStorage() {
+    try {
+      var raw = sessionStorage.getItem(SHARED_BLOG_INFO_KEY);
+      if (!raw) return null;
+      var parsed = JSON.parse(raw);
+      if (!parsed || Date.now() - parsed.ts > SHARED_BLOG_INFO_TTL) {
+        sessionStorage.removeItem(SHARED_BLOG_INFO_KEY);
+        return null;
+      }
+      return parsed.data || null;
+    } catch (e) { return null; }
+  }
+
+  function writeSharedBlogInfoToStorage(data) {
+    try {
+      sessionStorage.setItem(SHARED_BLOG_INFO_KEY, JSON.stringify({ ts: Date.now(), data: data }));
+    } catch (e) {}
+  }
+
+  function applySharedBlogInfo(info) {
+    if (!info || typeof info !== 'object') return;
+    var desc = String(info.description || '').trim();
+    if (!desc) {
+      var metaDesc = document.querySelector('meta[name="description"]');
+      desc = (metaDesc && metaDesc.getAttribute('content')) || DEFAULT_BLOG_DESC;
+    }
+    blogMeta = {
+      id: info.id || BLOG_ID,
+      title: info.name || info.title || blogMeta.title,
+      description: desc,
+      url: info.url || blogMeta.url,
+      locale: info.locale || blogMeta.locale,
+      published: info.published ? fmtDate(info.published) : blogMeta.published,
+      updated: info.updated || blogMeta.updated
+    };
+    if (typeof info.postsTotal === 'number' && !feedState.posts.total) feedState.posts.total = info.postsTotal;
+    if (typeof info.pagesTotal === 'number' && !feedState.pages.total) feedState.pages.total = info.pagesTotal;
+    if (typeof info.commentsTotal === 'number' && !feedState.comments.total) feedState.comments.total = info.commentsTotal;
+  }
+
+  function fetchBlogInfoFallbackForAdmin() {
+    if (!BLOGGER_API_KEY) return Promise.resolve(null);
+    return fetch('https://www.googleapis.com/blogger/v3/blogs/' + encodeURIComponent(BLOG_ID) + '?key=' + encodeURIComponent(BLOGGER_API_KEY))
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (data) {
+        if (!data) return null;
+        var loc = data.locale || {};
+        var info = {
+          id: String(data.id || BLOG_ID),
+          name: data.name || '',
+          description: data.description || DEFAULT_BLOG_DESC,
+          url: data.url || (BLOG_BASE_URL + '/'),
+          locale: [loc.language, loc.country].filter(Boolean).join('-') || 'vi',
+          published: data.published || '',
+          updated: data.updated || '',
+          postsTotal: data.posts ? data.posts.totalItems : 0,
+          pagesTotal: data.pages ? data.pages.totalItems : 0
+        };
+        writeSharedBlogInfoToStorage(info);
+        return info;
+      }).catch(function () { return null; });
+  }
+
+  function loadSharedBlogInfoForAdmin(force) {
+    if (!isAuthorized() || sharedBlogInfoLoading) return Promise.resolve(null);
+    if (!force) {
+      if (window.tkbBlogInfo) {
+        applySharedBlogInfo(window.tkbBlogInfo);
+        return Promise.resolve(window.tkbBlogInfo);
+      }
+      var cached = readSharedBlogInfoFromStorage();
+      if (cached) {
+        applySharedBlogInfo(cached);
+        return Promise.resolve(cached);
+      }
+    }
+    sharedBlogInfoLoading = true;
+    var req = typeof window.tkbGetBlogInfo === 'function'
+      ? window.tkbGetBlogInfo(Boolean(force)).then(function (info) { return info || fetchBlogInfoFallbackForAdmin(); })
+      : fetchBlogInfoFallbackForAdmin();
+    return req.then(function (info) {
+      if (info && isAuthorized()) applySharedBlogInfo(info);
+      return info;
+    }).finally(function () { sharedBlogInfoLoading = false; });
+  }
+
+  function renderBlogFields() {
+    var countsText = (feedState.posts.total || feedState.posts.items.length) + ' bài viết / ' + (feedState.pages.total || feedState.pages.items.length) + ' trang';
+    root.querySelectorAll('[data-blog-field="id"]').forEach(function (n) { setTextClean(n, blogMeta.id || BLOG_ID); });
+    root.querySelectorAll('[data-blog-field="name"]').forEach(function (n) { setTextClean(n, blogMeta.title); });
+    root.querySelectorAll('[data-blog-field="description"]').forEach(function (n) { setTextClean(n, blogMeta.description || DEFAULT_BLOG_DESC); });
+    root.querySelectorAll('[data-blog-field="url"]').forEach(function (n) { setTextClean(n, blogMeta.url); });
+    root.querySelectorAll('[data-blog-field="locale"]').forEach(function (n) { setTextClean(n, blogMeta.locale || 'vi'); });
+    root.querySelectorAll('[data-blog-field="published"]').forEach(function (n) { setTextClean(n, blogMeta.published || '--'); });
+    root.querySelectorAll('[data-blog-field="counts"]').forEach(function (n) { setTextClean(n, countsText); });
+    if (blogMeta.updated) {
+      root.querySelectorAll('[data-blog-field="updated"]').forEach(function (n) { setTextClean(n, fmtDate(blogMeta.updated)); });
+    }
+  }
+
+  function clearProtectedBlogData() {
+    Object.keys(feedState).forEach(function (key) {
+      var st = feedState[key];
+      st.items = []; st.total = 0; st.nextStart = 1; st.hasMore = false; st.loading = false; st.page = 1;
+      setTextClean(document.getElementById(st.badgeId), 0);
+      var tb = document.getElementById(st.tbodyId);
+      if (tb) tb.innerHTML = '<tr><td colspan="' + st.colspan + '">' + esc(st.emptyText) + '</td></tr>';
+      setTextClean(document.getElementById(st.metaId), '0 mục');
+      setTextClean(document.getElementById(st.pageId), 'Trang 1 / 1');
+      ['prevId', 'nextId', 'moreId'].forEach(function (k) {
+        var b = document.getElementById(st[k]);
+        if (b) b.disabled = true;
+      });
+    });
+    if (elPostLabel) elPostLabel.innerHTML = '<option value="">Tất cả nhãn</option>';
+    blogMeta = {
+      id: BLOG_ID, title: 'Thiết kế Blogspot', description: DEFAULT_BLOG_DESC,
+      url: BLOG_BASE_URL + '/', locale: 'vi', published: '--', updated: ''
+    };
+    renderBlogFields();
+    document.dispatchEvent(new CustomEvent('tkb:feeds-updated'));
+  }
+
+  function syncBlogInfoUI() {
+    if (!isAuthorized()) {
+      clearProtectedBlogData();
+      return;
+    }
+    var cached = readSharedBlogInfoFromStorage();
+    if (cached) applySharedBlogInfo(cached);
+    renderBlogFields();
+    if (!cached && !sharedBlogInfoLoading) {
+      loadSharedBlogInfoForAdmin(false).then(function (info) {
+        if (info && isAuthorized()) {
+          renderBlogFields();
+          document.dispatchEvent(new CustomEvent('tkb:feeds-updated'));
+        }
+      });
+    }
+  }
+
+  function collectPostLabels() {
+    if (!elPostLabel) return;
+    var set = {};
+    feedState.posts.items.forEach(function (it) {
+      (it.labels || []).forEach(function (l) { if (l) set[l] = true; });
+    });
+    var cur = elPostLabel.value;
+    elPostLabel.innerHTML = '<option value="">Tất cả nhãn</option>' + Object.keys(set)
+      .sort(function (a, b) { return a.localeCompare(b, 'vi'); })
+      .map(function (l) { return '<option value="' + esc(l) + '">' + esc(l) + '</option>'; })
+      .join('');
+    if (cur && set[cur]) elPostLabel.value = cur;
+  }
+
+  function getFilteredFeedItems(key) {
+    var st = feedState[key];
+    var q = ((document.getElementById(st.searchId) || {}).value || '').trim().toLowerCase();
+    var lbl = key === 'posts' && elPostLabel ? (elPostLabel.value || '') : '';
+    return st.items.filter(function (it) {
+      if (lbl && (!it.labels || it.labels.indexOf(lbl) === -1)) return false;
+      if (!q) return true;
+      return [it.id, it.title, it.author, it.summary, it.url, (it.labels || []).join(' ')].join(' ').toLowerCase().indexOf(q) !== -1;
+    });
+  }
+
+  function renderFeedPage(key) {
+    var st = feedState[key];
+    var tb = document.getElementById(st.tbodyId);
+    if (!tb) return;
+
+    if (!isAuthorized()) {
+      tb.innerHTML = '<tr><td colspan="' + st.colspan + '">' + esc(st.emptyText) + '</td></tr>';
+      setTextClean(document.getElementById(st.metaId), '0 mục');
+      setTextClean(document.getElementById(st.pageId), 'Trang 1 / 1');
+      return;
+    }
+
+    var list = getFilteredFeedItems(key);
+    var size = st.pageSize || FEED_PAGE_SIZE;
+    var totalPages = Math.max(1, Math.ceil(list.length / size));
+    if (st.page > totalPages) st.page = totalPages;
+    if (st.page < 1) st.page = 1;
+    var slice = list.slice((st.page - 1) * size, st.page * size);
+
+    if (!slice.length) {
+      tb.innerHTML = '<tr><td colspan="' + st.colspan + '">Không có dữ liệu phù hợp.</td></tr>';
+    } else if (key === 'posts') {
+      tb.innerHTML = slice.map(function (it) {
+        var badges = (it.labels || []).map(function (l) { return '<span class="tkb-badge tkb-badge--new">' + esc(l) + '</span>'; }).join('');
+        return '<tr><td><button type="button" class="tkb-id-pill" data-copy="' + esc(it.id) + '">' + esc(it.id) + '</button></td>' +
+          '<td><div class="tkb-post-cell">' + (it.thumb ? '<img class="tkb-thumb" src="' + esc(it.thumb) + '" alt="" loading="lazy" />' : '') +
+          '<div><strong>' + esc(it.title) + '</strong>' + (badges ? '<div style="margin-top:4px;">' + badges + '</div>' : '') + '</div></div></td>' +
+          '<td>' + (it.url ? '<a class="tkb-link-detail" href="' + esc(it.url) + '" target="_blank" rel="noopener noreferrer">' + esc(it.url) + '</a>' : '--') + '</td>' +
+          '<td>' + esc(fmtDate(it.published)) + '</td></tr>';
+      }).join('');
+    } else if (key === 'pages') {
+      tb.innerHTML = slice.map(function (it) {
+        return '<tr><td><button type="button" class="tkb-id-pill" data-copy="' + esc(it.id) + '">' + esc(it.id) + '</button></td>' +
+          '<td><strong>' + esc(it.title) + '</strong></td>' +
+          '<td>' + (it.url ? '<a class="tkb-link-detail" href="' + esc(it.url) + '" target="_blank" rel="noopener noreferrer">' + esc(it.url) + '</a>' : '--') + '</td>' +
+          '<td>' + esc(fmtDate(it.published)) + '</td></tr>';
+      }).join('');
+    } else {
+      tb.innerHTML = slice.map(function (it) {
+        return '<tr><td><button type="button" class="tkb-id-pill" data-copy="' + esc(it.id) + '">' + esc(it.id) + '</button></td>' +
+          '<td><strong>' + esc(it.author) + '</strong><div class="tkb-detail" style="margin-top:4px;">' + esc(it.summary) + '</div></td>' +
+          '<td>' + (it.url ? '<a class="tkb-link-detail" href="' + esc(it.url) + '" target="_blank" rel="noopener noreferrer">' + esc(it.url) + '</a>' : '--') + '</td>' +
+          '<td>' + esc(fmtDate(it.published)) + '</td></tr>';
+      }).join('');
+    }
+
+    setTextClean(document.getElementById(st.metaId), 'Hiển thị ' + slice.length + ' / ' + list.length + ' mục (đã tải ' + st.items.length + (st.total ? ' / ' + st.total : '') + ')');
+    setTextClean(document.getElementById(st.pageId), 'Trang ' + st.page + ' / ' + totalPages);
+
+    var prevBtn = document.getElementById(st.prevId);
+    var nextBtn = document.getElementById(st.nextId);
+    var moreBtn = document.getElementById(st.moreId);
+    if (prevBtn) prevBtn.disabled = st.page <= 1;
+    if (nextBtn) nextBtn.disabled = st.page >= totalPages;
+    if (moreBtn) {
+      moreBtn.disabled = st.loading || !st.hasMore;
+      moreBtn.textContent = st.loading ? 'Đang tải...' : st.hasMore ? 'Tải thêm feed' : 'Đã hết feed';
+    }
+  }
+
+  function fetchFeedBatch(key, reset) {
+    if (!isAuthorized()) return Promise.resolve();
+    var st = feedState[key];
+    if (st.loading) return Promise.resolve();
+    if (reset) {
+      st.items = []; st.nextStart = 1; st.hasMore = true; st.page = 1;
+    }
+    if (!st.hasMore) {
+      renderFeedPage(key);
+      return Promise.resolve();
+    }
+
+    st.loading = true;
+    renderFeedPage(key);
+
+    return new Promise(function (resolve) {
+      var cbName = st.cbPrefix + '_' + Date.now() + '_' + Math.floor(Math.random() * 1e5);
+      var done = false;
+      var script = document.createElement('script');
+      var timer = setTimeout(function () { finish(null); }, 12000);
+
+      function finish(data) {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        try { delete window[cbName]; } catch (e) { window[cbName] = undefined; }
+        if (script && script.parentNode) script.parentNode.removeChild(script);
+        st.loading = false;
+
+        if (!isAuthorized()) { resolve(); return; }
+
+        var feed = data && data.feed;
+        var entries = feed && Array.isArray(feed.entry) ? feed.entry : [];
+        if (feed && feed.title && feed.title.$t && key === 'posts') blogMeta.title = decodeEntities(feed.title.$t);
+        if (feed && feed.updated && feed.updated.$t) blogMeta.updated = feed.updated.$t;
+
+        var seen = {};
+        st.items.forEach(function (x) { seen[x.id] = true; });
+
+        entries.forEach(function (e) {
+          var id = extractFeedId(e.id && e.id.$t);
+          var links = Array.isArray(e.link) ? e.link : [];
+          var alt = links.find(function (l) { return l.rel === 'alternate'; }) || links[0] || {};
+          var item = {
+            id: id,
+            title: decodeEntities((e.title && e.title.$t) || '(Không tiêu đề)'),
+            author: decodeEntities((e.author && e.author[0] && e.author[0].name && e.author[0].name.$t) || 'Ẩn danh'),
+            summary: decodeEntities((e.content && e.content.$t) || (e.summary && e.summary.$t) || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(),
+            url: sanitizeUrl(alt.href || ''),
+            published: (e.published && e.published.$t) || '',
+            thumb: (e['media$thumbnail'] && e['media$thumbnail'].url) || '',
+            labels: Array.isArray(e.category) ? e.category.map(function (c) { return decodeEntities(c.term || ''); }).filter(Boolean) : []
+          };
+          if (!seen[item.id]) { seen[item.id] = true; st.items.push(item); }
+        });
+
+        st.total = getTotalResults(feed, st.items.length);
+        st.nextStart += entries.length;
+        st.hasMore = entries.length >= FEED_PAGE_SIZE && st.items.length < st.total;
+        setTextClean(document.getElementById(st.badgeId), st.total || st.items.length);
+
+        if (key === 'posts') collectPostLabels();
+        renderFeedPage(key);
+        renderBlogFields();
+        document.dispatchEvent(new CustomEvent('tkb:feeds-updated'));
+        resolve();
+      }
+
+      window[cbName] = finish;
+      script.src = BLOG_BASE_URL + st.path + '?alt=json-in-script&max-results=' + FEED_PAGE_SIZE + '&start-index=' + st.nextStart + '&callback=' + cbName;
+      script.onerror = function () { finish(null); };
+      document.body.appendChild(script);
+    });
+  }
+
+  function ensureFeedLoaded(key, force) {
+    if (!isAuthorized()) return Promise.resolve();
+    var st = feedState[key];
+    if (force || !st.items.length) return fetchFeedBatch(key, true);
+    renderFeedPage(key);
+    return Promise.resolve();
+  }
+
+  function showSectionView(sec, navKey, updateHash, hashValue) {
+    if (!isAuthorized()) return;
+    activeSection = sections[sec] ? sec : 'overview';
+    Object.keys(sections).forEach(function (k) {
+      if (sections[k]) sections[k].hidden = k !== activeSection;
+    });
+    var highlight = navKey || activeSection;
+    if (elNav) {
+      elNav.querySelectorAll('[data-section]').forEach(function (btn) {
+        btn.classList.toggle('is-active', btn.getAttribute('data-section') === highlight);
+      });
+    }
+    setTextClean(elPageTitle, sectionTitles[activeSection] || 'TRANG QUẢN TRỊ');
+    root.classList.remove('is-drawer-open');
+    if (updateHash !== false) {
+      var nextHash = '#' + (hashValue || activeSection);
+      try { history.replaceState(null, '', nextHash); } catch (e) { location.hash = nextHash; }
+    }
+  }
+
+  function parseHashTarget(rawHash) {
+    var raw = String(rawHash || '').replace(/^#/, '').trim();
+    if (!raw) return { section: 'overview', params: {} };
+    var parts = raw.split('?');
+    var section = (parts[0] || 'overview').replace(/^\/+|\/+$/g, '') || 'overview';
+    var params = {};
+    if (parts[1]) new URLSearchParams(parts[1]).forEach(function (v, k) { params[k] = v; });
+    return { section: section, params: params };
+  }
+
+  function applyDeepLink(target) {
+    if (!target || !isAuthorized()) return;
+
+    if (target.section === 'order' && target.params.code) {
+      if (window.tkbAdminOrders && window.tkbAdminOrders.hasOrders()) {
+        window.tkbAdminOrders.openOrder(target.params.code, false);
+        pendingDeepLink = null;
+      } else {
+        pendingDeepLink = target;
+        showSectionView('orders', 'orders', false, 'orders');
+      }
+      return;
+    }
+
+    if (target.section === 'customer' && target.params.key) {
+      if (window.tkbAdminOrders && window.tkbAdminOrders.hasOrders()) {
+        window.tkbAdminOrders.openCustomer(target.params.key, false);
+        pendingDeepLink = null;
+      } else {
+        pendingDeepLink = target;
+        showSectionView('customers', 'customers', false, 'customers');
+      }
+      return;
+    }
+
+    var sec = sections[target.section] ? target.section : 'overview';
+    showSectionView(sec, sec, false, sec);
+    if (sec === 'posts' || sec === 'pages' || sec === 'comments') ensureFeedLoaded(sec, false);
+  }
+
+  /* Mobile sidebar + User dropdown */
+  function stripMiddleDots(container) {
+    if (!container) return;
+    var walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT, null);
+    var nodes = [];
+    var current;
+    while ((current = walker.nextNode())) {
+      if (current.nodeValue && /[·•‧∙]/.test(current.nodeValue)) nodes.push(current);
+    }
+    nodes.forEach(function (node) { node.nodeValue = node.nodeValue.replace(/\s*[·•‧∙]\s*/g, ' '); });
+  }
+
+  function initMobileMenu() {
+    if (root.dataset.mobileMenuInit === 'true') return;
+    var toggle = root.querySelector('.tkb-mobile-toggle');
+    var sidebar = root.querySelector('.tkb-sidebar');
+    if (!toggle || !sidebar) return;
+    root.dataset.mobileMenuInit = 'true';
+
+    var isMobile = function () { return window.innerWidth <= 900; };
+    var openMenu = function () {
+      if (!isMobile()) return;
+      root.classList.add('is-mobile-open');
+      toggle.setAttribute('aria-expanded', 'true');
+      toggle.setAttribute('aria-label', 'Đóng menu quản trị');
+    };
+    var closeMenu = function () {
+      root.classList.remove('is-mobile-open');
+      toggle.setAttribute('aria-expanded', 'false');
+      toggle.setAttribute('aria-label', 'Mở menu quản trị');
+    };
+
+    toggle.setAttribute('aria-expanded', 'false');
+    toggle.setAttribute('aria-label', 'Mở menu quản trị');
+    toggle.addEventListener('click', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (root.classList.contains('is-mobile-open')) closeMenu();
+      else openMenu();
+    });
+
+    if (elBackdrop) {
+      elBackdrop.addEventListener('click', function (e) {
+        e.preventDefault();
+        closeMenu();
+        root.classList.remove('is-drawer-open');
+      });
+    }
+
+    sidebar.addEventListener('click', function (e) {
+      if (e.target.closest('.tkb-nav-item') && isMobile()) closeMenu();
+    });
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') closeMenu();
+    });
+
+    window.addEventListener('resize', function () {
+      if (!isMobile()) closeMenu();
+    });
+  }
+
+  function initUserDropdown() {
+    initMobileMenu();
+    var userTop = root.querySelector('.tkb-user-top');
+    var logout = document.getElementById('tkb-adm-logout');
+    if (!userTop || userTop.dataset.dropdownInit === 'true') return;
+    userTop.dataset.dropdownInit = 'true';
+
+    var wrap = document.createElement('div');
+    wrap.className = 'tkb-user-dropdown';
+    userTop.parentNode.insertBefore(wrap, userTop);
+    wrap.appendChild(userTop);
+
+    userTop.setAttribute('role', 'button');
+    userTop.setAttribute('tabindex', '0');
+    userTop.setAttribute('aria-expanded', 'false');
+    userTop.setAttribute('aria-controls', 'tkb-user-menu');
+
+    var arrow = document.createElement('span');
+    arrow.className = 'tkb-user-arrow';
+    arrow.setAttribute('aria-hidden', 'true');
+    var arrowIcon = document.createElement('span');
+    arrowIcon.className = 'tkb-dropdown-arrow';
+    arrow.appendChild(arrowIcon);
+    userTop.appendChild(arrow);
+    stripMiddleDots(userTop);
+
+    var menu = document.createElement('div');
+    menu.id = 'tkb-user-menu';
+    menu.className = 'tkb-user-menu';
+    menu.innerHTML =
+      '<div class="tkb-user-menu-head">' +
+        '<div class="tkb-user-menu-name"></div>' +
+        '<div class="tkb-user-menu-email"></div>' +
+        '<div class="tkb-user-menu-uid"></div>' +
+      '</div>' +
+      '<a class="tkb-user-menu-item" href="/p/tai-khoan.html">' +
+        '<span class="tkb-menu-icon">&#128100;</span>' +
+        '<span>Tài khoản của tôi</span>' +
+      '</a>' +
+      '<button type="button" class="tkb-user-menu-item tkb-copy-uid">' + COPY_DEFAULT_HTML + '</button>' +
+      '<div class="tkb-user-menu-line"></div>';
+    wrap.appendChild(menu);
+
+    var nameEl = menu.querySelector('.tkb-user-menu-name');
+    var emailEl = menu.querySelector('.tkb-user-menu-email');
+    var uidEl = menu.querySelector('.tkb-user-menu-uid');
+    var copyBtn = menu.querySelector('.tkb-copy-uid');
+    var copyTimer = null;
+
+    var getText = function (id) {
+      var el = document.getElementById(id);
+      return el ? el.textContent.trim() : '';
+    };
+    var getCleanUid = function () {
+      return getText('tkb-adm-uid').replace(/^UID:\s*/i, '').trim();
+    };
+    var syncUserInfo = function () {
+      var uid = getCleanUid();
+      nameEl.textContent = getText('tkb-adm-name') || 'Admin';
+      emailEl.textContent = getText('tkb-adm-email');
+      uidEl.textContent = uid ? 'UID: ' + uid : '';
+      copyBtn.disabled = !uid;
+      stripMiddleDots(userTop);
+      stripMiddleDots(menu);
+    };
+    var setOpen = function (open) {
+      if (open) syncUserInfo();
+      wrap.classList.toggle('is-open', open);
+      userTop.setAttribute('aria-expanded', String(open));
+    };
+
+    userTop.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); setOpen(!wrap.classList.contains('is-open')); });
+    userTop.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setOpen(!wrap.classList.contains('is-open')); }
+    });
+    document.addEventListener('click', function (e) { if (!wrap.contains(e.target)) setOpen(false); });
+    wrap.addEventListener('focusout', function () {
+      requestAnimationFrame(function () { if (!wrap.contains(document.activeElement)) setOpen(false); });
+    });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setOpen(false); });
+
+    copyBtn.addEventListener('click', async function (e) {
+      e.stopPropagation();
+      var uid = getCleanUid();
+      if (!uid) return;
+      try {
+        if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(uid);
+        else throw new Error('Clipboard unavailable');
+      } catch (err) { window.prompt('Sao chép UID:', uid); }
+      copyBtn.innerHTML = COPY_DONE_HTML;
+      copyBtn.classList.add('is-copied');
+      clearTimeout(copyTimer);
+      copyTimer = setTimeout(function () {
+        copyBtn.innerHTML = COPY_DEFAULT_HTML;
+        copyBtn.classList.remove('is-copied');
+      }, 1800);
+    });
+
+    if (logout) {
+      logout.classList.add('tkb-user-menu-item', 'tkb-user-logout');
+      menu.appendChild(logout);
+      if (logout.dataset.authLogoutBound !== 'true' && logout.dataset.shellLogoutBound !== 'true') {
+        logout.dataset.shellLogoutBound = 'true';
+        logout.addEventListener('click', async function (e) {
+          e.preventDefault();
+          e.stopPropagation();
+          logout.disabled = true;
+          logout.textContent = 'Đang đăng xuất...';
+          try {
+            var fbAuth = window.firebase && window.firebase.apps && window.firebase.apps.length ? window.firebase.auth() : null;
+            if (!fbAuth) throw new Error('Không tìm thấy Firebase Auth');
+            await fbAuth.signOut();
+            window.location.replace(LOGIN_PAGE_URL);
+          } catch (err) {
+            logout.disabled = false;
+            logout.textContent = 'Đăng xuất';
+            alert('Không thể đăng xuất. Vui lòng thử lại.');
+          }
+        });
+      }
+    }
+
+    if (typeof MutationObserver !== 'undefined') {
+      var uidSource = document.getElementById('tkb-adm-uid');
+      if (uidSource) new MutationObserver(syncUserInfo).observe(uidSource, { childList: true, characterData: true, subtree: true });
+      var dotObserver = new MutationObserver(function () {
+        dotObserver.disconnect();
+        stripMiddleDots(userTop);
+        dotObserver.observe(userTop, { childList: true, characterData: true, subtree: true });
+      });
+      dotObserver.observe(userTop, { childList: true, characterData: true, subtree: true });
+    }
+
+    syncUserInfo();
+  }
+
+  /* Sự kiện điều hướng & feed */
+  if (elNav) {
+    elNav.addEventListener('click', function (e) {
+      if (!requireAdmin()) return;
+      var btn = e.target.closest('[data-section]');
+      if (!btn) return;
+      var sec = btn.getAttribute('data-section');
+      showSectionView(sec, sec, true, sec);
+      if (sec === 'blog') syncBlogInfoUI();
+      if ((sec === 'orders' || sec === 'customers') && window.tkbAdminOrders && !window.tkbAdminOrders.hasOrders()) {
+        window.tkbAdminOrders.loadOrders(false);
+      }
+      if (sec === 'posts' || sec === 'pages' || sec === 'comments') ensureFeedLoaded(sec, false);
+    });
+  }
+
+  root.addEventListener('click', function (e) {
+    if (!requireAdmin()) return;
+    var backBtn = e.target.closest('[data-back]');
+    if (backBtn) {
+      var b = backBtn.getAttribute('data-back');
+      showSectionView(b, b, true, b);
+      return;
+    }
+    var copyBtn = e.target.closest('[data-copy]');
+    if (copyBtn) {
+      var val = copyBtn.getAttribute('data-copy') || '';
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(val).catch(function () {});
+      copyBtn.classList.add('is-copied');
+      setTimeout(function () { copyBtn.classList.remove('is-copied'); }, 1200);
+      setMsg('success', 'Đã sao chép: ' + val);
+    }
+  });
+
+  var goOrders = document.getElementById('tkb-go-orders');
+  if (goOrders) {
+    goOrders.addEventListener('click', function () {
+      if (!requireAdmin()) return;
+      showSectionView('orders', 'orders', true, 'orders');
+      if (window.tkbAdminOrders && !window.tkbAdminOrders.hasOrders()) window.tkbAdminOrders.loadOrders(false);
+    });
+  }
+
+  if (elMobileToggle) {
+    elMobileToggle.addEventListener('click', function () {
+      if (requireAdmin()) root.classList.toggle('is-drawer-open');
+    });
+  }
+  if (elCollapseBtn) {
+    elCollapseBtn.addEventListener('click', function () {
+      if (requireAdmin()) root.classList.toggle('is-collapsed');
+    });
+  }
+
+  Object.keys(feedState).forEach(function (key) {
+    var st = feedState[key];
+    var searchEl = document.getElementById(st.searchId);
+    var sizeEl = document.getElementById(st.sizeId);
+    var reloadEl = document.getElementById(st.reloadId);
+    var prevEl = document.getElementById(st.prevId);
+    var nextEl = document.getElementById(st.nextId);
+    var moreEl = document.getElementById(st.moreId);
+
+    if (searchEl) searchEl.addEventListener('input', function () { if (requireAdmin()) { st.page = 1; renderFeedPage(key); } });
+    if (sizeEl) sizeEl.addEventListener('change', function (e) { if (requireAdmin()) { st.pageSize = parseInt(e.target.value, 10) || FEED_PAGE_SIZE; st.page = 1; renderFeedPage(key); } });
+    if (reloadEl) reloadEl.addEventListener('click', function () { if (requireAdmin()) fetchFeedBatch(key, true); });
+    if (prevEl) prevEl.addEventListener('click', function () { if (requireAdmin() && st.page > 1) { st.page--; renderFeedPage(key); } });
+    if (nextEl) nextEl.addEventListener('click', function () { if (requireAdmin()) { st.page++; renderFeedPage(key); } });
+    if (moreEl) moreEl.addEventListener('click', function () { if (requireAdmin()) fetchFeedBatch(key, false); });
+  });
+
+  if (elPostLabel) {
+    elPostLabel.addEventListener('change', function () {
+      if (requireAdmin()) { feedState.posts.page = 1; renderFeedPage('posts'); }
+    });
+  }
+
+  document.addEventListener('tkb:show-section', function (e) {
+    var d = e.detail || {};
+    showSectionView(d.section, d.navKey, d.updateHash, d.hashValue);
+  });
+
+  document.addEventListener('tkb:orders-loaded', function () {
+    if (pendingDeepLink) applyDeepLink(pendingDeepLink);
+  });
+
+  document.addEventListener('tkb:admin-auth', function (e) {
+    initUserDropdown();
+    if (e.detail && e.detail.authorized) {
+      syncBlogInfoUI();
+      ensureFeedLoaded('posts', false);
+      ensureFeedLoaded('pages', false);
+      ensureFeedLoaded('comments', false);
+      if (pendingDeepLink) applyDeepLink(pendingDeepLink);
+    } else {
+      clearProtectedBlogData();
+    }
+  });
+
+  window.addEventListener('hashchange', function () {
+    if (!isAuthorized()) return;
+    applyDeepLink(parseHashTarget(location.hash));
+  });
+
+  pendingDeepLink = parseHashTarget(location.hash);
+  renderBlogFields();
+  initUserDropdown();
+  if (isAuthorized()) {
+    syncBlogInfoUI();
+    ensureFeedLoaded('posts', false);
+    ensureFeedLoaded('pages', false);
+    ensureFeedLoaded('comments', false);
+    if (pendingDeepLink) applyDeepLink(pendingDeepLink);
+  }
+  window.addEventListener('load', initUserDropdown);
+})();
