@@ -12,7 +12,7 @@
   var BLOG_BASE_URL = 'https://www.thietkeblogspot.com';
   var ORDER_PRINT_PATH = '/p/chi-tiet-don-hang.html';
 
-  var ORDER_API_URL = 'https://script.google.com/macros/s/AKfycby4wfx2VREf2EgPxTwpEEYZONMmnpnYJaUWFxnkPhlGG72qpCP0x59KFzt1dmKJPOBDlg/exec';
+  var ORDER_API_URL = 'https://script.google.com/macros/s/AKfycbxCfhg8avNzKb3cwyrAOCQbC1HHODYfVsypQg6rFs6UaZnhb7JdtSyOMgXJEBKna2xH1A/exec';
 
   var ORDERS_CACHE_KEY = 'tkb_admin_orders_' + BLOG_ID;
   var ORDERS_CACHE_TTL = 60 * 1000;
