@@ -463,18 +463,31 @@
   /* =========================================
      DETAIL ACTION BUTTONS
   ========================================= */
+  function styleDetailButton(btn, palette) {
+    if (!btn) return;
+    btn.style.display = 'inline-flex';
+    btn.style.alignItems = 'center';
+    btn.style.justifyContent = 'center';
+    btn.style.gap = '5px';
+    btn.style.padding = '6px 12px';
+    btn.style.borderRadius = '8px';
+    btn.style.fontSize = '12.5px';
+    btn.style.fontWeight = '700';
+    btn.style.lineHeight = '1.2';
+    btn.style.cursor = 'pointer';
+    btn.style.textDecoration = 'none';
+    btn.style.fontFamily = PRINT_FONT_STACK;
+    btn.style.transition = 'background-color .15s ease, border-color .15s ease, opacity .15s ease';
+    btn.style.background = palette.bg;
+    btn.style.color = palette.color;
+    btn.style.border = '1px solid ' + palette.border;
+    btn.style.boxShadow = palette.shadow || 'none';
+  }
+
   function ensureDetailActionButtons() {
     var section = byId('tkb-sec-order-detail');
     var head = section && section.querySelector('.tkb-detail-head');
     var actions = head && head.querySelector('.tkb-detail-actions');
-
-    if (!actions) {
-      return {
-        print: byId('tkb-od-print'),
-        edit: byId('tkb-od-edit'),
-        del: byId('tkb-od-delete')
-      };
-    }
 
     var print = byId('tkb-od-print');
     if (print && print.tagName === 'A') {
@@ -487,7 +500,7 @@
       print = replacement;
     }
 
-    if (!print) {
+    if (!print && actions) {
       print = document.createElement('button');
       print.type = 'button';
       print.id = 'tkb-od-print';
@@ -497,23 +510,51 @@
     }
 
     var edit = byId('tkb-od-edit');
-    if (!edit) {
+    if (!edit && actions) {
       edit = document.createElement('button');
       edit.type = 'button';
       edit.id = 'tkb-od-edit';
-      edit.className = 'tkb-btn tkb-btn-primary tkb-btn-sm';
+      edit.className = 'tkb-btn tkb-btn-sm';
       edit.textContent = 'Sửa đơn';
-      actions.insertBefore(edit, print.nextSibling);
+      actions.insertBefore(edit, print ? print.nextSibling : actions.firstChild);
     }
 
     var del = byId('tkb-od-delete');
-    if (!del) {
+    if (!del && actions) {
       del = document.createElement('button');
       del.type = 'button';
       del.id = 'tkb-od-delete';
-      del.className = 'tkb-btn tkb-btn-danger tkb-btn-sm';
+      del.className = 'tkb-btn tkb-btn-sm';
       del.textContent = 'Xóa đơn';
-      actions.insertBefore(del, edit.nextSibling);
+      actions.insertBefore(del, edit ? edit.nextSibling : actions.firstChild);
+    }
+
+    styleDetailButton(print, {
+      bg: '#f0f9ff',
+      color: '#0369a1',
+      border: '#7dd3fc'
+    });
+
+    styleDetailButton(edit, {
+      bg: '#2563eb',
+      color: '#ffffff',
+      border: '#1d4ed8',
+      shadow: '0 2px 6px rgba(37,99,235,.2)'
+    });
+
+    styleDetailButton(del, {
+      bg: '#fef2f2',
+      color: '#dc2626',
+      border: '#fca5a5'
+    });
+
+    if (elOdSave) {
+      styleDetailButton(elOdSave, {
+        bg: '#185c98',
+        color: '#ffffff',
+        border: '#185c98',
+        shadow: '0 2px 6px rgba(24,92,152,.22)'
+      });
     }
 
     return { print: print, edit: edit, del: del };
@@ -958,6 +999,12 @@
     if (elOdSave) {
       elOdSave.disabled = busy;
       elOdSave.textContent = busy ? 'Đang lưu...' : 'Lưu trạng thái';
+      styleDetailButton(elOdSave, {
+        bg: '#185c98',
+        color: '#ffffff',
+        border: '#185c98',
+        shadow: '0 2px 6px rgba(24,92,152,.22)'
+      });
     }
 
     if (elOdEdit) elOdEdit.disabled = busy;
@@ -1819,8 +1866,8 @@
     var row = document.createElement('div');
     row.className = 'tkb-em-item-row';
     row.style.cssText =
-      'display:grid;grid-template-columns:minmax(260px,3fr) 138px 82px minmax(190px,1.6fr) 126px 40px;' +
-      'gap:10px;align-items:end;padding:11px 12px;background:#fff;' +
+      'display:grid;grid-template-columns:minmax(260px,3fr) 138px 82px minmax(190px,1.6fr) 126px 32px;' +
+      'gap:10px;align-items:center;padding:10px 12px;background:#fff;' +
       'border:1px solid #e2e8f0;border-radius:10px;font-family:' + PRINT_FONT_STACK + ';';
 
     row.dataset.id = item.id || '';
@@ -1847,13 +1894,14 @@
         '<input data-f="url" type="text" placeholder="https://..." value="' + esc(item.url || item.link || '') +
         '" style="' + inputStyle + '" />' +
       '</label>' +
-      '<div style="text-align:right;padding-bottom:6px;font-variant-numeric:tabular-nums;white-space:nowrap;">' +
+      '<div style="text-align:right;padding-bottom:2px;font-variant-numeric:tabular-nums;white-space:nowrap;">' +
         '<div style="font-size:11px;color:#64748b;font-weight:600;">Thành tiền</div>' +
         '<div data-em-line-total="1" style="font-size:13.5px;font-weight:700;color:#0f172a;">' + esc(money(price * qty)) + '</div>' +
       '</div>' +
-      '<button type="button" data-em-remove="1" title="Xóa dòng" style="' +
-        'height:36px;width:36px;border:1px solid #fecaca;background:#fef2f2;color:#dc2626;' +
-        'border-radius:8px;font-weight:700;cursor:pointer;align-self:end;font-family:' + PRINT_FONT_STACK + ';">✕</button>';
+      '<button type="button" data-em-remove="1" title="Xóa dòng" aria-label="Xóa dòng" style="' +
+        'height:30px;width:30px;padding:0;border:1px solid #fecaca;background:#fff5f5;color:#dc2626;' +
+        'border-radius:7px;font-size:12px;font-weight:700;cursor:pointer;display:inline-flex;' +
+        'align-items:center;justify-content:center;justify-self:center;font-family:' + PRINT_FONT_STACK + ';">✕</button>';
 
     box.appendChild(row);
   }
