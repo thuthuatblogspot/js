@@ -10,7 +10,8 @@
   ========================================= */
   var BLOG_ID = (window.tkbAdminAuth && window.tkbAdminAuth.blogId) || '1452417794068999357';
   var BLOG_BASE_URL = 'https://www.thietkeblogspot.com';
-  var ORDER_PRINT_PATH = '/p/chi-tiet-don-hang.html';
+  var SHOP_NAME = 'Thiết Kế Blogspot';
+  var SHOP_SUBTITLE = 'https://www.thietkeblogspot.com';
 
   var ORDER_API_URL = 'https://script.google.com/macros/s/AKfycbxCfhg8avNzKb3cwyrAOCQbC1HHODYfVsypQg6rFs6UaZnhb7JdtSyOMgXJEBKna2xH1A/exec';
 
@@ -91,6 +92,7 @@
   var msgTimer = null;
   var odSaveMsgTimer = null;
   var editModalEl = null;
+  var printModalEl = null;
 
   /* =========================================
      AUTH
@@ -202,10 +204,6 @@
     if (/^https?:\/\//i.test(value)) return value;
     if (value.charAt(0) === '/') return BLOG_BASE_URL + value;
     return '';
-  }
-
-  function buildOrderPrintUrl(code) {
-    return ORDER_PRINT_PATH + '?order=' + encodeURIComponent(String(code || '').trim());
   }
 
   function buildItemsText(items) {
@@ -456,12 +454,21 @@
     }
 
     var print = byId('tkb-od-print');
+    if (print && print.tagName === 'A') {
+      var replacement = document.createElement('button');
+      replacement.type = 'button';
+      replacement.id = 'tkb-od-print';
+      replacement.className = print.className || 'tkb-btn tkb-btn-sm';
+      replacement.textContent = print.textContent || 'In đơn hàng';
+      print.parentNode.replaceChild(replacement, print);
+      print = replacement;
+    }
+
     if (!print) {
-      print = document.createElement('a');
+      print = document.createElement('button');
+      print.type = 'button';
       print.id = 'tkb-od-print';
       print.className = 'tkb-btn tkb-btn-sm';
-      print.target = '_blank';
-      print.rel = 'noopener noreferrer';
       print.textContent = 'In đơn hàng';
       actions.insertBefore(print, actions.firstChild);
     }
@@ -969,8 +976,7 @@
     syncOrderDetailControls(order.code, order.status);
 
     if (elOdPrint) {
-      elOdPrint.href = buildOrderPrintUrl(order.code);
-      elOdPrint.title = 'Mở trang in đơn hàng ' + order.code;
+      elOdPrint.title = 'Xem trước và in đơn hàng ' + order.code;
     }
 
     setTextClean(elOdTime, fmtDate(order.createdAt) || '--');
@@ -997,6 +1003,189 @@
       updateHash !== false,
       'order?code=' + encodeURIComponent(order.code)
     );
+  }
+
+  /* =========================================
+     IN ĐƠN HÀNG TRỰC TIẾP TẠI ADMIN
+  ========================================= */
+  function buildPrintInvoiceHtml(order, forIframe) {
+    var items = Array.isArray(order.items) && order.items.length
+      ? order.items
+      : [{
+          title: decodeEntities(order.itemsText || 'Sản phẩm'),
+          quantity: 1,
+          price: parseMoney(order.total),
+          lineTotal: parseMoney(order.total)
+        }];
+
+    var totalQty = 0;
+    var rowsHtml = items.map(function (item, idx) {
+      var name = esc(item.title || item.name || 'Sản phẩm');
+      var qty = parseInt(item.quantity || item.qty || 1, 10) || 1;
+      var price = parseMoney(item.price || item.unitPrice || 0);
+      var lineTotal = parseMoney(item.lineTotal || item.total || (price * qty));
+      totalQty += qty;
+
+      return '<tr>' +
+        '<td style="text-align:center;border:1px solid #cbd5e1;padding:8px;">' + (idx + 1) + '</td>' +
+        '<td style="border:1px solid #cbd5e1;padding:8px;">' + name + '</td>' +
+        '<td style="text-align:center;border:1px solid #cbd5e1;padding:8px;">' + qty + '</td>' +
+        '<td style="text-align:right;border:1px solid #cbd5e1;padding:8px;">' + esc(money(price)) + '</td>' +
+        '<td style="text-align:right;border:1px solid #cbd5e1;padding:8px;font-weight:700;">' + esc(money(lineTotal)) + '</td>' +
+      '</tr>';
+    }).join('');
+
+    var statusLabel = STATUS_LABELS[normalizeStatus(order.status)] || order.status;
+    var bodyContent =
+      '<div style="font-family:Arial,Helvetica,sans-serif;color:#0f172a;font-size:13px;line-height:1.5;">' +
+        '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;border-bottom:2px solid #185c98;padding-bottom:12px;margin-bottom:16px;">' +
+          '<div>' +
+            '<div style="font-size:20px;font-weight:800;color:#185c98;margin-bottom:2px;">' + esc(SHOP_NAME) + '</div>' +
+            '<div style="font-size:12px;color:#475569;">' + esc(SHOP_SUBTITLE) + '</div>' +
+          '</div>' +
+          '<div style="text-align:right;">' +
+            '<div style="font-size:18px;font-weight:800;text-transform:uppercase;">PHIẾU ĐƠN HÀNG</div>' +
+            '<div>Mã đơn: <strong>' + esc(order.code) + '</strong></div>' +
+            '<div>Ngày đặt: ' + esc(fmtDate(order.createdAt) || '--') + '</div>' +
+            '<div>Trạng thái: <strong>' + esc(statusLabel) + '</strong></div>' +
+          '</div>' +
+        '</div>' +
+        '<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:12px 14px;margin-bottom:16px;">' +
+          '<div style="font-weight:700;color:#185c98;margin-bottom:6px;text-transform:uppercase;font-size:12px;">Thông tin khách hàng</div>' +
+          '<div><strong>Họ tên:</strong> ' + esc(order.customerName || 'Khách lẻ') + '</div>' +
+          '<div><strong>Điện thoại:</strong> ' + esc(formatPhone(order.phone) || '--') + '</div>' +
+          (order.email ? '<div><strong>Email:</strong> ' + esc(order.email) + '</div>' : '') +
+          '<div><strong>Địa chỉ / Ghi chú:</strong> ' + esc(order.note || '--') + '</div>' +
+        '</div>' +
+        '<table style="width:100%;border-collapse:collapse;margin-bottom:14px;font-size:13px;">' +
+          '<thead>' +
+            '<tr style="background:#f1f5f9;">' +
+              '<th style="border:1px solid #cbd5e1;padding:8px;width:44px;">STT</th>' +
+              '<th style="border:1px solid #cbd5e1;padding:8px;text-align:left;">Sản phẩm / Dịch vụ</th>' +
+              '<th style="border:1px solid #cbd5e1;padding:8px;width:64px;">SL</th>' +
+              '<th style="border:1px solid #cbd5e1;padding:8px;text-align:right;width:120px;">Đơn giá</th>' +
+              '<th style="border:1px solid #cbd5e1;padding:8px;text-align:right;width:130px;">Thành tiền</th>' +
+            '</tr>' +
+          '</thead>' +
+          '<tbody>' + rowsHtml + '</tbody>' +
+        '</table>' +
+        '<div style="display:flex;justify-content:flex-end;margin-bottom:24px;">' +
+          '<div style="min-width:260px;border:1px solid #e2e8f0;border-radius:8px;padding:10px 14px;background:#f8fafc;">' +
+            '<div style="display:flex;justify-content:space-between;margin-bottom:4px;">' +
+              '<span>Tổng số lượng:</span><strong>' + totalQty + '</strong>' +
+            '</div>' +
+            '<div style="display:flex;justify-content:space-between;font-size:16px;color:#185c98;border-top:1px solid #cbd5e1;padding-top:6px;margin-top:6px;">' +
+              '<strong>Tổng cộng:</strong><strong>' + esc(money(order.total)) + '</strong>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div style="display:flex;justify-content:space-between;gap:20px;text-align:center;margin-top:28px;font-size:12px;">' +
+          '<div style="flex:1;"><strong>Khách hàng</strong><div style="color:#64748b;margin-top:2px;">(Ký, ghi rõ họ tên)</div><div style="height:56px;"></div></div>' +
+          '<div style="flex:1;"><strong>Người lập phiếu</strong><div style="color:#64748b;margin-top:2px;">(Ký, ghi rõ họ tên)</div><div style="height:56px;"></div></div>' +
+        '</div>' +
+        '<div style="text-align:center;font-size:11px;color:#64748b;border-top:1px dashed #cbd5e1;padding-top:10px;margin-top:8px;">' +
+          'Cảm ơn quý khách đã tin tưởng và sử dụng dịch vụ của ' + esc(SHOP_NAME) + '!' +
+        '</div>' +
+      '</div>';
+
+    if (!forIframe) return bodyContent;
+
+    return '<!doctype html><html lang="vi"><head><meta charset="utf-8" />' +
+      '<title>Đơn hàng ' + esc(order.code) + '</title>' +
+      '<style>' +
+        '@page { size: A4; margin: 14mm; }' +
+        '* { box-sizing: border-box; }' +
+        'body { margin: 0; padding: 0; background: #fff; }' +
+      '</style></head><body>' + bodyContent + '</body></html>';
+  }
+
+  function printOrderViaIframe(order) {
+    var oldFrame = byId('tkb-print-iframe');
+    if (oldFrame) oldFrame.remove();
+
+    var iframe = document.createElement('iframe');
+    iframe.id = 'tkb-print-iframe';
+    iframe.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden;';
+    document.body.appendChild(iframe);
+
+    var doc = iframe.contentWindow.document;
+    doc.open();
+    doc.write(buildPrintInvoiceHtml(order, true));
+    doc.close();
+
+    setTimeout(function () {
+      try {
+        iframe.contentWindow.focus();
+        iframe.contentWindow.print();
+      } catch (err) {
+        setMsg('error', 'Không thể mở hộp thoại in: ' + (err.message || 'Lỗi trình duyệt'));
+      }
+      setTimeout(function () {
+        if (iframe && iframe.parentNode) iframe.parentNode.removeChild(iframe);
+      }, 1500);
+    }, 250);
+  }
+
+  function ensurePrintModal() {
+    var existing = byId('tkb-print-order-modal');
+    if (existing) {
+      printModalEl = existing;
+      return existing;
+    }
+
+    var wrap = document.createElement('div');
+    wrap.id = 'tkb-print-order-modal';
+    wrap.style.cssText =
+      'position:fixed;inset:0;z-index:2147483647;' +
+      'background:rgba(15,23,42,.58);display:none;' +
+      'align-items:center;justify-content:center;padding:16px;';
+
+    wrap.innerHTML =
+      '<div style="background:#fff;width:100%;max-width:820px;max-height:92vh;display:flex;flex-direction:column;border-radius:14px;box-shadow:0 20px 50px rgba(15,23,42,.28);overflow:hidden;">' +
+        '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 20px;border-bottom:1px solid #e2e8f0;background:#f8fafc;">' +
+          '<strong style="font-size:16px;color:#185c98;">Xem trước in đơn hàng <span id="tkb-pm-code"></span></strong>' +
+          '<div style="display:flex;align-items:center;gap:8px;">' +
+            '<button type="button" id="tkb-pm-print-now" class="tkb-btn tkb-btn-primary tkb-btn-sm">In ngay</button>' +
+            '<button type="button" id="tkb-pm-close" class="tkb-btn tkb-btn-sm">Đóng ✕</button>' +
+          '</div>' +
+        '</div>' +
+        '<div id="tkb-pm-body" style="padding:24px;overflow:auto;background:#fff;"></div>' +
+      '</div>';
+
+    document.body.appendChild(wrap);
+    printModalEl = wrap;
+
+    function closePrintModal() {
+      wrap.style.setProperty('display', 'none', 'important');
+    }
+
+    wrap.querySelector('#tkb-pm-close').addEventListener('click', closePrintModal);
+    wrap.addEventListener('click', function (event) { if (event.target === wrap) closePrintModal(); });
+
+    wrap.querySelector('#tkb-pm-print-now').addEventListener('click', function () {
+      var code = wrap.dataset.code || activeOrderCode;
+      var order = findOrder(code);
+      if (order) printOrderViaIframe(order);
+    });
+
+    return wrap;
+  }
+
+  function openPrintOrderModal(code) {
+    if (!requireAdmin()) return;
+
+    var rawCode = code || activeOrderCode || (elOdCode && elOdCode.textContent) || '';
+    var order = findOrder(rawCode);
+    if (!order) {
+      setMsg('error', 'Không tìm thấy đơn hàng để in (' + String(rawCode).trim() + ').');
+      return;
+    }
+
+    var wrap = ensurePrintModal();
+    wrap.dataset.code = order.code;
+    setTextClean(byId('tkb-pm-code'), order.code);
+    byId('tkb-pm-body').innerHTML = buildPrintInvoiceHtml(order, false);
+    wrap.style.setProperty('display', 'flex', 'important');
   }
 
   /* =========================================
@@ -1824,16 +2013,29 @@
   });
 
   document.addEventListener('click', function (event) {
+    var printBtn = event.target.closest('#tkb-od-print');
+    if (printBtn) {
+      event.preventDefault();
+      var printCode = activeOrderCode || (elOdCode && elOdCode.textContent && elOdCode.textContent.trim());
+      if (requireAdmin() && printCode) openPrintOrderModal(printCode);
+      return;
+    }
+
     var editBtn = event.target.closest('#tkb-od-edit');
-    if (!editBtn) return;
-    event.preventDefault();
-    var code = activeOrderCode || (elOdCode && elOdCode.textContent && elOdCode.textContent.trim());
-    if (requireAdmin() && code) openEditOrderModal(code);
+    if (editBtn) {
+      event.preventDefault();
+      var editCode = activeOrderCode || (elOdCode && elOdCode.textContent && elOdCode.textContent.trim());
+      if (requireAdmin() && editCode) openEditOrderModal(editCode);
+    }
   });
 
   document.addEventListener('keydown', function (event) {
-    if (event.key === 'Escape' && editModalEl && editModalEl.style.display !== 'none') {
+    if (event.key !== 'Escape') return;
+    if (editModalEl && editModalEl.style.display !== 'none') {
       editModalEl.style.setProperty('display', 'none', 'important');
+    }
+    if (printModalEl && printModalEl.style.display !== 'none') {
+      printModalEl.style.setProperty('display', 'none', 'important');
     }
   });
 
@@ -1850,12 +2052,6 @@
       if (requireAdmin() && activeOrderCode && elOdStatus) {
         updateOrderStatus(activeOrderCode, elOdStatus.value, elOdStatus);
       }
-    });
-  }
-
-  if (elOdEdit) {
-    elOdEdit.addEventListener('click', function () {
-      if (requireAdmin() && activeOrderCode) openEditOrderModal(activeOrderCode);
     });
   }
 
@@ -1954,6 +2150,7 @@
     } else {
       clearProtectedOrderData();
       if (editModalEl) editModalEl.style.setProperty('display', 'none', 'important');
+      if (printModalEl) printModalEl.style.setProperty('display', 'none', 'important');
     }
   });
 
@@ -1965,6 +2162,7 @@
   window.tkbAdminOrders = {
     loadOrders: loadOrders,
     openOrder: function (code, updateHash) { renderOrderDetail(code, updateHash); },
+    printOrder: function (code) { openPrintOrderModal(code); },
     editOrder: function (code) { openEditOrderModal(code); },
     deleteOrder: function (code) { deleteOrderByCode(code); },
     openCustomer: function (key, updateHash) { renderCustomerDetail(key, updateHash); },
