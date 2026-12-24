@@ -13,7 +13,7 @@
   var SHOP_NAME = 'Thiết Kế Blogspot';
   var SHOP_SUBTITLE = 'https://www.thietkeblogspot.com';
 
-  var PRINT_FONT_STACK = "'Readex Pro', 'Arial', 'Helvetica Neue', Helvetica, sans-serif";
+  var PRINT_FONT_STACK = "'Arial', 'Readex Pro', 'Helvetica Neue', Helvetica, sans-serif";
   var READEX_FONT_CSS_URL = 'https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;600;700&display=swap';
 
   var ORDER_API_URL = 'https://script.google.com/macros/s/AKfycbxCfhg8avNzKb3cwyrAOCQbC1HHODYfVsypQg6rFs6UaZnhb7JdtSyOMgXJEBKna2xH1A/exec';
@@ -1009,7 +1009,7 @@
   }
 
   /* =========================================
-     IN ĐƠN HÀNG TRỰC TIẾP TẠI ADMIN
+     IN ĐƠN HÀNG TRỰC TIẾP TẠI ADMIN (TABLE A4)
   ========================================= */
   function buildPrintInvoiceHtml(order, forIframe) {
     var items = Array.isArray(order.items) && order.items.length
@@ -1030,63 +1030,92 @@
       totalQty += qty;
 
       return '<tr>' +
-        '<td style="text-align:center;border:1px solid #cbd5e1;padding:8px;font-variant-numeric:tabular-nums;">' + (idx + 1) + '</td>' +
-        '<td style="border:1px solid #cbd5e1;padding:8px;">' + name + '</td>' +
-        '<td style="text-align:center;border:1px solid #cbd5e1;padding:8px;font-variant-numeric:tabular-nums;">' + qty + '</td>' +
-        '<td style="text-align:right;border:1px solid #cbd5e1;padding:8px;font-variant-numeric:tabular-nums;">' + esc(money(price)) + '</td>' +
-        '<td style="text-align:right;border:1px solid #cbd5e1;padding:8px;font-weight:700;font-variant-numeric:tabular-nums;">' + esc(money(lineTotal)) + '</td>' +
+        '<td style="text-align:center;border:1px solid #cbd5e1;padding:7px 8px;">' + (idx + 1) + '</td>' +
+        '<td style="border:1px solid #cbd5e1;padding:7px 8px;">' + name + '</td>' +
+        '<td style="text-align:center;border:1px solid #cbd5e1;padding:7px 8px;">' + qty + '</td>' +
+        '<td style="text-align:right;border:1px solid #cbd5e1;padding:7px 8px;white-space:nowrap;">' + esc(money(price)) + '</td>' +
+        '<td style="text-align:right;border:1px solid #cbd5e1;padding:7px 8px;font-weight:700;white-space:nowrap;">' + esc(money(lineTotal)) + '</td>' +
       '</tr>';
     }).join('');
 
     var statusLabel = STATUS_LABELS[normalizeStatus(order.status)] || order.status;
+
     var bodyContent =
-      '<div style="font-family:' + PRINT_FONT_STACK + ';color:#0f172a;font-size:13px;line-height:1.55;-webkit-font-smoothing:antialiased;">' +
-        '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;border-bottom:2px solid #185c98;padding-bottom:12px;margin-bottom:16px;">' +
-          '<div>' +
-            '<div style="font-size:20px;font-weight:800;color:#185c98;margin-bottom:2px;">' + esc(SHOP_NAME) + '</div>' +
-            '<div style="font-size:12px;color:#475569;">' + esc(SHOP_SUBTITLE) + '</div>' +
-          '</div>' +
-          '<div style="text-align:right;">' +
-            '<div style="font-size:18px;font-weight:800;text-transform:uppercase;">PHIẾU ĐƠN HÀNG</div>' +
-            '<div>Mã đơn: <strong>' + esc(order.code) + '</strong></div>' +
-            '<div>Ngày đặt: ' + esc(fmtDate(order.createdAt) || '--') + '</div>' +
-            '<div>Trạng thái: <strong>' + esc(statusLabel) + '</strong></div>' +
-          '</div>' +
-        '</div>' +
-        '<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:12px 14px;margin-bottom:16px;">' +
-          '<div style="font-weight:700;color:#185c98;margin-bottom:6px;text-transform:uppercase;font-size:12px;">Thông tin khách hàng</div>' +
-          '<div><strong>Họ tên:</strong> ' + esc(order.customerName || 'Khách lẻ') + '</div>' +
-          '<div><strong>Điện thoại:</strong> ' + esc(formatPhone(order.phone) || '--') + '</div>' +
-          (order.email ? '<div><strong>Email:</strong> ' + esc(order.email) + '</div>' : '') +
-          '<div><strong>Địa chỉ / Ghi chú:</strong> ' + esc(order.note || '--') + '</div>' +
-        '</div>' +
-        '<table style="width:100%;border-collapse:collapse;margin-bottom:14px;font-size:13px;">' +
+      '<div style="font-family:' + PRINT_FONT_STACK + ';color:#0f172a;font-size:12.5px;line-height:1.45;width:100%;">' +
+        '<table style="width:100%;border-collapse:collapse;border-bottom:2px solid #185c98;margin-bottom:14px;">' +
+          '<tr>' +
+            '<td style="vertical-align:top;padding-bottom:10px;">' +
+              '<div style="font-size:19px;font-weight:700;color:#185c98;">' + esc(SHOP_NAME) + '</div>' +
+              '<div style="font-size:11.5px;color:#475569;">' + esc(SHOP_SUBTITLE) + '</div>' +
+            '</td>' +
+            '<td style="text-align:right;vertical-align:top;padding-bottom:10px;">' +
+              '<div style="font-size:17px;font-weight:700;">PHIẾU ĐƠN HÀNG</div>' +
+              '<div>Mã đơn: <strong>' + esc(order.code) + '</strong></div>' +
+              '<div>Ngày đặt: ' + esc(fmtDate(order.createdAt) || '--') + '</div>' +
+              '<div>Trạng thái: <strong>' + esc(statusLabel) + '</strong></div>' +
+            '</td>' +
+          '</tr>' +
+        '</table>' +
+
+        '<table style="width:100%;border-collapse:collapse;background:#f8fafc;border:1px solid #cbd5e1;margin-bottom:14px;">' +
+          '<tr>' +
+            '<td style="padding:10px 12px;">' +
+              '<div style="font-weight:700;color:#185c98;font-size:11.5px;margin-bottom:4px;">THÔNG TIN KHÁCH HÀNG</div>' +
+              '<div><strong>Họ tên:</strong> ' + esc(order.customerName || 'Khách lẻ') + '</div>' +
+              '<div><strong>Điện thoại:</strong> ' + esc(formatPhone(order.phone) || '--') + '</div>' +
+              (order.email ? '<div><strong>Email:</strong> ' + esc(order.email) + '</div>' : '') +
+              '<div><strong>Địa chỉ / Ghi chú:</strong> ' + esc(order.note || '--') + '</div>' +
+            '</td>' +
+          '</tr>' +
+        '</table>' +
+
+        '<table style="width:100%;border-collapse:collapse;margin-bottom:12px;font-size:12.5px;">' +
           '<thead>' +
             '<tr style="background:#f1f5f9;">' +
-              '<th style="border:1px solid #cbd5e1;padding:8px;width:44px;">STT</th>' +
-              '<th style="border:1px solid #cbd5e1;padding:8px;text-align:left;">Sản phẩm / Dịch vụ</th>' +
-              '<th style="border:1px solid #cbd5e1;padding:8px;width:64px;">SL</th>' +
-              '<th style="border:1px solid #cbd5e1;padding:8px;text-align:right;width:120px;">Đơn giá</th>' +
-              '<th style="border:1px solid #cbd5e1;padding:8px;text-align:right;width:130px;">Thành tiền</th>' +
+              '<th style="border:1px solid #cbd5e1;padding:7px 8px;width:44px;">STT</th>' +
+              '<th style="border:1px solid #cbd5e1;padding:7px 8px;text-align:left;">Sản phẩm / Dịch vụ</th>' +
+              '<th style="border:1px solid #cbd5e1;padding:7px 8px;width:54px;">SL</th>' +
+              '<th style="border:1px solid #cbd5e1;padding:7px 8px;text-align:right;width:110px;">Đơn giá</th>' +
+              '<th style="border:1px solid #cbd5e1;padding:7px 8px;text-align:right;width:120px;">Thành tiền</th>' +
             '</tr>' +
           '</thead>' +
           '<tbody>' + rowsHtml + '</tbody>' +
         '</table>' +
-        '<div style="display:flex;justify-content:flex-end;margin-bottom:24px;">' +
-          '<div style="min-width:260px;border:1px solid #e2e8f0;border-radius:8px;padding:10px 14px;background:#f8fafc;font-variant-numeric:tabular-nums;">' +
-            '<div style="display:flex;justify-content:space-between;margin-bottom:4px;">' +
-              '<span>Tổng số lượng:</span><strong>' + totalQty + '</strong>' +
-            '</div>' +
-            '<div style="display:flex;justify-content:space-between;font-size:16px;color:#185c98;border-top:1px solid #cbd5e1;padding-top:6px;margin-top:6px;">' +
-              '<strong>Tổng cộng:</strong><strong>' + esc(money(order.total)) + '</strong>' +
-            '</div>' +
-          '</div>' +
-        '</div>' +
-        '<div style="display:flex;justify-content:space-between;gap:20px;text-align:center;margin-top:28px;font-size:12px;">' +
-          '<div style="flex:1;"><strong>Khách hàng</strong><div style="color:#64748b;margin-top:2px;">(Ký, ghi rõ họ tên)</div><div style="height:56px;"></div></div>' +
-          '<div style="flex:1;"><strong>Người lập phiếu</strong><div style="color:#64748b;margin-top:2px;">(Ký, ghi rõ họ tên)</div><div style="height:56px;"></div></div>' +
-        '</div>' +
-        '<div style="text-align:center;font-size:11px;color:#64748b;border-top:1px dashed #cbd5e1;padding-top:10px;margin-top:8px;">' +
+
+        '<table style="width:100%;border-collapse:collapse;margin-bottom:22px;">' +
+          '<tr>' +
+            '<td style="width:55%;"></td>' +
+            '<td style="width:45%;border:1px solid #cbd5e1;background:#f8fafc;padding:8px 12px;">' +
+              '<table style="width:100%;border-collapse:collapse;">' +
+                '<tr>' +
+                  '<td style="padding:3px 0;">Tổng số lượng:</td>' +
+                  '<td style="text-align:right;font-weight:700;padding:3px 0;">' + totalQty + '</td>' +
+                '</tr>' +
+                '<tr>' +
+                  '<td style="padding:6px 0 2px;border-top:1px solid #cbd5e1;font-size:14px;font-weight:700;color:#185c98;">Tổng cộng:</td>' +
+                  '<td style="padding:6px 0 2px;border-top:1px solid #cbd5e1;text-align:right;font-size:15px;font-weight:700;color:#185c98;">' + esc(money(order.total)) + '</td>' +
+                '</tr>' +
+              '</table>' +
+            '</td>' +
+          '</tr>' +
+        '</table>' +
+
+        '<table style="width:100%;border-collapse:collapse;margin-top:24px;text-align:center;font-size:12px;">' +
+          '<tr>' +
+            '<td style="width:50%;vertical-align:top;">' +
+              '<strong>Khách hàng</strong>' +
+              '<div style="color:#64748b;font-size:11px;">(Ký, ghi rõ họ tên)</div>' +
+              '<div style="height:56px;"></div>' +
+            '</td>' +
+            '<td style="width:50%;vertical-align:top;">' +
+              '<strong>Người lập phiếu</strong>' +
+              '<div style="color:#64748b;font-size:11px;">(Ký, ghi rõ họ tên)</div>' +
+              '<div style="height:56px;"></div>' +
+            '</td>' +
+          '</tr>' +
+        '</table>' +
+
+        '<div style="text-align:center;font-size:11px;color:#64748b;border-top:1px dashed #cbd5e1;padding-top:10px;margin-top:10px;">' +
           'Cảm ơn quý khách đã tin tưởng và sử dụng dịch vụ của ' + esc(SHOP_NAME) + '!' +
         '</div>' +
       '</div>';
@@ -1097,8 +1126,8 @@
       '<title>Đơn hàng ' + esc(order.code) + '</title>' +
       '<link rel="stylesheet" href="' + READEX_FONT_CSS_URL + '" />' +
       '<style>' +
-        '@page { size: A4; margin: 14mm; }' +
-        '@media print { body { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }' +
+        '@page { size: A4 portrait; margin: 12mm; }' +
+        '@media print { html, body { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }' +
         '* { box-sizing: border-box; }' +
         'body { margin: 0; padding: 0; background: #fff; font-family:' + PRINT_FONT_STACK + '; }' +
       '</style></head><body>' + bodyContent + '</body></html>';
@@ -1110,7 +1139,7 @@
 
     var iframe = document.createElement('iframe');
     iframe.id = 'tkb-print-iframe';
-    iframe.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden;';
+    iframe.style.cssText = 'position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0;pointer-events:none;';
     document.body.appendChild(iframe);
 
     var win = iframe.contentWindow;
@@ -1128,14 +1157,14 @@
       }
       setTimeout(function () {
         if (iframe && iframe.parentNode) iframe.parentNode.removeChild(iframe);
-      }, 1500);
+      }, 2000);
     };
 
     var fontsReady = (doc.fonts && doc.fonts.ready) ? doc.fonts.ready : Promise.resolve();
     fontsReady.then(function () {
-      setTimeout(triggerPrint, 200);
+      setTimeout(triggerPrint, 250);
     }).catch(function () {
-      setTimeout(triggerPrint, 300);
+      setTimeout(triggerPrint, 350);
     });
   }
 
