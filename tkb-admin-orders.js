@@ -1744,7 +1744,7 @@
 
     var controlStyle =
       'padding:9px 11px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;' +
-      'font-size:13.5px;color:#0f172a;font-family:' + PRINT_FONT_STACK + ';';
+      'font-size:13.5px;color:#0f172a;font-family:' + PRINT_FONT_STACK + ';box-sizing:border-box;';
 
     wrap.innerHTML =
       '<div style="background:#fff;width:100%;max-width:1140px;max-height:92vh;display:flex;flex-direction:column;' +
@@ -1868,45 +1868,48 @@
     var row = document.createElement('div');
     row.className = 'tkb-em-item-row';
     row.style.cssText =
-      'display:grid;grid-template-columns:minmax(240px,3fr) 120px 70px minmax(180px,1.6fr) 115px 34px;' +
-      'gap:8px;align-items:end;padding:10px 12px;background:#fff;' +
+      'display:grid;' +
+      'grid-template-columns:minmax(220px,3fr) 118px 68px minmax(170px,1.5fr) 132px 40px;' +
+      'column-gap:14px;row-gap:8px;align-items:center;' +
+      'padding:12px 14px;background:#fff;' +
       'border:1px solid #e2e8f0;border-radius:10px;font-family:' + PRINT_FONT_STACK + ';';
 
     row.dataset.id = item.id || '';
     row.dataset.image = item.image || '';
 
     var inputStyle =
-      'padding:8px 10px;border:1px solid #cbd5e1;border-radius:7px;' +
-      'font-size:13.5px;color:#0f172a;font-family:' + PRINT_FONT_STACK + ';';
+      'width:100%;min-width:0;padding:8px 10px;border:1px solid #cbd5e1;border-radius:7px;' +
+      'font-size:13.5px;color:#0f172a;font-family:' + PRINT_FONT_STACK + ';box-sizing:border-box;';
 
     row.innerHTML =
-      '<label style="display:flex;flex-direction:column;gap:4px;font-size:11.5px;font-weight:700;color:#64748b;">Tên sản phẩm' +
+      '<label style="display:flex;flex-direction:column;gap:4px;font-size:11.5px;font-weight:700;color:#64748b;min-width:0;">Tên sản phẩm' +
         '<input data-f="title" type="text" placeholder="Tên sản phẩm" value="' + esc(item.title || item.name || '') +
         '" style="' + inputStyle + '" />' +
       '</label>' +
-      '<label style="display:flex;flex-direction:column;gap:4px;font-size:11.5px;font-weight:700;color:#64748b;">Đơn giá' +
+      '<label style="display:flex;flex-direction:column;gap:4px;font-size:11.5px;font-weight:700;color:#64748b;min-width:0;">Đơn giá' +
         '<input data-f="price" type="number" min="0" step="1000" value="' + price +
         '" style="' + inputStyle + 'font-variant-numeric:tabular-nums;" />' +
       '</label>' +
-      '<label style="display:flex;flex-direction:column;gap:4px;font-size:11.5px;font-weight:700;color:#64748b;">SL' +
+      '<label style="display:flex;flex-direction:column;gap:4px;font-size:11.5px;font-weight:700;color:#64748b;min-width:0;">SL' +
         '<input data-f="quantity" type="number" min="1" step="1" value="' + qty +
         '" style="' + inputStyle + 'font-variant-numeric:tabular-nums;" />' +
       '</label>' +
-      '<label style="display:flex;flex-direction:column;gap:4px;font-size:11.5px;font-weight:700;color:#64748b;">Link SP' +
+      '<label style="display:flex;flex-direction:column;gap:4px;font-size:11.5px;font-weight:700;color:#64748b;min-width:0;">Link SP' +
         '<input data-f="url" type="text" placeholder="https://..." value="' + esc(item.url || item.link || '') +
         '" style="' + inputStyle + '" />' +
       '</label>' +
-      '<div style="text-align:right;padding-bottom:6px;font-variant-numeric:tabular-nums;white-space:nowrap;">' +
-        '<div style="font-size:11px;color:#64748b;font-weight:600;">Thành tiền</div>' +
-        '<div data-em-line-total="1" style="font-size:13.5px;font-weight:700;color:#0f172a;">' + esc(money(price * qty)) + '</div>' +
+      '<div style="display:flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:2px;' +
+        'padding-right:4px;font-variant-numeric:tabular-nums;white-space:nowrap;">' +
+        '<span style="font-size:11px;color:#64748b;font-weight:600;line-height:1.2;">Thành tiền</span>' +
+        '<span data-em-line-total="1" style="font-size:13.5px;font-weight:700;color:#0f172a;line-height:1.3;">' + esc(money(price * qty)) + '</span>' +
       '</div>' +
       '<button type="button" data-em-remove="1" title="Xóa dòng" aria-label="Xóa dòng" style="' +
         'height:32px !important;width:32px !important;min-width:32px !important;padding:0 !important;' +
-        'margin:0 0 2px 0 !important;border:1px solid #fecaca !important;background:#fff5f5 !important;' +
+        'margin:0 !important;border:1px solid #fecaca !important;background:#fff5f5 !important;' +
         'background-image:none !important;color:#dc2626 !important;border-radius:7px !important;' +
         'font-size:13px !important;font-weight:700 !important;line-height:1 !important;' +
         'cursor:pointer !important;display:inline-flex !important;align-items:center !important;' +
-        'justify-content:center !important;justify-self:center !important;box-shadow:none !important;">✕</button>';
+        'justify-content:center !important;justify-self:end !important;box-shadow:none !important;">✕</button>';
 
     box.appendChild(row);
   }
