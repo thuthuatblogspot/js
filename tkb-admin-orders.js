@@ -465,23 +465,25 @@
   ========================================= */
   function styleDetailButton(btn, palette) {
     if (!btn) return;
-    btn.style.display = 'inline-flex';
-    btn.style.alignItems = 'center';
-    btn.style.justifyContent = 'center';
-    btn.style.gap = '5px';
-    btn.style.padding = '6px 12px';
-    btn.style.borderRadius = '8px';
-    btn.style.fontSize = '12.5px';
-    btn.style.fontWeight = '700';
-    btn.style.lineHeight = '1.2';
-    btn.style.cursor = 'pointer';
-    btn.style.textDecoration = 'none';
-    btn.style.fontFamily = PRINT_FONT_STACK;
-    btn.style.transition = 'background-color .15s ease, border-color .15s ease, opacity .15s ease';
-    btn.style.background = palette.bg;
-    btn.style.color = palette.color;
-    btn.style.border = '1px solid ' + palette.border;
-    btn.style.boxShadow = palette.shadow || 'none';
+    var s = btn.style;
+    s.setProperty('display', 'inline-flex', 'important');
+    s.setProperty('align-items', 'center', 'important');
+    s.setProperty('justify-content', 'center', 'important');
+    s.setProperty('gap', '6px', 'important');
+    s.setProperty('padding', '7px 14px', 'important');
+    s.setProperty('border-radius', '8px', 'important');
+    s.setProperty('font-size', '12.5px', 'important');
+    s.setProperty('font-weight', '700', 'important');
+    s.setProperty('line-height', '1.2', 'important');
+    s.setProperty('cursor', 'pointer', 'important');
+    s.setProperty('text-decoration', 'none', 'important');
+    s.setProperty('font-family', PRINT_FONT_STACK, 'important');
+    s.setProperty('background-image', 'none', 'important');
+    s.setProperty('background', palette.bg, 'important');
+    s.setProperty('color', palette.color, 'important');
+    s.setProperty('border', '1.5px solid ' + palette.border, 'important');
+    s.setProperty('box-shadow', palette.shadow || 'none', 'important');
+    s.setProperty('text-transform', 'none', 'important');
   }
 
   function ensureDetailActionButtons() {
@@ -530,16 +532,16 @@
     }
 
     styleDetailButton(print, {
-      bg: '#f0f9ff',
-      color: '#0369a1',
-      border: '#7dd3fc'
+      bg: '#ecfeff',
+      color: '#0e7490',
+      border: '#67e8f9'
     });
 
     styleDetailButton(edit, {
-      bg: '#2563eb',
+      bg: '#f59e0b',
       color: '#ffffff',
-      border: '#1d4ed8',
-      shadow: '0 2px 6px rgba(37,99,235,.2)'
+      border: '#d97706',
+      shadow: '0 2px 6px rgba(217,119,6,.25)'
     });
 
     styleDetailButton(del, {
@@ -1866,8 +1868,8 @@
     var row = document.createElement('div');
     row.className = 'tkb-em-item-row';
     row.style.cssText =
-      'display:grid;grid-template-columns:minmax(260px,3fr) 138px 82px minmax(190px,1.6fr) 126px 32px;' +
-      'gap:10px;align-items:center;padding:10px 12px;background:#fff;' +
+      'display:grid;grid-template-columns:minmax(240px,3fr) 120px 70px minmax(180px,1.6fr) 115px 34px;' +
+      'gap:8px;align-items:end;padding:10px 12px;background:#fff;' +
       'border:1px solid #e2e8f0;border-radius:10px;font-family:' + PRINT_FONT_STACK + ';';
 
     row.dataset.id = item.id || '';
@@ -1894,14 +1896,17 @@
         '<input data-f="url" type="text" placeholder="https://..." value="' + esc(item.url || item.link || '') +
         '" style="' + inputStyle + '" />' +
       '</label>' +
-      '<div style="text-align:right;padding-bottom:2px;font-variant-numeric:tabular-nums;white-space:nowrap;">' +
+      '<div style="text-align:right;padding-bottom:6px;font-variant-numeric:tabular-nums;white-space:nowrap;">' +
         '<div style="font-size:11px;color:#64748b;font-weight:600;">Thành tiền</div>' +
         '<div data-em-line-total="1" style="font-size:13.5px;font-weight:700;color:#0f172a;">' + esc(money(price * qty)) + '</div>' +
       '</div>' +
       '<button type="button" data-em-remove="1" title="Xóa dòng" aria-label="Xóa dòng" style="' +
-        'height:30px;width:30px;padding:0;border:1px solid #fecaca;background:#fff5f5;color:#dc2626;' +
-        'border-radius:7px;font-size:12px;font-weight:700;cursor:pointer;display:inline-flex;' +
-        'align-items:center;justify-content:center;justify-self:center;font-family:' + PRINT_FONT_STACK + ';">✕</button>';
+        'height:32px !important;width:32px !important;min-width:32px !important;padding:0 !important;' +
+        'margin:0 0 2px 0 !important;border:1px solid #fecaca !important;background:#fff5f5 !important;' +
+        'background-image:none !important;color:#dc2626 !important;border-radius:7px !important;' +
+        'font-size:13px !important;font-weight:700 !important;line-height:1 !important;' +
+        'cursor:pointer !important;display:inline-flex !important;align-items:center !important;' +
+        'justify-content:center !important;justify-self:center !important;box-shadow:none !important;">✕</button>';
 
     box.appendChild(row);
   }
