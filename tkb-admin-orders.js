@@ -13,6 +13,9 @@
   var SHOP_NAME = 'Thiết Kế Blogspot';
   var SHOP_SUBTITLE = 'https://www.thietkeblogspot.com';
 
+  var PRINT_FONT_STACK = "'Readex Pro', 'Arial', 'Helvetica Neue', Helvetica, sans-serif";
+  var READEX_FONT_CSS_URL = 'https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;600;700&display=swap';
+
   var ORDER_API_URL = 'https://script.google.com/macros/s/AKfycbxCfhg8avNzKb3cwyrAOCQbC1HHODYfVsypQg6rFs6UaZnhb7JdtSyOMgXJEBKna2xH1A/exec';
 
   var ORDERS_CACHE_KEY = 'tkb_admin_orders_' + BLOG_ID;
@@ -1027,17 +1030,17 @@
       totalQty += qty;
 
       return '<tr>' +
-        '<td style="text-align:center;border:1px solid #cbd5e1;padding:8px;">' + (idx + 1) + '</td>' +
+        '<td style="text-align:center;border:1px solid #cbd5e1;padding:8px;font-variant-numeric:tabular-nums;">' + (idx + 1) + '</td>' +
         '<td style="border:1px solid #cbd5e1;padding:8px;">' + name + '</td>' +
-        '<td style="text-align:center;border:1px solid #cbd5e1;padding:8px;">' + qty + '</td>' +
-        '<td style="text-align:right;border:1px solid #cbd5e1;padding:8px;">' + esc(money(price)) + '</td>' +
-        '<td style="text-align:right;border:1px solid #cbd5e1;padding:8px;font-weight:700;">' + esc(money(lineTotal)) + '</td>' +
+        '<td style="text-align:center;border:1px solid #cbd5e1;padding:8px;font-variant-numeric:tabular-nums;">' + qty + '</td>' +
+        '<td style="text-align:right;border:1px solid #cbd5e1;padding:8px;font-variant-numeric:tabular-nums;">' + esc(money(price)) + '</td>' +
+        '<td style="text-align:right;border:1px solid #cbd5e1;padding:8px;font-weight:700;font-variant-numeric:tabular-nums;">' + esc(money(lineTotal)) + '</td>' +
       '</tr>';
     }).join('');
 
     var statusLabel = STATUS_LABELS[normalizeStatus(order.status)] || order.status;
     var bodyContent =
-      '<div style="font-family:Arial,Helvetica,sans-serif;color:#0f172a;font-size:13px;line-height:1.5;">' +
+      '<div style="font-family:' + PRINT_FONT_STACK + ';color:#0f172a;font-size:13px;line-height:1.55;-webkit-font-smoothing:antialiased;">' +
         '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;border-bottom:2px solid #185c98;padding-bottom:12px;margin-bottom:16px;">' +
           '<div>' +
             '<div style="font-size:20px;font-weight:800;color:#185c98;margin-bottom:2px;">' + esc(SHOP_NAME) + '</div>' +
@@ -1070,7 +1073,7 @@
           '<tbody>' + rowsHtml + '</tbody>' +
         '</table>' +
         '<div style="display:flex;justify-content:flex-end;margin-bottom:24px;">' +
-          '<div style="min-width:260px;border:1px solid #e2e8f0;border-radius:8px;padding:10px 14px;background:#f8fafc;">' +
+          '<div style="min-width:260px;border:1px solid #e2e8f0;border-radius:8px;padding:10px 14px;background:#f8fafc;font-variant-numeric:tabular-nums;">' +
             '<div style="display:flex;justify-content:space-between;margin-bottom:4px;">' +
               '<span>Tổng số lượng:</span><strong>' + totalQty + '</strong>' +
             '</div>' +
@@ -1092,10 +1095,12 @@
 
     return '<!doctype html><html lang="vi"><head><meta charset="utf-8" />' +
       '<title>Đơn hàng ' + esc(order.code) + '</title>' +
+      '<link rel="stylesheet" href="' + READEX_FONT_CSS_URL + '" />' +
       '<style>' +
         '@page { size: A4; margin: 14mm; }' +
+        '@media print { body { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }' +
         '* { box-sizing: border-box; }' +
-        'body { margin: 0; padding: 0; background: #fff; }' +
+        'body { margin: 0; padding: 0; background: #fff; font-family:' + PRINT_FONT_STACK + '; }' +
       '</style></head><body>' + bodyContent + '</body></html>';
   }
 
@@ -1108,22 +1113,30 @@
     iframe.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden;';
     document.body.appendChild(iframe);
 
-    var doc = iframe.contentWindow.document;
+    var win = iframe.contentWindow;
+    var doc = win.document;
     doc.open();
     doc.write(buildPrintInvoiceHtml(order, true));
     doc.close();
 
-    setTimeout(function () {
+    var triggerPrint = function () {
       try {
-        iframe.contentWindow.focus();
-        iframe.contentWindow.print();
+        win.focus();
+        win.print();
       } catch (err) {
         setMsg('error', 'Không thể mở hộp thoại in: ' + (err.message || 'Lỗi trình duyệt'));
       }
       setTimeout(function () {
         if (iframe && iframe.parentNode) iframe.parentNode.removeChild(iframe);
       }, 1500);
-    }, 250);
+    };
+
+    var fontsReady = (doc.fonts && doc.fonts.ready) ? doc.fonts.ready : Promise.resolve();
+    fontsReady.then(function () {
+      setTimeout(triggerPrint, 200);
+    }).catch(function () {
+      setTimeout(triggerPrint, 300);
+    });
   }
 
   function ensurePrintModal() {
@@ -1141,7 +1154,7 @@
       'align-items:center;justify-content:center;padding:16px;';
 
     wrap.innerHTML =
-      '<div style="background:#fff;width:100%;max-width:820px;max-height:92vh;display:flex;flex-direction:column;border-radius:14px;box-shadow:0 20px 50px rgba(15,23,42,.28);overflow:hidden;">' +
+      '<div style="background:#fff;width:100%;max-width:820px;max-height:92vh;display:flex;flex-direction:column;border-radius:14px;box-shadow:0 20px 50px rgba(15,23,42,.28);overflow:hidden;font-family:' + PRINT_FONT_STACK + ';">' +
         '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 20px;border-bottom:1px solid #e2e8f0;background:#f8fafc;">' +
           '<strong style="font-size:16px;color:#185c98;">Xem trước in đơn hàng <span id="tkb-pm-code"></span></strong>' +
           '<div style="display:flex;align-items:center;gap:8px;">' +
@@ -1580,7 +1593,7 @@
       'align-items:center;justify-content:center;padding:16px;';
 
     wrap.innerHTML =
-      '<div style="background:#fff;width:100%;max-width:760px;max-height:92vh;overflow:auto;border-radius:14px;box-shadow:0 20px 50px rgba(15,23,42,.25);padding:20px;font-family:inherit;color:#0f172a;">' +
+      '<div style="background:#fff;width:100%;max-width:760px;max-height:92vh;overflow:auto;border-radius:14px;box-shadow:0 20px 50px rgba(15,23,42,.25);padding:20px;font-family:' + PRINT_FONT_STACK + ';color:#0f172a;">' +
         '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;border-bottom:1px solid #e2e8f0;padding-bottom:10px;">' +
           '<h3 style="margin:0;font-size:17px;color:#185c98;">Sửa đơn hàng <span id="tkb-em-code"></span></h3>' +
           '<button type="button" id="tkb-em-close" class="tkb-btn tkb-btn-sm">Đóng ✕</button>' +
