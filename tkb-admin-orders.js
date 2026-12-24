@@ -13,8 +13,8 @@
   var SHOP_NAME = 'Thiết Kế Blogspot';
   var SHOP_SUBTITLE = 'https://www.thietkeblogspot.com';
 
-  var PRINT_FONT_STACK = "'Arial', 'Readex Pro', 'Helvetica Neue', Helvetica, sans-serif";
-  var READEX_FONT_CSS_URL = 'https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;600;700&display=swap';
+  var PRINT_FONT_STACK = "'Arial', 'Roboto', 'Helvetica Neue', Helvetica, sans-serif";
+  var PRINT_FONT_CSS_URL = 'https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&subset=vietnamese&display=swap';
 
   var ORDER_API_URL = 'https://script.google.com/macros/s/AKfycbxCfhg8avNzKb3cwyrAOCQbC1HHODYfVsypQg6rFs6UaZnhb7JdtSyOMgXJEBKna2xH1A/exec';
 
@@ -40,6 +40,18 @@
   };
 
   var STATUS_ORDER = ['NEW', 'CONFIRMED', 'DELIVERING', 'DONE', 'CANCELLED'];
+
+  /* =========================================
+     ENSURE FONT FOR ADMIN & MODALS
+  ========================================= */
+  function ensureAdminPrintFont() {
+    if (document.getElementById('tkb-roboto-font-css')) return;
+    var link = document.createElement('link');
+    link.id = 'tkb-roboto-font-css';
+    link.rel = 'stylesheet';
+    link.href = PRINT_FONT_CSS_URL;
+    document.head.appendChild(link);
+  }
 
   /* =========================================
      DOM
@@ -1126,7 +1138,7 @@
 
     return '<!doctype html><html lang="vi"><head><meta charset="utf-8" />' +
       '<title>Đơn hàng ' + esc(order.code) + '</title>' +
-      '<link rel="stylesheet" href="' + READEX_FONT_CSS_URL + '" />' +
+      '<link rel="stylesheet" href="' + PRINT_FONT_CSS_URL + '" />' +
       '<style>' +
         '@page { size: A4 portrait; margin: 12mm; }' +
         '@media print { html, body { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }' +
@@ -1136,6 +1148,8 @@
   }
 
   function printOrderViaIframe(order) {
+    ensureAdminPrintFont();
+
     var oldFrame = byId('tkb-print-iframe');
     if (oldFrame) oldFrame.remove();
 
@@ -1171,6 +1185,8 @@
   }
 
   function ensurePrintModal() {
+    ensureAdminPrintFont();
+
     var existing = byId('tkb-print-order-modal');
     if (existing) {
       printModalEl = existing;
@@ -1185,7 +1201,7 @@
       'align-items:center;justify-content:center;padding:16px;';
 
     wrap.innerHTML =
-      '<div style="background:#fff;width:100%;max-width:820px;max-height:92vh;display:flex;flex-direction:column;border-radius:14px;box-shadow:0 20px 50px rgba(15,23,42,.28);overflow:hidden;font-family:' + PRINT_FONT_STACK + ';">' +
+      '<div style="background:#fff;width:100%;max-width:860px;max-height:92vh;display:flex;flex-direction:column;border-radius:14px;box-shadow:0 20px 50px rgba(15,23,42,.28);overflow:hidden;font-family:' + PRINT_FONT_STACK + ';">' +
         '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 20px;border-bottom:1px solid #e2e8f0;background:#f8fafc;">' +
           '<strong style="font-size:16px;color:#185c98;">Xem trước in đơn hàng <span id="tkb-pm-code"></span></strong>' +
           '<div style="display:flex;align-items:center;gap:8px;">' +
@@ -1607,7 +1623,7 @@
   }
 
   /* =========================================
-     EDIT ORDER MODAL (TICK CARDS + CLEAR UI)
+     EDIT ORDER MODAL (TICK CARDS + WIDE UI)
   ========================================= */
   function paintEditStatusCards(selectedStatus) {
     if (!editModalEl) return;
@@ -1641,6 +1657,8 @@
   }
 
   function ensureEditModal() {
+    ensureAdminPrintFont();
+
     var existing = byId('tkb-edit-order-modal');
     if (existing) {
       editModalEl = existing;
@@ -1652,78 +1670,82 @@
     wrap.style.cssText =
       'position:fixed;inset:0;z-index:2147483647;' +
       'background:rgba(15,23,42,.58);backdrop-filter:blur(2px);display:none;' +
-      'align-items:center;justify-content:center;padding:16px;';
+      'align-items:center;justify-content:center;padding:18px;';
 
     var statusCardsHtml = STATUS_ORDER.map(function (key) {
       var meta = STATUS_META[key] || STATUS_META.NEW;
       return (
         '<label data-em-status-card="' + key + '" style="' +
-          'position:relative;display:flex;align-items:center;gap:9px;padding:9px 11px;border:1.5px solid #e2e8f0;' +
+          'position:relative;display:flex;align-items:center;gap:10px;padding:10px 12px;border:1.5px solid #e2e8f0;' +
           'border-radius:10px;background:#fff;cursor:pointer;transition:all .15s ease;user-select:none;">' +
           '<input type="radio" name="tkb-em-status-radio" value="' + key + '" style="position:absolute;opacity:0;pointer-events:none;" />' +
           '<span data-em-tick="1" style="' +
             'width:18px;height:18px;border-radius:5px;border:1.5px solid #cbd5e1;' +
-            'display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;flex-shrink:0;">✓</span>' +
-          '<span style="display:flex;flex-direction:column;line-height:1.2;min-width:0;">' +
+            'display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0;">✓</span>' +
+          '<span style="display:flex;flex-direction:column;line-height:1.25;min-width:0;">' +
             '<span style="display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:#0f172a;">' +
               '<i style="width:8px;height:8px;border-radius:999px;background:' + meta.color + ';display:inline-block;"></i>' +
               esc(meta.label) +
             '</span>' +
-            '<span style="font-size:11px;color:#64748b;margin-top:2px;">' + esc(meta.desc) + '</span>' +
+            '<span style="font-size:11.5px;color:#64748b;margin-top:2px;">' + esc(meta.desc) + '</span>' +
           '</span>' +
         '</label>'
       );
     }).join('');
 
+    var controlStyle =
+      'padding:9px 11px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;' +
+      'font-size:13.5px;color:#0f172a;font-family:' + PRINT_FONT_STACK + ';';
+
     wrap.innerHTML =
-      '<div style="background:#fff;width:100%;max-width:820px;max-height:92vh;display:flex;flex-direction:column;' +
+      '<div style="background:#fff;width:100%;max-width:1140px;max-height:92vh;display:flex;flex-direction:column;' +
         'border-radius:16px;box-shadow:0 24px 60px rgba(15,23,42,.3);overflow:hidden;' +
         'font-family:' + PRINT_FONT_STACK + ';color:#0f172a;">' +
 
         '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;' +
-          'padding:14px 20px;border-bottom:1px solid #e2e8f0;background:#f8fafc;">' +
+          'padding:14px 24px;border-bottom:1px solid #e2e8f0;background:#f8fafc;">' +
           '<div>' +
             '<div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:#64748b;">Chỉnh sửa đơn hàng</div>' +
-            '<h3 style="margin:2px 0 0;font-size:18px;font-weight:800;color:#185c98;">Mã đơn <span id="tkb-em-code"></span></h3>' +
+            '<h3 style="margin:2px 0 0;font-size:18px;font-weight:700;color:#185c98;">Mã đơn <span id="tkb-em-code"></span></h3>' +
           '</div>' +
           '<button type="button" id="tkb-em-close" style="' +
-            'padding:7px 12px;border:1px solid #cbd5e1;background:#fff;color:#334155;' +
-            'border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;">Đóng ✕</button>' +
+            'padding:7px 14px;border:1px solid #cbd5e1;background:#fff;color:#334155;' +
+            'border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;font-family:' + PRINT_FONT_STACK + ';">Đóng ✕</button>' +
         '</div>' +
 
-        '<div style="padding:18px 20px;overflow:auto;display:flex;flex-direction:column;gap:16px;">' +
+        '<div style="padding:20px 24px;overflow:auto;display:flex;flex-direction:column;gap:16px;">' +
 
-          '<section style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:14px;">' +
-            '<div style="font-size:12px;font-weight:800;text-transform:uppercase;color:#185c98;margin-bottom:10px;">1. Tình trạng đơn hàng (tick chọn)</div>' +
-            '<div id="tkb-em-status-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;">' +
+          '<section style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:15px 16px;">' +
+            '<div style="font-size:12px;font-weight:700;text-transform:uppercase;color:#185c98;margin-bottom:10px;">1. Tình trạng đơn hàng (tick chọn)</div>' +
+            '<div id="tkb-em-status-grid" style="display:grid;grid-template-columns:repeat(5,minmax(150px,1fr));gap:10px;">' +
               statusCardsHtml +
             '</div>' +
           '</section>' +
 
-          '<section style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:14px;">' +
-            '<div style="font-size:12px;font-weight:800;text-transform:uppercase;color:#185c98;margin-bottom:10px;">2. Thông tin khách hàng</div>' +
-            '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-bottom:10px;">' +
+          '<section style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:15px 16px;">' +
+            '<div style="font-size:12px;font-weight:700;text-transform:uppercase;color:#185c98;margin-bottom:10px;">2. Thông tin khách hàng</div>' +
+            '<div style="display:grid;grid-template-columns:repeat(3,minmax(200px,1fr));gap:12px;margin-bottom:12px;">' +
               '<label style="display:flex;flex-direction:column;gap:5px;font-size:12.5px;font-weight:700;color:#334155;">Tên khách hàng *' +
-                '<input id="tkb-em-name" type="text" style="padding:9px 11px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;font-size:13px;color:#0f172a;" />' +
+                '<input id="tkb-em-name" type="text" style="' + controlStyle + '" />' +
               '</label>' +
               '<label style="display:flex;flex-direction:column;gap:5px;font-size:12.5px;font-weight:700;color:#334155;">Số điện thoại *' +
-                '<input id="tkb-em-phone" type="text" style="padding:9px 11px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;font-size:13px;color:#0f172a;" />' +
+                '<input id="tkb-em-phone" type="text" style="' + controlStyle + '" />' +
               '</label>' +
               '<label style="display:flex;flex-direction:column;gap:5px;font-size:12.5px;font-weight:700;color:#334155;">Email liên hệ' +
-                '<input id="tkb-em-email" type="email" style="padding:9px 11px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;font-size:13px;color:#0f172a;" />' +
+                '<input id="tkb-em-email" type="email" style="' + controlStyle + '" />' +
               '</label>' +
             '</div>' +
             '<label style="display:flex;flex-direction:column;gap:5px;font-size:12.5px;font-weight:700;color:#334155;">Địa chỉ / Ghi chú' +
-              '<textarea id="tkb-em-note" rows="2" style="padding:9px 11px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;font-size:13px;color:#0f172a;resize:vertical;"></textarea>' +
+              '<textarea id="tkb-em-note" rows="2" style="' + controlStyle + 'resize:vertical;"></textarea>' +
             '</label>' +
           '</section>' +
 
-          '<section style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:14px;">' +
+          '<section style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:15px 16px;">' +
             '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;flex-wrap:wrap;">' +
-              '<div style="font-size:12px;font-weight:800;text-transform:uppercase;color:#185c98;">3. Sản phẩm / Dịch vụ</div>' +
+              '<div style="font-size:12px;font-weight:700;text-transform:uppercase;color:#185c98;">3. Sản phẩm / Dịch vụ</div>' +
               '<button type="button" id="tkb-em-add-item" style="' +
-                'padding:7px 12px;border:1px solid #2563eb;background:#eff6ff;color:#1d4ed8;' +
-                'border-radius:8px;font-size:12.5px;font-weight:700;cursor:pointer;">+ Thêm sản phẩm</button>' +
+                'padding:7px 14px;border:1px solid #2563eb;background:#eff6ff;color:#1d4ed8;' +
+                'border-radius:8px;font-size:12.5px;font-weight:700;cursor:pointer;font-family:' + PRINT_FONT_STACK + ';">+ Thêm sản phẩm</button>' +
             '</div>' +
             '<div id="tkb-em-items" style="display:flex;flex-direction:column;gap:8px;"></div>' +
           '</section>' +
@@ -1731,20 +1753,21 @@
         '</div>' +
 
         '<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;' +
-          'padding:14px 20px;border-top:1px solid #e2e8f0;background:#f8fafc;">' +
+          'padding:14px 24px;border-top:1px solid #e2e8f0;background:#f8fafc;">' +
           '<div style="display:flex;align-items:baseline;gap:10px;font-variant-numeric:tabular-nums;">' +
-            '<span style="font-size:13px;color:#475569;font-weight:600;">Tổng cộng:</span>' +
-            '<strong id="tkb-em-total" style="color:#185c98;font-size:19px;font-weight:800;">0₫</strong>' +
-            '<span id="tkb-em-qty-summary" style="font-size:12px;color:#64748b;"></span>' +
+            '<span style="font-size:13.5px;color:#475569;font-weight:700;">Tổng cộng:</span>' +
+            '<strong id="tkb-em-total" style="color:#185c98;font-size:20px;font-weight:700;">0₫</strong>' +
+            '<span id="tkb-em-qty-summary" style="font-size:12.5px;color:#64748b;"></span>' +
           '</div>' +
           '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">' +
-            '<span id="tkb-em-msg" style="font-size:13px;font-weight:600;"></span>' +
+            '<span id="tkb-em-msg" style="font-size:13px;font-weight:700;"></span>' +
             '<button type="button" id="tkb-em-cancel" style="' +
-              'padding:9px 15px;border:1px solid #cbd5e1;background:#fff;color:#334155;' +
-              'border-radius:9px;font-size:13px;font-weight:700;cursor:pointer;">Hủy</button>' +
+              'padding:9px 16px;border:1px solid #cbd5e1;background:#fff;color:#334155;' +
+              'border-radius:9px;font-size:13px;font-weight:700;cursor:pointer;font-family:' + PRINT_FONT_STACK + ';">Hủy</button>' +
             '<button type="button" id="tkb-em-submit" style="' +
-              'padding:9px 18px;border:0;background:#185c98;color:#fff;' +
-              'border-radius:9px;font-size:13px;font-weight:700;cursor:pointer;box-shadow:0 4px 12px rgba(24,92,152,.22);">Lưu thay đổi</button>' +
+              'padding:9px 20px;border:0;background:#185c98;color:#fff;' +
+              'border-radius:9px;font-size:13px;font-weight:700;cursor:pointer;font-family:' + PRINT_FONT_STACK + ';' +
+              'box-shadow:0 4px 12px rgba(24,92,152,.22);">Lưu thay đổi</button>' +
           '</div>' +
         '</div>' +
       '</div>';
@@ -1796,37 +1819,41 @@
     var row = document.createElement('div');
     row.className = 'tkb-em-item-row';
     row.style.cssText =
-      'display:grid;grid-template-columns:minmax(180px,2.2fr) 120px 76px minmax(140px,1.2fr) 105px 38px;' +
-      'gap:8px;align-items:end;padding:10px;background:#fff;' +
-      'border:1px solid #e2e8f0;border-radius:10px;';
+      'display:grid;grid-template-columns:minmax(260px,3fr) 138px 82px minmax(190px,1.6fr) 126px 40px;' +
+      'gap:10px;align-items:end;padding:11px 12px;background:#fff;' +
+      'border:1px solid #e2e8f0;border-radius:10px;font-family:' + PRINT_FONT_STACK + ';';
 
     row.dataset.id = item.id || '';
     row.dataset.image = item.image || '';
 
+    var inputStyle =
+      'padding:8px 10px;border:1px solid #cbd5e1;border-radius:7px;' +
+      'font-size:13.5px;color:#0f172a;font-family:' + PRINT_FONT_STACK + ';';
+
     row.innerHTML =
-      '<label style="display:flex;flex-direction:column;gap:3px;font-size:11px;font-weight:700;color:#64748b;">Tên sản phẩm' +
+      '<label style="display:flex;flex-direction:column;gap:4px;font-size:11.5px;font-weight:700;color:#64748b;">Tên sản phẩm' +
         '<input data-f="title" type="text" placeholder="Tên sản phẩm" value="' + esc(item.title || item.name || '') +
-        '" style="padding:7px 9px;border:1px solid #cbd5e1;border-radius:7px;font-size:13px;color:#0f172a;" />' +
+        '" style="' + inputStyle + '" />' +
       '</label>' +
-      '<label style="display:flex;flex-direction:column;gap:3px;font-size:11px;font-weight:700;color:#64748b;">Đơn giá' +
+      '<label style="display:flex;flex-direction:column;gap:4px;font-size:11.5px;font-weight:700;color:#64748b;">Đơn giá' +
         '<input data-f="price" type="number" min="0" step="1000" value="' + price +
-        '" style="padding:7px 9px;border:1px solid #cbd5e1;border-radius:7px;font-size:13px;color:#0f172a;font-variant-numeric:tabular-nums;" />' +
+        '" style="' + inputStyle + 'font-variant-numeric:tabular-nums;" />' +
       '</label>' +
-      '<label style="display:flex;flex-direction:column;gap:3px;font-size:11px;font-weight:700;color:#64748b;">SL' +
+      '<label style="display:flex;flex-direction:column;gap:4px;font-size:11.5px;font-weight:700;color:#64748b;">SL' +
         '<input data-f="quantity" type="number" min="1" step="1" value="' + qty +
-        '" style="padding:7px 9px;border:1px solid #cbd5e1;border-radius:7px;font-size:13px;color:#0f172a;font-variant-numeric:tabular-nums;" />' +
+        '" style="' + inputStyle + 'font-variant-numeric:tabular-nums;" />' +
       '</label>' +
-      '<label style="display:flex;flex-direction:column;gap:3px;font-size:11px;font-weight:700;color:#64748b;">Link SP' +
+      '<label style="display:flex;flex-direction:column;gap:4px;font-size:11.5px;font-weight:700;color:#64748b;">Link SP' +
         '<input data-f="url" type="text" placeholder="https://..." value="' + esc(item.url || item.link || '') +
-        '" style="padding:7px 9px;border:1px solid #cbd5e1;border-radius:7px;font-size:13px;color:#0f172a;" />' +
+        '" style="' + inputStyle + '" />' +
       '</label>' +
-      '<div style="text-align:right;padding-bottom:6px;font-variant-numeric:tabular-nums;">' +
-        '<div style="font-size:10.5px;color:#64748b;font-weight:600;">Thành tiền</div>' +
-        '<div data-em-line-total="1" style="font-size:13px;font-weight:800;color:#0f172a;">' + esc(money(price * qty)) + '</div>' +
+      '<div style="text-align:right;padding-bottom:6px;font-variant-numeric:tabular-nums;white-space:nowrap;">' +
+        '<div style="font-size:11px;color:#64748b;font-weight:600;">Thành tiền</div>' +
+        '<div data-em-line-total="1" style="font-size:13.5px;font-weight:700;color:#0f172a;">' + esc(money(price * qty)) + '</div>' +
       '</div>' +
       '<button type="button" data-em-remove="1" title="Xóa dòng" style="' +
-        'height:34px;width:34px;border:1px solid #fecaca;background:#fef2f2;color:#dc2626;' +
-        'border-radius:8px;font-weight:700;cursor:pointer;align-self:end;">✕</button>';
+        'height:36px;width:36px;border:1px solid #fecaca;background:#fef2f2;color:#dc2626;' +
+        'border-radius:8px;font-weight:700;cursor:pointer;align-self:end;font-family:' + PRINT_FONT_STACK + ';">✕</button>';
 
     box.appendChild(row);
   }
@@ -2327,6 +2354,7 @@
   /* =========================================
      INITIALIZE
   ========================================= */
+  ensureAdminPrintFont();
   renderTabCounts();
   syncOverview();
 
