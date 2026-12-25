@@ -924,15 +924,25 @@ html.tkb-admin-lock .Blog .widget {
   display: flex !important;
   flex-direction: row !important;
   align-items: center !important;
-  justify-content: flex-start !important;
+  justify-content: space-between !important;
   flex-wrap: wrap !important;
-  gap: 10px;
-  margin-bottom: 12px;
+  gap: 10px 12px !important;
   width: 100% !important;
+  margin-bottom: 12px !important;
 }
 
 #tkb-admin .tkb-orders-toolbar .tkb-tabs {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  gap: 5px !important;
   margin-bottom: 0 !important;
+}
+
+#tkb-admin .tkb-orders-toolbar .tkb-tab {
+  height: 34px !important;
+  min-height: 34px !important;
+  padding: 0 10px !important;
+  font-size: 12px !important;
 }
 
 #tkb-admin #tkb-adm-toolbar {
@@ -941,10 +951,10 @@ html.tkb-admin-lock .Blog .widget {
   flex-wrap: wrap !important;
   align-items: center !important;
   justify-content: space-between !important;
-  gap: 10px 12px;
+  gap: 8px 10px !important;
   width: 100% !important;
   max-width: 100% !important;
-  padding: 10px 12px;
+  padding: 10px 12px !important;
   margin: 0 0 8px !important;
   border: 1px solid var(--wp-border);
   border-radius: 12px;
@@ -957,9 +967,9 @@ html.tkb-admin-lock .Blog .widget {
   flex-direction: row !important;
   flex-wrap: wrap !important;
   align-items: center !important;
-  gap: 8px;
-  flex: 1 1 580px;
-  min-width: 0;
+  gap: 8px !important;
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
   width: auto !important;
 }
 
@@ -968,10 +978,10 @@ html.tkb-admin-lock .Blog .widget {
   flex-direction: row !important;
   flex-wrap: nowrap !important;
   align-items: center !important;
-  gap: 8px;
-  flex: 0 0 auto;
+  gap: 8px !important;
+  flex: 0 0 auto !important;
   width: auto !important;
-  margin-left: auto;
+  margin-left: auto !important;
 }
 
 #tkb-admin #tkb-adm-filters > *,
@@ -993,10 +1003,12 @@ html.tkb-admin-lock .Blog .widget {
   white-space: nowrap;
 }
 
-#tkb-admin #tkb-adm-search {
-  width: 195px !important;
-  min-width: 165px !important;
-  max-width: 260px !important;
+#tkb-admin #tkb-adm-search,
+#tkb-admin #tkb-adm-search:focus,
+#tkb-admin #tkb-adm-search.is-expanded {
+  width: 175px !important;
+  min-width: 150px !important;
+  max-width: 210px !important;
   height: var(--wp-ctrl-sm-h) !important;
   min-height: var(--wp-ctrl-sm-h) !important;
   padding: 0 11px !important;
@@ -1004,15 +1016,10 @@ html.tkb-admin-lock .Blog .widget {
   border-radius: 9px;
 }
 
-#tkb-admin #tkb-adm-search:focus,
-#tkb-admin #tkb-adm-search.is-expanded {
-  width: 245px !important;
-}
-
 #tkb-admin #tkb-adm-status,
 #tkb-admin #tkb-adm-sort {
   width: auto !important;
-  min-width: 138px !important;
+  min-width: 126px !important;
   height: var(--wp-ctrl-sm-h) !important;
   min-height: var(--wp-ctrl-sm-h) !important;
   padding: 0 28px 0 10px !important;
@@ -1022,8 +1029,8 @@ html.tkb-admin-lock .Blog .widget {
 
 #tkb-admin #tkb-adm-from,
 #tkb-admin #tkb-adm-to {
-  width: 132px !important;
-  min-width: 124px !important;
+  width: 124px !important;
+  min-width: 118px !important;
   height: var(--wp-ctrl-sm-h) !important;
   min-height: var(--wp-ctrl-sm-h) !important;
   padding: 0 8px !important;
@@ -1483,12 +1490,14 @@ html.tkb-admin-lock .Blog .widget {
   width: 100% !important;
 }
 
+#tkb-admin #tkb-orders-pagination .tkb-pg-right,
 #tkb-admin .tkb-pg-right {
   display: flex !important;
   flex-direction: row !important;
+  flex-wrap: nowrap !important;
   align-items: center !important;
-  gap: 6px;
-  flex-wrap: wrap;
+  gap: 8px !important;
+  margin-left: auto !important;
   width: auto !important;
 }
 
@@ -1789,10 +1798,15 @@ html.tkb-admin-lock .Blog .widget {
     grid-template-columns: repeat(2,minmax(0,1fr)) !important;
   }
 
-  #tkb-admin #tkb-adm-actions {
+  #tkb-admin .tkb-orders-toolbar {
+    align-items: stretch !important;
+  }
+
+  #tkb-admin .tkb-orders-toolbar #tkb-adm-actions,
+  #tkb-admin #tkb-adm-toolbar #tkb-adm-actions {
     width: 100% !important;
     margin-left: 0 !important;
-    justify-content: flex-end;
+    justify-content: flex-end !important;
   }
 }
 
@@ -1825,7 +1839,7 @@ html.tkb-admin-lock .Blog .widget {
   }
 
   #tkb-admin #tkb-adm-actions {
-    justify-content: flex-start;
+    justify-content: flex-start !important;
     flex-wrap: wrap !important;
   }
 
