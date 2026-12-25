@@ -61,7 +61,8 @@
     del: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>',
     refresh: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>',
     csv: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M12 18v-6"/><path d="m9 15 3 3 3-3"/></svg>',
-    json: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>'
+    json: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>',
+    chevron: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>'
   };
 
   /* =========================================
@@ -81,7 +82,7 @@
       style.id = 'tkb-orders-ui-css';
       style.textContent =
         '@keyframes tkbSpin { to { transform: rotate(360deg); } }' +
-        '#tkb-adm-tabs { display:flex; flex-wrap:wrap; gap:8px; }' +
+        '#tkb-adm-tabs { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px; }' +
         '#tkb-adm-tabs .tkb-tab {' +
           'display:inline-flex; align-items:center; gap:7px; padding:7px 13px;' +
           'border-radius:999px; font-size:12.5px; font-weight:700; cursor:pointer;' +
@@ -102,45 +103,71 @@
         '#tkb-adm-tabs .tkb-tab .tkb-count { padding:1px 7px; border-radius:999px; font-size:11px; background:rgba(15,23,42,.08); }' +
         '#tkb-adm-tabs .tkb-tab.is-active .tkb-count { background:rgba(255,255,255,.22); }' +
 
+        /* Thanh công cụ đơn hàng gọn, chia nhóm rõ */
+        '#tkb-adm-toolbar {' +
+          'display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;' +
+          'padding:10px 12px; border:1px solid #e2e8f0; border-radius:12px; background:#f8fafc; margin-bottom:8px;' +
+        '}' +
+        '#tkb-adm-filters { display:flex; align-items:center; flex-wrap:wrap; gap:8px; flex:1 1 auto; min-width:0; }' +
+        '#tkb-adm-actions { display:inline-flex; align-items:center; gap:8px; flex-shrink:0; }' +
+        '#tkb-adm-meta {' +
+          'display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;' +
+          'font-size:12px; color:#64748b; padding:0 2px 6px;' +
+        '}' +
+        '.tkb-date-group { display:inline-flex; align-items:center; gap:4px; font-size:12px; color:#64748b; }' +
+
         '#tkb-adm-search {' +
-          'width:136px; min-width:136px; max-width:280px;' +
-          'padding:7px 10px; font-size:12.5px; box-sizing:border-box;' +
+          'width:170px; min-width:150px; max-width:260px; height:34px;' +
+          'padding:0 10px; font-size:12.5px; border-radius:8px; border:1px solid #cbd5e1; background:#fff; box-sizing:border-box;' +
           'transition:width .18s ease, border-color .15s ease, box-shadow .15s ease;' +
         '}' +
         '#tkb-adm-search:focus, #tkb-adm-search.is-expanded {' +
-          'width:240px; border-color:#2563eb; box-shadow:0 0 0 3px rgba(37,99,235,.12);' +
+          'width:240px; border-color:#2563eb; box-shadow:0 0 0 3px rgba(37,99,235,.12); outline:none;' +
         '}' +
-        '#tkb-adm-status, #tkb-adm-sort { min-width:118px !important; padding:7px 9px !important; font-size:12.5px !important; }' +
-        '#tkb-adm-from, #tkb-adm-to { width:130px !important; min-width:120px !important; padding:6px 8px !important; font-size:12px !important; }' +
-        '#tkb-adm-refresh, .tkb-btn-refresh {' +
-          'display:inline-flex !important; align-items:center !important; gap:6px !important;' +
-          'background:#eff6ff !important; color:#1d4ed8 !important; border:1.5px solid #93c5fd !important;' +
-          'font-weight:700 !important; padding:7px 11px !important; font-size:12px !important; white-space:nowrap !important;' +
+        '#tkb-adm-status, #tkb-adm-sort {' +
+          'height:34px; min-width:122px !important; padding:0 9px !important; font-size:12.5px !important;' +
+          'border-radius:8px; border:1px solid #cbd5e1; background:#fff; box-sizing:border-box;' +
         '}' +
-        '#tkb-adm-export, .tkb-btn-export {' +
-          'display:inline-flex !important; align-items:center !important; gap:6px !important;' +
-          'background:#ecfdf5 !important; color:#047857 !important; border:1.5px solid #6ee7b7 !important;' +
-          'font-weight:700 !important; padding:7px 11px !important; font-size:12px !important; white-space:nowrap !important;' +
+        '#tkb-adm-from, #tkb-adm-to {' +
+          'height:34px; width:128px !important; min-width:118px !important; padding:0 8px !important; font-size:12px !important;' +
+          'border-radius:8px; border:1px solid #cbd5e1; background:#fff; box-sizing:border-box;' +
         '}' +
-        '#tkb-adm-export-json {' +
-          'display:inline-flex !important; align-items:center !important; gap:6px !important;' +
-          'background:#f8fafc !important; color:#0f172a !important; border:1.5px solid #94a3b8 !important;' +
-          'font-weight:700 !important; padding:7px 11px !important; font-size:12px !important; white-space:nowrap !important;' +
-          'border-radius:8px; cursor:pointer;' +
-        '}' +
-        '#tkb-adm-refresh svg, #tkb-adm-export svg, #tkb-adm-export-json svg, #tkb-bulk-bar button svg {' +
-          'width:15px; height:15px; flex-shrink:0; display:block;' +
-        '}' +
-        '.tkb-ico-spin { animation:tkbSpin .75s linear infinite; }' +
         '#tkb-adm-clear-btn, #tkb-cus-clear-btn {' +
-          'background:#f8fafc !important; color:#475569 !important; border:1.5px solid #cbd5e1 !important;' +
-          'font-weight:700 !important; padding:7px 11px !important; font-size:12px !important; white-space:nowrap !important;' +
+          'height:34px; background:#fff !important; color:#475569 !important; border:1px solid #cbd5e1 !important;' +
+          'border-radius:8px; font-weight:700 !important; padding:0 11px !important; font-size:12px !important; white-space:nowrap !important;' +
         '}' +
+        '#tkb-adm-refresh, .tkb-btn-refresh {' +
+          'display:inline-flex !important; align-items:center !important; gap:6px !important; height:34px;' +
+          'background:#eff6ff !important; color:#1d4ed8 !important; border:1.5px solid #93c5fd !important;' +
+          'border-radius:8px; font-weight:700 !important; padding:0 12px !important; font-size:12.5px !important; white-space:nowrap !important;' +
+        '}' +
+
+        /* Export dropdown */
+        '.tkb-export-wrap { position:relative; display:inline-flex; }' +
+        '#tkb-adm-export {' +
+          'display:inline-flex !important; align-items:center !important; gap:6px !important; height:34px;' +
+          'background:#ecfdf5 !important; color:#047857 !important; border:1.5px solid #6ee7b7 !important;' +
+          'border-radius:8px; font-weight:700 !important; padding:0 12px !important; font-size:12.5px !important; white-space:nowrap !important; cursor:pointer;' +
+        '}' +
+        '.tkb-export-menu {' +
+          'display:none; position:absolute; right:0; top:calc(100% + 5px); z-index:40;' +
+          'min-width:170px; padding:5px; border-radius:10px; background:#fff; border:1px solid #cbd5e1;' +
+          'box-shadow:0 10px 25px rgba(15,23,42,.14);' +
+        '}' +
+        '.tkb-export-wrap.is-open .tkb-export-menu { display:flex; flex-direction:column; gap:2px; }' +
+        '.tkb-export-item {' +
+          'display:flex; align-items:center; gap:8px; width:100%; padding:8px 10px; border:0; border-radius:7px;' +
+          'background:transparent; color:#0f172a; font-size:12.5px; font-weight:600; text-align:left; cursor:pointer;' +
+        '}' +
+        '.tkb-export-item:hover { background:#f1f5f9; }' +
+        '.tkb-export-item svg { width:15px; height:15px; color:#047857; flex-shrink:0; }' +
+        '#tkb-adm-refresh svg, #tkb-adm-export svg, #tkb-bulk-bar button svg { width:15px; height:15px; flex-shrink:0; display:block; }' +
+        '.tkb-ico-spin { animation:tkbSpin .75s linear infinite; }' +
 
         /* Bulk bar lớn, rõ ràng, dễ bấm */
         '#tkb-bulk-bar {' +
           'display:none; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;' +
-          'margin:10px 0 12px; padding:12px 16px; border-radius:12px;' +
+          'margin:8px 0 12px; padding:12px 16px; border-radius:12px;' +
           'background:#eff6ff; border:1.5px solid #60a5fa; color:#1e3a8a; font-size:13.5px; font-weight:700;' +
           'box-shadow:0 4px 14px rgba(37,99,235,.08);' +
         '}' +
@@ -155,12 +182,13 @@
           'min-height:36px; padding:0 14px; border-radius:9px; font-size:13px; font-weight:700; cursor:pointer;' +
           'border:1.5px solid #93c5fd; background:#fff; color:#1d4ed8; white-space:nowrap; transition:all .15s ease;' +
         '}' +
-        '#tkb-bulk-bar button:hover { transform:translateY(-1px); }' +
+        '#tkb-bulk-bar button:hover:not(:disabled) { transform:translateY(-1px); }' +
+        '#tkb-bulk-bar button:disabled, #tkb-bulk-bar select:disabled { opacity:.55; cursor:not-allowed; }' +
         '#tkb-bulk-bar button.tkb-bulk-apply { background:#185c98; color:#fff; border-color:#185c98; }' +
         '#tkb-bulk-bar button.tkb-bulk-export { background:#ecfdf5; color:#047857; border-color:#34d399; }' +
         '#tkb-bulk-bar button.tkb-bulk-json { background:#f8fafc; color:#0f172a; border-color:#94a3b8; }' +
         '#tkb-bulk-bar button.tkb-bulk-delete { background:#dc2626; color:#fff; border-color:#b91c1c; }' +
-        '#tkb-bulk-bar button.tkb-bulk-delete:hover { background:#b91c1c; }' +
+        '#tkb-bulk-bar button.tkb-bulk-delete:hover:not(:disabled) { background:#b91c1c; }' +
 
         '#tkb-orders-pagination {' +
           'display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;' +
@@ -305,11 +333,11 @@
   var elBulkBar = null;
   var elPagination = null;
 
-  function setButtonIconLabel(btn, iconKey, label, spinning) {
+  function setButtonIconLabel(btn, iconKey, label, spinning, extraSvg) {
     if (!btn) return;
     var svg = SVG_ICONS[iconKey] || '';
     if (spinning && svg) svg = svg.replace('<svg ', '<svg class="tkb-ico-spin" ');
-    btn.innerHTML = svg + '<span>' + label + '</span>';
+    btn.innerHTML = svg + '<span>' + label + '</span>' + (extraSvg || '');
     btn.disabled = Boolean(spinning);
   }
 
@@ -331,46 +359,113 @@
     var focused = document.activeElement === elSearch;
     if (!val && !focused) {
       elSearch.classList.remove('is-expanded');
-      elSearch.style.width = '136px';
+      elSearch.style.width = '170px';
       return;
     }
     elSearch.classList.add('is-expanded');
-    var estimated = Math.max(210, Math.min(280, val.length * 8.5 + 48));
+    var estimated = Math.max(210, Math.min(260, val.length * 8.5 + 48));
     elSearch.style.width = estimated + 'px';
   }
 
-  function ensureExportJsonButton() {
-    if (!elExport || !elExport.parentElement || byId('tkb-adm-export-json')) return;
-    var btn = document.createElement('button');
-    btn.type = 'button';
-    btn.id = 'tkb-adm-export-json';
-    btn.title = 'Tải file JSON đơn hàng';
-    btn.innerHTML = SVG_ICONS.json + '<span>Tải JSON</span>';
-    elExport.parentNode.insertBefore(btn, elExport.nextSibling);
+  function ensureExportDropdown() {
+    if (!elExport || !elExport.parentElement) return;
+    var wrap = elExport.closest('.tkb-export-wrap');
+    if (!wrap) {
+      wrap = document.createElement('div');
+      wrap.className = 'tkb-export-wrap';
+      elExport.parentNode.insertBefore(wrap, elExport);
+      wrap.appendChild(elExport);
+    }
+    if (!wrap.querySelector('.tkb-export-menu')) {
+      var menu = document.createElement('div');
+      menu.className = 'tkb-export-menu';
+      menu.innerHTML =
+        '<button type="button" class="tkb-export-item" data-export-fmt="csv">' + SVG_ICONS.csv + '<span>Xuất CSV (UTF-8)</span></button>' +
+        '<button type="button" class="tkb-export-item" data-export-fmt="json">' + SVG_ICONS.json + '<span>Tải JSON</span></button>';
+      wrap.appendChild(menu);
+    }
   }
 
-  function compactOrdersToolbar() {
-    var filterBar = elSearch && elSearch.parentElement;
-    if (filterBar) {
-      filterBar.style.display = 'flex';
-      filterBar.style.flexWrap = 'wrap';
-      filterBar.style.alignItems = 'center';
-      filterBar.style.gap = '8px';
+  function closeExportDropdown() {
+    document.querySelectorAll('.tkb-export-wrap.is-open').forEach(function (w) {
+      w.classList.remove('is-open');
+    });
+  }
+
+  function organizeOrdersToolbar() {
+    var anchor = elSearch || elStatus || elSort || elFrom || elTo || elClearBtn;
+    var host = anchor && anchor.parentElement;
+    if (!host) return;
+
+    var toolbar = byId('tkb-adm-toolbar');
+    if (!toolbar) {
+      toolbar = document.createElement('div');
+      toolbar.id = 'tkb-adm-toolbar';
+      var filters = document.createElement('div');
+      filters.id = 'tkb-adm-filters';
+      var actions = document.createElement('div');
+      actions.id = 'tkb-adm-actions';
+      toolbar.appendChild(filters);
+      toolbar.appendChild(actions);
+      host.insertBefore(toolbar, anchor);
     }
+
+    var filterBox = byId('tkb-adm-filters');
+    var actionBox = byId('tkb-adm-actions');
+
     if (elSearch) {
-      elSearch.placeholder = 'Mã / SĐT / Tên';
+      elSearch.placeholder = 'Tìm mã đơn, tên, SĐT...';
+      filterBox.appendChild(elSearch);
       syncSearchExpand();
     }
-    setButtonIconLabel(elRefresh, 'refresh', 'Làm mới đơn', false);
-    setButtonIconLabel(elExport, 'csv', 'Xuất CSV', false);
-    ensureExportJsonButton();
-    var actionWrap = (elRefresh && elRefresh.parentElement) || (elExport && elExport.parentElement);
-    if (actionWrap && actionWrap !== filterBar) {
-      actionWrap.style.display = 'inline-flex';
-      actionWrap.style.alignItems = 'center';
-      actionWrap.style.gap = '8px';
-      actionWrap.style.flexShrink = '0';
-      actionWrap.style.whiteSpace = 'nowrap';
+    if (elStatus) filterBox.appendChild(elStatus);
+    if (elSort) filterBox.appendChild(elSort);
+
+    if (elFrom || elTo) {
+      var dateGroup = document.createElement('span');
+      dateGroup.className = 'tkb-date-group';
+      if (elFrom) dateGroup.appendChild(elFrom);
+      dateGroup.appendChild(document.createTextNode('–'));
+      if (elTo) dateGroup.appendChild(elTo);
+      filterBox.appendChild(dateGroup);
+    }
+    if (elClearBtn) {
+      elClearBtn.textContent = 'Xóa lọc';
+      filterBox.appendChild(elClearBtn);
+    }
+
+    if (elRefresh) {
+      setButtonIconLabel(elRefresh, 'refresh', 'Làm mới', false);
+      actionBox.appendChild(elRefresh);
+    }
+    if (elExport) {
+      setButtonIconLabel(elExport, 'csv', 'Xuất file', false, SVG_ICONS.chevron);
+      ensureExportDropdown();
+      actionBox.appendChild(elExport.closest('.tkb-export-wrap'));
+    }
+
+    if (!byId('tkb-adm-meta')) {
+      var meta = document.createElement('div');
+      meta.id = 'tkb-adm-meta';
+      meta.innerHTML =
+        '<span id="tkb-adm-result-count">Đang hiển thị <strong>0</strong> đơn hàng</span>' +
+        '<span id="tkb-adm-filter-hint"></span>';
+      toolbar.parentNode.insertBefore(meta, toolbar.nextSibling);
+    }
+  }
+
+  function updateFilterMeta(filteredCount) {
+    var countEl = byId('tkb-adm-result-count');
+    var hintEl = byId('tkb-adm-filter-hint');
+    if (countEl) {
+      countEl.innerHTML = 'Đang hiển thị <strong>' + filteredCount + '</strong> / ' + allOrders.length + ' đơn hàng';
+    }
+    if (hintEl) {
+      var parts = [];
+      if (activeTab) parts.push('Trạng thái: ' + (STATUS_LABELS[activeTab] || activeTab));
+      if (elFrom && elFrom.value) parts.push('Từ ' + elFrom.value);
+      if (elTo && elTo.value) parts.push('Đến ' + elTo.value);
+      hintEl.textContent = parts.length ? parts.join(' · ') : '';
     }
   }
 
@@ -470,6 +565,7 @@
   var updatingOrderMap = {};
   var expandedItemsMap = {};
   var selectedMap = {};
+  var bulkBusy = false;
   var currentPage = 1;
   var pageSize = 20;
   var printMode = 'a4';
@@ -1047,6 +1143,14 @@
     return Object.keys(selectedMap).filter(function (k) { return selectedMap[k] && findOrder(k); });
   }
 
+  function setBulkBusy(busy) {
+    bulkBusy = Boolean(busy);
+    if (!elBulkBar) return;
+    elBulkBar.querySelectorAll('button, select').forEach(function (el) {
+      el.disabled = bulkBusy;
+    });
+  }
+
   function syncBulkBar(pageList) {
     if (!elBulkBar) return;
     var selected = getSelectedCodes();
@@ -1118,6 +1222,7 @@
     });
 
     lastFiltered = list;
+    updateFilterMeta(list.length);
 
     var totalItems = list.length;
     var totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
@@ -1585,6 +1690,7 @@
     updatingOrderMap = {};
     expandedItemsMap = {};
     selectedMap = {};
+    bulkBusy = false;
     cachedToken = '';
     cachedTokenAt = 0;
     currentPage = 1;
@@ -1595,6 +1701,7 @@
     syncOverview();
     syncBulkBar([]);
     renderPagination(0, 1, 0, 0);
+    updateFilterMeta(0);
   }
 
   function applyOrdersData(orders) {
@@ -1654,7 +1761,7 @@
       elTbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:20px;">Đang tải danh sách đơn hàng...</td></tr>';
     }
 
-    if (force) setButtonIconLabel(elRefresh, 'refresh', 'Làm mới đơn', true);
+    if (force) setButtonIconLabel(elRefresh, 'refresh', 'Làm mới', true);
 
     return fetchOrdersFromApi().catch(function (error) {
       if (isAuthorized()) {
@@ -1665,7 +1772,7 @@
       }
       return allOrders;
     }).finally(function () {
-      if (force) setButtonIconLabel(elRefresh, 'refresh', 'Làm mới đơn', false);
+      if (force) setButtonIconLabel(elRefresh, 'refresh', 'Làm mới', false);
     });
   }
 
@@ -1739,7 +1846,7 @@
   }
 
   function applyBulkStatus() {
-    if (!requireAdmin()) return;
+    if (!requireAdmin() || bulkBusy) return;
     var codes = getSelectedCodes();
     var sel = byId('tkb-bulk-status');
     if (!codes.length || !sel) return;
@@ -1747,12 +1854,14 @@
     var label = STATUS_LABELS[nextStatus];
     if (!window.confirm('Đổi trạng thái ' + codes.length + ' đơn đã chọn sang "' + label + '"?')) return;
 
+    setBulkBusy(true);
     setMsg('info', 'Đang cập nhật hàng loạt ' + codes.length + ' đơn...', 0);
     var chain = Promise.resolve();
     codes.forEach(function (code) {
       chain = chain.then(function () { return updateOrderStatus(code, nextStatus, null, true); });
     });
-    chain.then(function () {
+    chain.finally(function () {
+      setBulkBusy(false);
       selectedMap = {};
       renderTable();
       setMsg('success', 'Đã cập nhật ' + codes.length + ' đơn sang "' + label + '".', 3500);
@@ -2103,11 +2212,12 @@
   }
 
   function applyBulkDelete() {
-    if (!requireAdmin()) return;
+    if (!requireAdmin() || bulkBusy) return;
     var codes = getSelectedCodes();
     if (!codes.length) return;
     if (!window.confirm('Bạn có chắc muốn XÓA VĨNH VIỄN ' + codes.length + ' đơn hàng đã chọn?')) return;
 
+    setBulkBusy(true);
     setMsg('info', 'Đang xóa ' + codes.length + ' đơn hàng đã chọn...', 0);
     var deleted = 0;
     var failed = [];
@@ -2120,7 +2230,8 @@
         });
       });
     });
-    chain.then(function () {
+    chain.finally(function () {
+      setBulkBusy(false);
       if (!isAuthorized()) return;
       refreshDerivedOrderViews();
       syncOrdersHash();
@@ -2132,12 +2243,12 @@
     });
   }
 
-  function downloadFile(content, mime, ext) {
+  function downloadFile(content, mime, ext, prefix) {
     var blob = new Blob([content], { type: mime });
     var url = URL.createObjectURL(blob);
     var link = document.createElement('a');
     link.href = url;
-    link.download = 'don-hang-tkb-' + new Date().toISOString().slice(0, 10) + '.' + ext;
+    link.download = (prefix || 'don-hang-tkb') + '-' + new Date().toISOString().slice(0, 10) + '.' + ext;
     document.body.appendChild(link);
     link.click();
     link.remove();
@@ -2173,7 +2284,7 @@
     var csv = '\uFEFF' + rows.map(function (row) {
       return row.map(function (value) { return '"' + String(value == null ? '' : value).replace(/"/g, '""') + '"'; }).join(',');
     }).join('\n');
-    downloadFile(csv, 'text/csv;charset=utf-8;', 'csv');
+    downloadFile(csv, 'text/csv;charset=utf-8;', 'csv', onlySelected ? 'don-hang-chon' : 'don-hang-tkb');
   }
 
   function exportJson(onlySelected) {
@@ -2196,7 +2307,7 @@
         items: order.items || []
       };
     });
-    downloadFile(JSON.stringify(source, null, 2), 'application/json;charset=utf-8;', 'json');
+    downloadFile(JSON.stringify(source, null, 2), 'application/json;charset=utf-8;', 'json', onlySelected ? 'don-hang-chon' : 'don-hang-tkb');
   }
 
   /* =========================================
@@ -2281,6 +2392,27 @@
   });
 
   document.addEventListener('click', function (event) {
+    var expBtn = event.target.closest('#tkb-adm-export');
+    if (expBtn) {
+      event.preventDefault();
+      var wrap = expBtn.closest('.tkb-export-wrap');
+      if (wrap) wrap.classList.toggle('is-open');
+      return;
+    }
+
+    var expItem = event.target.closest('[data-export-fmt]');
+    if (expItem) {
+      var fmt = expItem.getAttribute('data-export-fmt');
+      closeExportDropdown();
+      if (fmt === 'json') exportJson(false);
+      else exportCsv(false);
+      return;
+    }
+
+    if (!event.target.closest('.tkb-export-wrap')) {
+      closeExportDropdown();
+    }
+
     var printBtn = event.target.closest('#tkb-od-print');
     if (printBtn) {
       event.preventDefault();
@@ -2298,15 +2430,12 @@
 
   document.addEventListener('keydown', function (event) {
     if (event.key !== 'Escape') return;
+    closeExportDropdown();
     if (editModalEl && editModalEl.style.display !== 'none') editModalEl.style.setProperty('display', 'none', 'important');
     if (printModalEl && printModalEl.style.display !== 'none') printModalEl.style.setProperty('display', 'none', 'important');
   });
 
   if (elRefresh) elRefresh.addEventListener('click', function () { refreshOrdersAtCurrentUrl(); });
-  if (elExport) elExport.addEventListener('click', function () { exportCsv(false); });
-  document.addEventListener('click', function (event) {
-    if (event.target && event.target.closest('#tkb-adm-export-json')) exportJson(false);
-  });
   if (elOdSave) elOdSave.addEventListener('click', function () { if (requireAdmin() && activeOrderCode && elOdStatus) updateOrderStatus(activeOrderCode, elOdStatus.value, elOdStatus); });
   if (elOdDelete) elOdDelete.addEventListener('click', function () { if (requireAdmin() && activeOrderCode) deleteOrderByCode(activeOrderCode); });
   if (elOdStatus) elOdStatus.addEventListener('change', function () { if (requireAdmin()) elOdStatus.dataset.st = normalizeStatus(elOdStatus.value); });
@@ -2391,6 +2520,7 @@
       loadOrders(false);
     } else {
       clearProtectedOrderData();
+      closeExportDropdown();
       if (editModalEl) editModalEl.style.setProperty('display', 'none', 'important');
       if (printModalEl) printModalEl.style.setProperty('display', 'none', 'important');
     }
@@ -2414,7 +2544,7 @@
   };
 
   ensureAdminPrintFont();
-  compactOrdersToolbar();
+  organizeOrdersToolbar();
   renderTabCounts();
   syncOverview();
   if (isAuthorized()) loadOrders(false);
