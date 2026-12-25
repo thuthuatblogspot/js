@@ -990,6 +990,13 @@ html.tkb-admin-lock .Blog .widget {
   width: auto !important;
   max-width: none !important;
   flex: 0 0 auto !important;
+  height: var(--wp-ctrl-sm-h) !important;
+  min-height: var(--wp-ctrl-sm-h) !important;
+  max-height: var(--wp-ctrl-sm-h) !important;
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+  align-self: center !important;
+  vertical-align: middle !important;
 }
 
 #tkb-admin .tkb-date-group {
@@ -1136,7 +1143,7 @@ html.tkb-admin-lock .Blog .widget {
   align-items: center !important;
 }
 
-/* ORDER BUTTONS - KÍCH THƯỚC GỌN THEO NỘI DUNG */
+/* ORDER BUTTONS - CĂN THẲNG HÀNG TUYỆT ĐỐI */
 #tkb-admin #tkb-adm-refresh,
 #tkb-admin #tkb-adm-export,
 #tkb-admin #tkb-adm-clear-btn {
@@ -1144,13 +1151,13 @@ html.tkb-admin-lock .Blog .widget {
   align-items: center !important;
   justify-content: center !important;
   gap: 6px;
-  width: max-content !important;
-  min-width: 96px !important;
-  max-width: max-content !important;
+  width: auto !important;
+  min-width: 0 !important;
+  max-width: none !important;
   height: var(--wp-ctrl-sm-h) !important;
   min-height: var(--wp-ctrl-sm-h) !important;
   max-height: var(--wp-ctrl-sm-h) !important;
-  padding: 0 12px !important;
+  padding: 0 11px !important;
   margin: 0 !important;
   flex: 0 0 auto !important;
   box-sizing: border-box !important;
@@ -1161,6 +1168,8 @@ html.tkb-admin-lock .Blog .widget {
   border-radius: 9px !important;
   box-shadow: none !important;
   transform: none !important;
+  align-self: center !important;
+  vertical-align: middle !important;
 }
 
 /* XÓA LỌC - XÁM */
@@ -1822,7 +1831,7 @@ html.tkb-admin-lock .Blog .widget {
     gap: 10px !important;
   }
 
-  #tkb-admin #tkb-adm-filters > *,
+  #tkb-admin #tkb-adm-filters > :not(#tkb-adm-clear-btn),
   #tkb-admin #tkb-adm-search,
   #tkb-admin #tkb-adm-status,
   #tkb-admin #tkb-adm-sort,
