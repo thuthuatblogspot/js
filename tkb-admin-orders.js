@@ -78,38 +78,58 @@
         '#tkb-adm-tabs .tkb-tab .tkb-count { padding:1px 7px; border-radius:999px; font-size:11px; background:rgba(15,23,42,.08); }' +
         '#tkb-adm-tabs .tkb-tab.is-active .tkb-count { background:rgba(255,255,255,.22); }' +
 
-        '#tkb-adm-refresh, .tkb-btn-refresh { background:#eff6ff !important; color:#1d4ed8 !important; border:1.5px solid #93c5fd !important; font-weight:700 !important; }' +
-        '#tkb-adm-export, .tkb-btn-export { background:#ecfdf5 !important; color:#047857 !important; border:1.5px solid #6ee7b7 !important; font-weight:700 !important; }' +
-        '#tkb-adm-clear-btn, #tkb-cus-clear-btn { background:#f8fafc !important; color:#475569 !important; border:1.5px solid #cbd5e1 !important; font-weight:700 !important; }' +
+        /* Toolbar & search input gọn */
+        '#tkb-adm-search { width:148px !important; min-width:128px !important; max-width:170px !important; padding:7px 10px !important; font-size:12.5px !important; }' +
+        '#tkb-adm-status, #tkb-adm-sort { min-width:118px !important; padding:7px 9px !important; font-size:12.5px !important; }' +
+        '#tkb-adm-from, #tkb-adm-to { width:132px !important; min-width:122px !important; padding:6px 8px !important; font-size:12px !important; }' +
+        '#tkb-adm-refresh, .tkb-btn-refresh {' +
+          'background:#eff6ff !important; color:#1d4ed8 !important; border:1.5px solid #93c5fd !important;' +
+          'font-weight:700 !important; padding:7px 11px !important; font-size:12px !important; white-space:nowrap !important;' +
+        '}' +
+        '#tkb-adm-export, .tkb-btn-export {' +
+          'background:#ecfdf5 !important; color:#047857 !important; border:1.5px solid #6ee7b7 !important;' +
+          'font-weight:700 !important; padding:7px 11px !important; font-size:12px !important; white-space:nowrap !important;' +
+        '}' +
+        '#tkb-adm-clear-btn, #tkb-cus-clear-btn {' +
+          'background:#f8fafc !important; color:#475569 !important; border:1.5px solid #cbd5e1 !important;' +
+          'font-weight:700 !important; padding:7px 11px !important; font-size:12px !important; white-space:nowrap !important;' +
+        '}' +
 
+        /* Bảng gọn, vừa khung */
         '.tkb-table-wrap, .tkb-orders-table-wrap { width:100%; max-width:100%; overflow-x:auto; -webkit-overflow-scrolling:touch; }' +
-        '.tkb-orders-table { width:100%; min-width:1040px; border-collapse:collapse; }' +
+        '.tkb-orders-table { width:100%; min-width:960px; table-layout:fixed; border-collapse:collapse; }' +
+        '.tkb-orders-table th, .tkb-orders-table td { padding:10px 8px; vertical-align:middle; overflow:hidden; }' +
 
-        '.tkb-code-row { display:flex; align-items:center; gap:6px; flex-wrap:nowrap; white-space:nowrap; }' +
-        '.tkb-cus-cell { display:flex; flex-direction:column; gap:2px; min-width:118px; max-width:155px; }' +
-        '.tkb-cus-name { font-weight:700; color:#0f172a; font-size:13px; }' +
+        'th[data-col-code="1"], td[data-col-code="1"] { width:136px; }' +
+        '.tkb-code-row { display:flex; align-items:center; gap:4px; white-space:nowrap; }' +
+        '.tkb-code-link { font-size:12.5px; white-space:nowrap; }' +
+
+        'th[data-col-cus="1"], td[data-col-cus="1"] { width:134px; }' +
+        '.tkb-cus-cell { display:flex; flex-direction:column; gap:2px; }' +
+        '.tkb-cus-name { font-weight:700; color:#0f172a; font-size:12.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }' +
         '.tkb-cus-sub { font-size:11.5px; color:#64748b; white-space:nowrap; }' +
 
-        'th[data-col-items="1"], td[data-col-items="1"] { width:34%; min-width:280px; }' +
-        '.tkb-items-cell { display:flex; flex-direction:column; gap:5px; width:100%; min-width:270px; max-width:460px; }' +
+        'th[data-col-items="1"], td[data-col-items="1"] { width:auto; }' +
+        '.tkb-items-cell { display:flex; flex-direction:column; gap:4px; width:100%; }' +
         '.tkb-item-chip {' +
-          'display:flex; align-items:center; justify-content:space-between; gap:8px;' +
-          'background:#f8fafc; border:1px solid #e2e8f0; border-radius:7px; padding:5px 9px; font-size:12px; line-height:1.35;' +
+          'display:flex; align-items:center; justify-content:space-between; gap:6px;' +
+          'background:#f8fafc; border:1px solid #e2e8f0; border-radius:7px; padding:5px 8px; font-size:12px; line-height:1.3;' +
         '}' +
         '.tkb-item-chip-name { flex:1 1 auto; min-width:0; font-weight:600; color:#1e293b; word-break:break-word; }' +
-        '.tkb-qty-badge { background:#dbeafe; color:#1d4ed8; font-weight:800; font-size:11px; padding:1px 6px; border-radius:999px; flex-shrink:0; white-space:nowrap; }' +
+        '.tkb-qty-badge { background:#dbeafe; color:#1d4ed8; font-weight:800; font-size:10.5px; padding:1px 6px; border-radius:999px; flex-shrink:0; white-space:nowrap; }' +
         '.tkb-item-more-btn {' +
           'align-self:flex-start; background:none; border:0; padding:1px 2px;' +
           'font-size:11.5px; font-weight:700; color:#2563eb; cursor:pointer; text-decoration:underline; text-underline-offset:2px;' +
         '}' +
         '.tkb-item-more-btn:hover { color:#1d4ed8; }' +
 
-        'th[data-col-total="1"], td[data-col-total="1"] { width:102px; min-width:92px; max-width:112px; }' +
-        '.tkb-money-cell { display:inline-block; font-size:13.5px; font-weight:800; color:#dc2626; white-space:nowrap; font-variant-numeric:tabular-nums; }' +
+        'th[data-col-total="1"], td[data-col-total="1"] { width:102px; }' +
+        '.tkb-money-cell { display:inline-block; font-size:13px; font-weight:800; color:#dc2626; white-space:nowrap; font-variant-numeric:tabular-nums; }' +
 
+        'th[data-col-status="1"], td[data-col-status="1"] { width:114px; }' +
         '.tkb-status-pill {' +
           'display:inline-flex; align-items:center; justify-content:center;' +
-          'padding:5px 10px; border-radius:8px; font-size:12px; font-weight:700;' +
+          'padding:4px 8px; border-radius:8px; font-size:11.5px; font-weight:700;' +
           'border:1.5px solid transparent; white-space:nowrap;' +
         '}' +
         '.tkb-status-pill[data-st="NEW"] { background:#fffbeb; color:#b45309; border-color:#fcd34d; }' +
@@ -118,16 +138,16 @@
         '.tkb-status-pill[data-st="DONE"] { background:#ecfdf5; color:#047857; border-color:#6ee7b7; }' +
         '.tkb-status-pill[data-st="CANCELLED"] { background:#fef2f2; color:#b91c1c; border-color:#fca5a5; }' +
 
-        'th[data-col-time="1"], td[data-col-time="1"] { width:94px; min-width:88px; max-width:104px; }' +
-        '.tkb-time-cell { display:flex; flex-direction:column; gap:2px; white-space:nowrap; font-variant-numeric:tabular-nums; }' +
-        '.tkb-time-date { font-size:12px; font-weight:700; color:#1e293b; }' +
+        'th[data-col-time="1"], td[data-col-time="1"] { width:92px; }' +
+        '.tkb-time-cell { display:flex; flex-direction:column; gap:1px; white-space:nowrap; font-variant-numeric:tabular-nums; }' +
+        '.tkb-time-date { font-size:11.5px; font-weight:700; color:#1e293b; }' +
         '.tkb-time-clock { font-size:11px; color:#64748b; }' +
 
-        'th[data-col-actions="1"], td[data-col-actions="1"] { width:168px; min-width:168px; white-space:nowrap; }' +
-        '.tkb-row-actions { display:inline-flex; align-items:center; gap:5px; flex-wrap:nowrap; }' +
+        'th[data-col-actions="1"], td[data-col-actions="1"] { width:158px; }' +
+        '.tkb-row-actions { display:inline-flex; align-items:center; gap:4px; flex-wrap:nowrap; }' +
         '.tkb-act-btn {' +
-          'display:inline-flex; align-items:center; justify-content:center; gap:4px;' +
-          'padding:5px 9px; border-radius:7px; font-size:11.5px; font-weight:700;' +
+          'display:inline-flex; align-items:center; justify-content:center;' +
+          'padding:5px 8px; border-radius:7px; font-size:11px; font-weight:700;' +
           'cursor:pointer; border:1.5px solid transparent; transition:all .15s ease; white-space:nowrap;' +
         '}' +
         '.tkb-act-btn:hover { transform:translateY(-1px); }' +
@@ -206,8 +226,11 @@
     var ths = tr.querySelectorAll('th');
     ths.forEach(function (th) {
       var txt = (th.textContent || '').trim().toUpperCase();
+      if (txt.indexOf('MÃ ĐƠN') !== -1) th.setAttribute('data-col-code', '1');
+      if (txt.indexOf('KHÁCH HÀNG') !== -1) th.setAttribute('data-col-cus', '1');
       if (txt.indexOf('SẢN PHẨM') !== -1) th.setAttribute('data-col-items', '1');
       if (txt.indexOf('TỔNG TIỀN') !== -1) th.setAttribute('data-col-total', '1');
+      if (txt.indexOf('TRẠNG THÁI') !== -1) th.setAttribute('data-col-status', '1');
       if (txt.indexOf('THỜI GIAN') !== -1) th.setAttribute('data-col-time', '1');
     });
 
@@ -817,14 +840,14 @@
           var phoneText = formatPhone(order.phone);
 
           return '<tr>' +
-            '<td><div class="tkb-code-row"><button type="button" class="tkb-code-link" data-open-order="' + esc(order.code) + '">' + esc(order.code) + '</button></div></td>' +
-            '<td><div class="tkb-cus-cell">' +
+            '<td data-col-code="1"><div class="tkb-code-row"><button type="button" class="tkb-code-link" data-open-order="' + esc(order.code) + '">' + esc(order.code) + '</button></div></td>' +
+            '<td data-col-cus="1"><div class="tkb-cus-cell">' +
               '<span class="tkb-cus-name">' + esc(order.customerName || 'Khách lẻ') + '</span>' +
               (phoneText ? '<span class="tkb-cus-sub">' + esc(phoneText) + '</span>' : '') +
             '</div></td>' +
             '<td data-col-items="1"><div class="tkb-items-cell">' + buildOrderItemsPreviewHtml(order) + '</div></td>' +
             '<td data-col-total="1"><span class="tkb-money-cell">' + esc(money(order.total)) + '</span></td>' +
-            '<td><span class="tkb-status-pill" data-st="' + status + '">' + esc(STATUS_LABELS[status] || status) + '</span></td>' +
+            '<td data-col-status="1"><span class="tkb-status-pill" data-st="' + status + '">' + esc(STATUS_LABELS[status] || status) + '</span></td>' +
             '<td data-col-time="1"><div class="tkb-time-cell"><span class="tkb-time-date">' + esc(dt.date) + '</span><span class="tkb-time-clock">' + esc(dt.time) + '</span></div></td>' +
             '<td data-col-actions="1"><div class="tkb-row-actions">' +
               '<button type="button" class="tkb-act-btn tkb-act-view" data-open-order="' + esc(order.code) + '" title="Xem chi tiết">Xem</button>' +
