@@ -83,7 +83,6 @@
         '#tkb-adm-clear-btn, #tkb-cus-clear-btn { background:#f8fafc !important; color:#475569 !important; border:1.5px solid #cbd5e1 !important; font-weight:700 !important; }' +
 
         '.tkb-table-wrap, .tkb-orders-table-wrap { width:100%; max-width:100%; overflow-x:auto; -webkit-overflow-scrolling:touch; }' +
-        '#tkb-adm-tbody { } ' +
         '.tkb-orders-table { width:100%; min-width:1040px; border-collapse:collapse; }' +
 
         '.tkb-code-row { display:flex; align-items:center; gap:6px; flex-wrap:nowrap; white-space:nowrap; }' +
@@ -91,31 +90,33 @@
         '.tkb-cus-name { font-weight:700; color:#0f172a; font-size:13px; }' +
         '.tkb-cus-sub { font-size:11.5px; color:#64748b; white-space:nowrap; }' +
 
-        'th[data-col-items="1"], td[data-col-items="1"] { width:34%; min-width:290px; }' +
-        '.tkb-items-cell { display:flex; flex-direction:column; gap:5px; width:100%; min-width:280px; max-width:460px; }' +
+        'th[data-col-items="1"], td[data-col-items="1"] { width:34%; min-width:280px; }' +
+        '.tkb-items-cell { display:flex; flex-direction:column; gap:5px; width:100%; min-width:270px; max-width:460px; }' +
         '.tkb-item-chip {' +
           'display:flex; align-items:center; justify-content:space-between; gap:8px;' +
-          'background:#f8fafc; border:1px solid #e2e8f0; border-radius:7px; padding:6px 9px; font-size:12px; line-height:1.35;' +
+          'background:#f8fafc; border:1px solid #e2e8f0; border-radius:7px; padding:5px 9px; font-size:12px; line-height:1.35;' +
         '}' +
         '.tkb-item-chip-name { flex:1 1 auto; min-width:0; font-weight:600; color:#1e293b; word-break:break-word; }' +
-        '.tkb-item-chip-meta { display:inline-flex; align-items:center; gap:5px; flex-shrink:0; white-space:nowrap; }' +
-        '.tkb-qty-badge { background:#dbeafe; color:#1d4ed8; font-weight:800; font-size:11px; padding:1px 6px; border-radius:999px; }' +
-        '.tkb-price-tag { font-weight:700; color:#334155; font-size:11.5px; font-variant-numeric:tabular-nums; }' +
-        '.tkb-item-more { font-size:11.5px; font-weight:700; color:#2563eb; padding-left:2px; }' +
+        '.tkb-qty-badge { background:#dbeafe; color:#1d4ed8; font-weight:800; font-size:11px; padding:1px 6px; border-radius:999px; flex-shrink:0; white-space:nowrap; }' +
+        '.tkb-item-more-btn {' +
+          'align-self:flex-start; background:none; border:0; padding:1px 2px;' +
+          'font-size:11.5px; font-weight:700; color:#2563eb; cursor:pointer; text-decoration:underline; text-underline-offset:2px;' +
+        '}' +
+        '.tkb-item-more-btn:hover { color:#1d4ed8; }' +
 
         'th[data-col-total="1"], td[data-col-total="1"] { width:102px; min-width:92px; max-width:112px; }' +
         '.tkb-money-cell { display:inline-block; font-size:13.5px; font-weight:800; color:#dc2626; white-space:nowrap; font-variant-numeric:tabular-nums; }' +
 
-        '.tkb-status-select {' +
-          'padding:6px 9px !important; border-radius:8px !important; font-size:12.5px !important;' +
-          'font-weight:700 !important; border-width:1.5px !important; border-style:solid !important;' +
-          'cursor:pointer !important; outline:none !important; min-width:120px;' +
+        '.tkb-status-pill {' +
+          'display:inline-flex; align-items:center; justify-content:center;' +
+          'padding:5px 10px; border-radius:8px; font-size:12px; font-weight:700;' +
+          'border:1.5px solid transparent; white-space:nowrap;' +
         '}' +
-        '.tkb-status-select[data-st="NEW"] { background:#fffbeb !important; color:#b45309 !important; border-color:#fcd34d !important; }' +
-        '.tkb-status-select[data-st="CONFIRMED"] { background:#eef2ff !important; color:#4338ca !important; border-color:#a5b4fc !important; }' +
-        '.tkb-status-select[data-st="DELIVERING"] { background:#fff7ed !important; color:#c2410c !important; border-color:#fdba74 !important; }' +
-        '.tkb-status-select[data-st="DONE"] { background:#ecfdf5 !important; color:#047857 !important; border-color:#6ee7b7 !important; }' +
-        '.tkb-status-select[data-st="CANCELLED"] { background:#fef2f2 !important; color:#b91c1c !important; border-color:#fca5a5 !important; }' +
+        '.tkb-status-pill[data-st="NEW"] { background:#fffbeb; color:#b45309; border-color:#fcd34d; }' +
+        '.tkb-status-pill[data-st="CONFIRMED"] { background:#eef2ff; color:#4338ca; border-color:#a5b4fc; }' +
+        '.tkb-status-pill[data-st="DELIVERING"] { background:#fff7ed; color:#c2410c; border-color:#fdba74; }' +
+        '.tkb-status-pill[data-st="DONE"] { background:#ecfdf5; color:#047857; border-color:#6ee7b7; }' +
+        '.tkb-status-pill[data-st="CANCELLED"] { background:#fef2f2; color:#b91c1c; border-color:#fca5a5; }' +
 
         'th[data-col-time="1"], td[data-col-time="1"] { width:94px; min-width:88px; max-width:104px; }' +
         '.tkb-time-cell { display:flex; flex-direction:column; gap:2px; white-space:nowrap; font-variant-numeric:tabular-nums; }' +
@@ -229,6 +230,7 @@
   var activeOrderCode = '';
   var activeCustomerKey = '';
   var updatingOrderMap = {};
+  var expandedItemsMap = {};
   var ordersLoadingPromise = null;
   var msgTimer = null;
   var odSaveMsgTimer = null;
@@ -357,22 +359,24 @@
         : '<span style="color:#94a3b8;">--</span>';
     }
 
-    var shown = items.slice(0, 2);
+    var codeKey = normalizeCode(order.code);
+    var isExpanded = Boolean(expandedItemsMap[codeKey]);
+    var shown = isExpanded ? items : items.slice(0, 2);
+
     var html = shown.map(function (item) {
       var title = decodeEntities(item.title || item.name || item.productName || 'Sản phẩm');
       var qty = parseInt(item.quantity || item.qty || 1, 10) || 1;
-      var lineTotal = parseMoney(item.lineTotal || item.total || (parseMoney(item.price) * qty));
       return '<div class="tkb-item-chip">' +
         '<span class="tkb-item-chip-name">' + esc(title) + '</span>' +
-        '<span class="tkb-item-chip-meta">' +
-          '<span class="tkb-qty-badge">x' + qty + '</span>' +
-          (lineTotal ? '<span class="tkb-price-tag">' + esc(money(lineTotal)) + '</span>' : '') +
-        '</span>' +
+        '<span class="tkb-qty-badge">x' + qty + '</span>' +
       '</div>';
     }).join('');
 
     if (items.length > 2) {
-      html += '<div class="tkb-item-more">+ ' + (items.length - 2) + ' sản phẩm khác...</div>';
+      var remain = items.length - 2;
+      html += '<button type="button" class="tkb-item-more-btn" data-toggle-items="' + esc(order.code) + '">' +
+        (isExpanded ? 'Thu gọn' : ('+ ' + remain + ' sản phẩm khác...')) +
+      '</button>';
     }
     return html;
   }
@@ -809,13 +813,8 @@
     elTbody.innerHTML = list.length
       ? list.map(function (order) {
           var status = normalizeStatus(order.status);
-          var busy = Boolean(updatingOrderMap[normalizeCode(order.code)]);
           var dt = fmtDateParts(order.createdAt);
           var phoneText = formatPhone(order.phone);
-
-          var options = STATUS_ORDER.map(function (key) {
-            return '<option value="' + key + '"' + (key === status ? ' selected' : '') + '>' + STATUS_LABELS[key] + '</option>';
-          }).join('');
 
           return '<tr>' +
             '<td><div class="tkb-code-row"><button type="button" class="tkb-code-link" data-open-order="' + esc(order.code) + '">' + esc(order.code) + '</button></div></td>' +
@@ -825,7 +824,7 @@
             '</div></td>' +
             '<td data-col-items="1"><div class="tkb-items-cell">' + buildOrderItemsPreviewHtml(order) + '</div></td>' +
             '<td data-col-total="1"><span class="tkb-money-cell">' + esc(money(order.total)) + '</span></td>' +
-            '<td><select class="tkb-status-select" data-st="' + status + '" data-order-code="' + esc(order.code) + '"' + (busy ? ' disabled' : '') + '>' + options + '</select></td>' +
+            '<td><span class="tkb-status-pill" data-st="' + status + '">' + esc(STATUS_LABELS[status] || status) + '</span></td>' +
             '<td data-col-time="1"><div class="tkb-time-cell"><span class="tkb-time-date">' + esc(dt.date) + '</span><span class="tkb-time-clock">' + esc(dt.time) + '</span></div></td>' +
             '<td data-col-actions="1"><div class="tkb-row-actions">' +
               '<button type="button" class="tkb-act-btn tkb-act-view" data-open-order="' + esc(order.code) + '" title="Xem chi tiết">Xem</button>' +
@@ -1201,6 +1200,7 @@
     activeOrderCode = '';
     activeCustomerKey = '';
     updatingOrderMap = {};
+    expandedItemsMap = {};
     if (elTbody) elTbody.innerHTML = '';
     if (elCusTbody) elCusTbody.innerHTML = '';
     if (elCdHistoryTbody) elCdHistoryTbody.innerHTML = '';
@@ -1607,6 +1607,15 @@
      DOM EVENTS
   ========================================= */
   root.addEventListener('click', function (event) {
+    var toggleItems = event.target.closest('[data-toggle-items]');
+    if (toggleItems) {
+      if (!requireAdmin()) return;
+      var codeKey = normalizeCode(toggleItems.getAttribute('data-toggle-items'));
+      expandedItemsMap[codeKey] = !expandedItemsMap[codeKey];
+      renderTable();
+      return;
+    }
+
     var rowEdit = event.target.closest('[data-row-edit]');
     if (rowEdit) {
       if (requireAdmin()) openEditOrderModal(rowEdit.getAttribute('data-row-edit'));
@@ -1698,15 +1707,6 @@
       if (elTo) elTo.value = '';
       renderTabCounts();
       renderTable();
-    });
-  }
-
-  if (elTbody) {
-    elTbody.addEventListener('change', function (event) {
-      if (!requireAdmin()) return;
-      var select = event.target.closest('.tkb-status-select');
-      if (!select) return;
-      updateOrderStatus(select.getAttribute('data-order-code'), select.value, select);
     });
   }
 
