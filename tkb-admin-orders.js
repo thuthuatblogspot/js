@@ -83,15 +83,9 @@
         '#tkb-adm-clear-btn, #tkb-cus-clear-btn { background:#f8fafc !important; color:#475569 !important; border:1.5px solid #cbd5e1 !important; font-weight:700 !important; }' +
 
         '.tkb-code-row { display:flex; align-items:center; gap:6px; flex-wrap:nowrap; }' +
-        '.tkb-copy-btn {' +
-          'padding:2px 6px; border-radius:6px; border:1px solid #cbd5e1; background:#f8fafc;' +
-          'color:#475569; font-size:10.5px; font-weight:700; cursor:pointer; line-height:1.2;' +
-        '}' +
-        '.tkb-copy-btn:hover { background:#e2e8f0; color:#0f172a; }' +
-
-        '.tkb-cus-cell { display:flex; flex-direction:column; gap:2px; min-width:130px; }' +
+        '.tkb-cus-cell { display:flex; flex-direction:column; gap:2px; min-width:120px; }' +
         '.tkb-cus-name { font-weight:700; color:#0f172a; font-size:13px; }' +
-        '.tkb-cus-sub { font-size:11.5px; color:#64748b; word-break:break-word; }' +
+        '.tkb-cus-sub { font-size:11.5px; color:#64748b; white-space:nowrap; }' +
 
         '.tkb-items-cell { display:flex; flex-direction:column; gap:4px; min-width:220px; max-width:340px; }' +
         '.tkb-item-chip {' +
@@ -104,12 +98,13 @@
         '.tkb-price-tag { font-weight:700; color:#475569; font-size:11.5px; font-variant-numeric:tabular-nums; }' +
         '.tkb-item-more { font-size:11.5px; font-weight:700; color:#2563eb; padding-left:2px; }' +
 
-        '.tkb-money-cell { font-size:14px; font-weight:800; color:#dc2626; white-space:nowrap; font-variant-numeric:tabular-nums; }' +
+        'th[data-col-total="1"], td[data-col-total="1"] { width:108px; min-width:96px; max-width:118px; }' +
+        '.tkb-money-cell { display:inline-block; font-size:13.5px; font-weight:800; color:#dc2626; white-space:nowrap; font-variant-numeric:tabular-nums; }' +
 
         '.tkb-status-select {' +
           'padding:6px 10px !important; border-radius:8px !important; font-size:12.5px !important;' +
           'font-weight:700 !important; border-width:1.5px !important; border-style:solid !important;' +
-          'cursor:pointer !important; outline:none !important; min-width:132px;' +
+          'cursor:pointer !important; outline:none !important; min-width:128px;' +
         '}' +
         '.tkb-status-select[data-st="NEW"] { background:#fffbeb !important; color:#b45309 !important; border-color:#fcd34d !important; }' +
         '.tkb-status-select[data-st="CONFIRMED"] { background:#eef2ff !important; color:#4338ca !important; border-color:#a5b4fc !important; }' +
@@ -121,6 +116,7 @@
         '.tkb-time-date { font-size:12.5px; font-weight:700; color:#1e293b; }' +
         '.tkb-time-clock { font-size:11.5px; color:#64748b; }' +
 
+        'th[data-col-actions="1"], td[data-col-actions="1"] { width:152px; white-space:nowrap; }' +
         '.tkb-row-actions { display:flex; align-items:center; gap:5px; flex-wrap:nowrap; }' +
         '.tkb-act-btn {' +
           'display:inline-flex; align-items:center; justify-content:center; gap:4px;' +
@@ -132,8 +128,6 @@
         '.tkb-act-view:hover { background:#2563eb; color:#fff; border-color:#2563eb; }' +
         '.tkb-act-edit { background:#fffbeb; color:#b45309; border-color:#fcd34d; }' +
         '.tkb-act-edit:hover { background:#d97706; color:#fff; border-color:#d97706; }' +
-        '.tkb-act-print { background:#ecfeff; color:#0e7490; border-color:#67e8f9; }' +
-        '.tkb-act-print:hover { background:#0891b2; color:#fff; border-color:#0891b2; }' +
         '.tkb-act-del { background:#fef2f2; color:#dc2626; border-color:#fca5a5; }' +
         '.tkb-act-del:hover { background:#dc2626; color:#fff; border-color:#dc2626; }';
       document.head.appendChild(style);
@@ -193,12 +187,20 @@
     var table = elTbody.closest('table');
     if (!table) return;
     var tr = table.querySelector('thead tr');
-    if (!tr || tr.querySelector('[data-col-actions="1"]')) return;
+    if (!tr) return;
 
-    var th = document.createElement('th');
-    th.setAttribute('data-col-actions', '1');
-    th.textContent = 'THAO TÁC';
-    tr.appendChild(th);
+    var ths = tr.querySelectorAll('th');
+    ths.forEach(function (th) {
+      var txt = (th.textContent || '').trim().toUpperCase();
+      if (txt.indexOf('TỔNG TIỀN') !== -1) th.setAttribute('data-col-total', '1');
+    });
+
+    if (!tr.querySelector('[data-col-actions="1"]')) {
+      var th = document.createElement('th');
+      th.setAttribute('data-col-actions', '1');
+      th.textContent = 'THAO TÁC';
+      tr.appendChild(th);
+    }
   }
   ensureOrdersTableHeader();
 
@@ -358,27 +360,6 @@
       html += '<div class="tkb-item-more">+ ' + (items.length - 2) + ' sản phẩm khác...</div>';
     }
     return html;
-  }
-
-  function copyText(text, btn) {
-    if (!text) return;
-    var done = function () {
-      if (!btn) return;
-      var old = btn.textContent;
-      btn.textContent = '✓';
-      setTimeout(function () { btn.textContent = old; }, 1200);
-    };
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(done).catch(function () {});
-    } else {
-      var ta = document.createElement('textarea');
-      ta.value = text;
-      document.body.appendChild(ta);
-      ta.select();
-      try { document.execCommand('copy'); } catch (e) {}
-      ta.remove();
-      done();
-    }
   }
 
   function setMsg(type, text, autoHideMs) {
@@ -815,29 +796,25 @@
           var status = normalizeStatus(order.status);
           var busy = Boolean(updatingOrderMap[normalizeCode(order.code)]);
           var dt = fmtDateParts(order.createdAt);
-          var subContact = [formatPhone(order.phone), order.email].filter(Boolean).join(' · ');
+          var phoneText = formatPhone(order.phone);
 
           var options = STATUS_ORDER.map(function (key) {
             return '<option value="' + key + '"' + (key === status ? ' selected' : '') + '>' + STATUS_LABELS[key] + '</option>';
           }).join('');
 
           return '<tr>' +
-            '<td><div class="tkb-code-row">' +
-              '<button type="button" class="tkb-code-link" data-open-order="' + esc(order.code) + '">' + esc(order.code) + '</button>' +
-              '<button type="button" class="tkb-copy-btn" data-copy-code="' + esc(order.code) + '" title="Copy mã đơn">Copy</button>' +
-            '</div></td>' +
+            '<td><div class="tkb-code-row"><button type="button" class="tkb-code-link" data-open-order="' + esc(order.code) + '">' + esc(order.code) + '</button></div></td>' +
             '<td><div class="tkb-cus-cell">' +
               '<span class="tkb-cus-name">' + esc(order.customerName || 'Khách lẻ') + '</span>' +
-              (subContact ? '<span class="tkb-cus-sub">' + esc(subContact) + '</span>' : '') +
+              (phoneText ? '<span class="tkb-cus-sub">' + esc(phoneText) + '</span>' : '') +
             '</div></td>' +
             '<td><div class="tkb-items-cell">' + buildOrderItemsPreviewHtml(order) + '</div></td>' +
-            '<td><span class="tkb-money-cell">' + esc(money(order.total)) + '</span></td>' +
+            '<td data-col-total="1"><span class="tkb-money-cell">' + esc(money(order.total)) + '</span></td>' +
             '<td><select class="tkb-status-select" data-st="' + status + '" data-order-code="' + esc(order.code) + '"' + (busy ? ' disabled' : '') + '>' + options + '</select></td>' +
             '<td><div class="tkb-time-cell"><span class="tkb-time-date">' + esc(dt.date) + '</span><span class="tkb-time-clock">' + esc(dt.time) + '</span></div></td>' +
-            '<td><div class="tkb-row-actions">' +
+            '<td data-col-actions="1"><div class="tkb-row-actions">' +
               '<button type="button" class="tkb-act-btn tkb-act-view" data-open-order="' + esc(order.code) + '" title="Xem chi tiết">Xem</button>' +
               '<button type="button" class="tkb-act-btn tkb-act-edit" data-row-edit="' + esc(order.code) + '" title="Sửa đơn">Sửa</button>' +
-              '<button type="button" class="tkb-act-btn tkb-act-print" data-row-print="' + esc(order.code) + '" title="In đơn">In</button>' +
               '<button type="button" class="tkb-act-btn tkb-act-del" data-row-del="' + esc(order.code) + '" title="Xóa đơn">Xóa</button>' +
             '</div></td>' +
           '</tr>';
@@ -1615,21 +1592,9 @@
      DOM EVENTS
   ========================================= */
   root.addEventListener('click', function (event) {
-    var copyBtn = event.target.closest('[data-copy-code]');
-    if (copyBtn) {
-      copyText(copyBtn.getAttribute('data-copy-code'), copyBtn);
-      return;
-    }
-
     var rowEdit = event.target.closest('[data-row-edit]');
     if (rowEdit) {
       if (requireAdmin()) openEditOrderModal(rowEdit.getAttribute('data-row-edit'));
-      return;
-    }
-
-    var rowPrint = event.target.closest('[data-row-print]');
-    if (rowPrint) {
-      if (requireAdmin()) openPrintOrderModal(rowPrint.getAttribute('data-row-print'));
       return;
     }
 
