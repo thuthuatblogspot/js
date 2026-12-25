@@ -60,7 +60,8 @@
     edit: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
     del: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>',
     refresh: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>',
-    csv: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M12 18v-6"/><path d="m9 15 3 3 3-3"/></svg>'
+    csv: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M12 18v-6"/><path d="m9 15 3 3 3-3"/></svg>',
+    json: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>'
   };
 
   /* =========================================
@@ -121,8 +122,14 @@
           'background:#ecfdf5 !important; color:#047857 !important; border:1.5px solid #6ee7b7 !important;' +
           'font-weight:700 !important; padding:7px 11px !important; font-size:12px !important; white-space:nowrap !important;' +
         '}' +
-        '#tkb-adm-refresh svg, #tkb-adm-export svg, #tkb-bulk-export-btn svg {' +
-          'width:14px; height:14px; flex-shrink:0; display:block;' +
+        '#tkb-adm-export-json {' +
+          'display:inline-flex !important; align-items:center !important; gap:6px !important;' +
+          'background:#f8fafc !important; color:#0f172a !important; border:1.5px solid #94a3b8 !important;' +
+          'font-weight:700 !important; padding:7px 11px !important; font-size:12px !important; white-space:nowrap !important;' +
+          'border-radius:8px; cursor:pointer;' +
+        '}' +
+        '#tkb-adm-refresh svg, #tkb-adm-export svg, #tkb-adm-export-json svg, #tkb-bulk-bar button svg {' +
+          'width:15px; height:15px; flex-shrink:0; display:block;' +
         '}' +
         '.tkb-ico-spin { animation:tkbSpin .75s linear infinite; }' +
         '#tkb-adm-clear-btn, #tkb-cus-clear-btn {' +
@@ -130,19 +137,31 @@
           'font-weight:700 !important; padding:7px 11px !important; font-size:12px !important; white-space:nowrap !important;' +
         '}' +
 
+        /* Bulk bar lớn, rõ ràng, dễ bấm */
         '#tkb-bulk-bar {' +
-          'display:none; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;' +
-          'margin:10px 0; padding:9px 14px; border-radius:10px;' +
-          'background:#eff6ff; border:1.5px solid #93c5fd; color:#1e3a8a; font-size:12.5px; font-weight:700;' +
+          'display:none; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;' +
+          'margin:10px 0 12px; padding:12px 16px; border-radius:12px;' +
+          'background:#eff6ff; border:1.5px solid #60a5fa; color:#1e3a8a; font-size:13.5px; font-weight:700;' +
+          'box-shadow:0 4px 14px rgba(37,99,235,.08);' +
         '}' +
-        '#tkb-bulk-bar .tkb-bulk-right { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }' +
-        '#tkb-bulk-bar select, #tkb-bulk-bar button {' +
-          'display:inline-flex; align-items:center; gap:5px;' +
-          'padding:6px 10px; border-radius:7px; font-size:12px; font-weight:700; cursor:pointer;' +
-          'border:1px solid #93c5fd; background:#fff; color:#1d4ed8;' +
+        '#tkb-bulk-bar .tkb-bulk-left { display:inline-flex; align-items:center; gap:8px; font-size:14px; }' +
+        '#tkb-bulk-bar .tkb-bulk-right { display:flex; align-items:center; gap:9px; flex-wrap:wrap; }' +
+        '#tkb-bulk-bar select {' +
+          'min-height:36px; padding:0 12px; border-radius:9px; font-size:13px; font-weight:700; cursor:pointer;' +
+          'border:1.5px solid #60a5fa; background:#fff; color:#0f172a;' +
         '}' +
+        '#tkb-bulk-bar button {' +
+          'display:inline-flex; align-items:center; justify-content:center; gap:6px;' +
+          'min-height:36px; padding:0 14px; border-radius:9px; font-size:13px; font-weight:700; cursor:pointer;' +
+          'border:1.5px solid #93c5fd; background:#fff; color:#1d4ed8; white-space:nowrap; transition:all .15s ease;' +
+        '}' +
+        '#tkb-bulk-bar button:hover { transform:translateY(-1px); }' +
         '#tkb-bulk-bar button.tkb-bulk-apply { background:#185c98; color:#fff; border-color:#185c98; }' +
-        '#tkb-bulk-bar button.tkb-bulk-export { background:#ecfdf5; color:#047857; border-color:#6ee7b7; }' +
+        '#tkb-bulk-bar button.tkb-bulk-export { background:#ecfdf5; color:#047857; border-color:#34d399; }' +
+        '#tkb-bulk-bar button.tkb-bulk-json { background:#f8fafc; color:#0f172a; border-color:#94a3b8; }' +
+        '#tkb-bulk-bar button.tkb-bulk-delete { background:#dc2626; color:#fff; border-color:#b91c1c; }' +
+        '#tkb-bulk-bar button.tkb-bulk-delete:hover { background:#b91c1c; }' +
+
         '#tkb-orders-pagination {' +
           'display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;' +
           'margin-top:12px; padding:10px 4px 2px; font-size:12.5px; color:#475569;' +
@@ -168,8 +187,8 @@
           'padding:10px 8px; vertical-align:middle; box-sizing:border-box;' +
         '}' +
 
-        'th[data-col-check="1"], td[data-col-check="1"] { width:36px; min-width:36px; max-width:36px; text-align:center; padding:10px 4px; }' +
-        'th[data-col-check="1"] input, td[data-col-check="1"] input { width:15px; height:15px; cursor:pointer; accent-color:#185c98; margin:0; }' +
+        'th[data-col-check="1"], td[data-col-check="1"] { width:44px; min-width:44px; max-width:44px; text-align:center; padding:10px 4px; }' +
+        'th[data-col-check="1"] input, td[data-col-check="1"] input { width:18px; height:18px; cursor:pointer; accent-color:#185c98; margin:0; }' +
 
         'th[data-col-code="1"], td[data-col-code="1"] { width:132px; white-space:nowrap; overflow:hidden; }' +
         '.tkb-code-row { display:flex; align-items:center; gap:4px; white-space:nowrap; }' +
@@ -320,6 +339,16 @@
     elSearch.style.width = estimated + 'px';
   }
 
+  function ensureExportJsonButton() {
+    if (!elExport || !elExport.parentElement || byId('tkb-adm-export-json')) return;
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = 'tkb-adm-export-json';
+    btn.title = 'Tải file JSON đơn hàng';
+    btn.innerHTML = SVG_ICONS.json + '<span>Tải JSON</span>';
+    elExport.parentNode.insertBefore(btn, elExport.nextSibling);
+  }
+
   function compactOrdersToolbar() {
     var filterBar = elSearch && elSearch.parentElement;
     if (filterBar) {
@@ -334,6 +363,7 @@
     }
     setButtonIconLabel(elRefresh, 'refresh', 'Làm mới đơn', false);
     setButtonIconLabel(elExport, 'csv', 'Xuất CSV', false);
+    ensureExportJsonButton();
     var actionWrap = (elRefresh && elRefresh.parentElement) || (elExport && elExport.parentElement);
     if (actionWrap && actionWrap !== filterBar) {
       actionWrap.style.display = 'inline-flex';
@@ -354,13 +384,15 @@
       var bar = document.createElement('div');
       bar.id = 'tkb-bulk-bar';
       bar.innerHTML =
-        '<span>Đã chọn <strong id="tkb-bulk-count">0</strong> đơn hàng</span>' +
+        '<div class="tkb-bulk-left"><span>Đã chọn <strong id="tkb-bulk-count">0</strong> đơn hàng</span></div>' +
         '<div class="tkb-bulk-right">' +
           '<select id="tkb-bulk-status">' +
             STATUS_ORDER.map(function (k) { return '<option value="' + k + '">' + esc(STATUS_LABELS[k]) + '</option>'; }).join('') +
           '</select>' +
           '<button type="button" class="tkb-bulk-apply" id="tkb-bulk-apply-btn">Đổi trạng thái</button>' +
           '<button type="button" class="tkb-bulk-export" id="tkb-bulk-export-btn">' + SVG_ICONS.csv + '<span>Xuất CSV đã chọn</span></button>' +
+          '<button type="button" class="tkb-bulk-json" id="tkb-bulk-json-btn">' + SVG_ICONS.json + '<span>Tải JSON đã chọn</span></button>' +
+          '<button type="button" class="tkb-bulk-delete" id="tkb-bulk-delete-btn">' + SVG_ICONS.del + '<span>Xóa đã chọn</span></button>' +
           '<button type="button" id="tkb-bulk-clear-btn">Bỏ chọn</button>' +
         '</div>';
       wrap.parentElement.insertBefore(bar, wrap);
@@ -2021,8 +2053,27 @@
   }
 
   /* =========================================
-     DELETE ORDER & EXPORT CSV
+     DELETE ORDER & EXPORT FILES (CSV / JSON)
   ========================================= */
+  function deleteOrderRequest(code) {
+    var key = normalizeCode(code);
+    var order = findOrder(key);
+    var displayCode = order ? order.code : String(code || '').trim();
+    if (!key || updatingOrderMap[key]) return Promise.resolve({ ok: false, code: displayCode });
+
+    updatingOrderMap[key] = true;
+    return callOrderApi({ action: 'deleteOrder', code: displayCode, orderCode: displayCode }).then(function () {
+      delete updatingOrderMap[key];
+      delete selectedMap[key];
+      allOrders = allOrders.filter(function (item) { return normalizeCode(item.code) !== key; });
+      if (normalizeCode(activeOrderCode) === key) activeOrderCode = '';
+      return { ok: true, code: displayCode };
+    }).catch(function (error) {
+      delete updatingOrderMap[key];
+      return { ok: false, code: displayCode, error: error };
+    });
+  }
+
   function deleteOrderByCode(code) {
     if (!requireAdmin()) return;
     var key = normalizeCode(code);
@@ -2031,37 +2082,76 @@
     if (!key || updatingOrderMap[key]) return;
     if (!window.confirm('Bạn có chắc muốn XÓA VĨNH VIỄN đơn hàng ' + displayCode + '?')) return;
 
-    updatingOrderMap[key] = true;
     syncOrderDetailControls(key, (order || {}).status);
     setOdSaveMsg('Đang xóa đơn ' + displayCode + '...', 'info', 0);
     setMsg('info', 'Đang xóa đơn hàng ' + displayCode + '...', 0);
 
-    callOrderApi({ action: 'deleteOrder', code: displayCode, orderCode: displayCode }).then(function () {
+    deleteOrderRequest(displayCode).then(function (res) {
       if (!isAuthorized()) return;
-      delete updatingOrderMap[key];
-      delete selectedMap[key];
-      allOrders = allOrders.filter(function (item) { return normalizeCode(item.code) !== key; });
-      if (normalizeCode(activeOrderCode) === key) activeOrderCode = '';
+      if (!res.ok) {
+        syncOrderDetailControls(key, (findOrder(key) || {}).status);
+        var errorText = 'Xóa đơn ' + displayCode + ' thất bại: ' + ((res.error && res.error.message) || 'Lỗi không xác định');
+        setOdSaveMsg('✕ ' + errorText, 'error', 5000);
+        setMsg('error', errorText, 5000);
+        return;
+      }
       refreshDerivedOrderViews();
       setMsg('success', 'Đã xóa đơn hàng ' + displayCode + '.', 3500);
       syncOrdersHash();
       emitShowSection('orders', 'orders', false, 'orders');
-    }).catch(function (error) {
-      delete updatingOrderMap[key];
-      syncOrderDetailControls(key, (findOrder(key) || {}).status);
-      var errorText = 'Xóa đơn ' + displayCode + ' thất bại: ' + (error.message || 'Lỗi không xác định');
-      setOdSaveMsg('✕ ' + errorText, 'error', 5000);
-      setMsg('error', errorText, 5000);
     });
+  }
+
+  function applyBulkDelete() {
+    if (!requireAdmin()) return;
+    var codes = getSelectedCodes();
+    if (!codes.length) return;
+    if (!window.confirm('Bạn có chắc muốn XÓA VĨNH VIỄN ' + codes.length + ' đơn hàng đã chọn?')) return;
+
+    setMsg('info', 'Đang xóa ' + codes.length + ' đơn hàng đã chọn...', 0);
+    var deleted = 0;
+    var failed = [];
+    var chain = Promise.resolve();
+    codes.forEach(function (code) {
+      chain = chain.then(function () {
+        return deleteOrderRequest(code).then(function (res) {
+          if (res.ok) deleted++;
+          else failed.push(res.code);
+        });
+      });
+    });
+    chain.then(function () {
+      if (!isAuthorized()) return;
+      refreshDerivedOrderViews();
+      syncOrdersHash();
+      if (failed.length) {
+        setMsg('error', 'Đã xóa ' + deleted + ' đơn. Lỗi tại: ' + failed.join(', '), 6000);
+      } else {
+        setMsg('success', 'Đã xóa ' + deleted + ' đơn hàng.', 3500);
+      }
+    });
+  }
+
+  function downloadFile(content, mime, ext) {
+    var blob = new Blob([content], { type: mime });
+    var url = URL.createObjectURL(blob);
+    var link = document.createElement('a');
+    link.href = url;
+    link.download = 'don-hang-tkb-' + new Date().toISOString().slice(0, 10) + '.' + ext;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  }
+
+  function getExportSource(onlySelected) {
+    if (!onlySelected) return lastFiltered;
+    return getSelectedCodes().map(findOrder).filter(Boolean);
   }
 
   function exportCsv(onlySelected) {
     if (!requireAdmin()) return;
-    var source = lastFiltered;
-    if (onlySelected) {
-      var selected = getSelectedCodes();
-      source = selected.map(findOrder).filter(Boolean);
-    }
+    var source = getExportSource(onlySelected);
     var rows = [['Mã đơn', 'Khách hàng', 'SĐT', 'Email', 'Phí ship', 'Giảm giá', 'Tổng tiền', 'Trạng thái', 'Hình thức TT', 'Trạng thái TT', 'Thời gian', 'Chi tiết']];
     source.forEach(function (order) {
       var st = normalizeStatus(order.status);
@@ -2083,15 +2173,30 @@
     var csv = '\uFEFF' + rows.map(function (row) {
       return row.map(function (value) { return '"' + String(value == null ? '' : value).replace(/"/g, '""') + '"'; }).join(',');
     }).join('\n');
-    var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    var url = URL.createObjectURL(blob);
-    var link = document.createElement('a');
-    link.href = url;
-    link.download = 'don-hang-tkb-' + new Date().toISOString().slice(0, 10) + '.csv';
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    downloadFile(csv, 'text/csv;charset=utf-8;', 'csv');
+  }
+
+  function exportJson(onlySelected) {
+    if (!requireAdmin()) return;
+    var source = getExportSource(onlySelected).map(function (order) {
+      return {
+        code: order.code,
+        customerName: order.customerName || '',
+        phone: formatPhone(order.phone),
+        email: order.email || '',
+        note: order.note || '',
+        internalNote: order.internalNote || '',
+        shippingFee: parseMoney(order.shippingFee || 0),
+        discount: parseMoney(order.discount || 0),
+        total: parseMoney(order.total),
+        status: normalizeStatus(order.status),
+        paymentMethod: order.paymentMethod || 'COD',
+        paymentStatus: order.paymentStatus || 'UNPAID',
+        createdAt: order.createdAt || '',
+        items: order.items || []
+      };
+    });
+    downloadFile(JSON.stringify(source, null, 2), 'application/json;charset=utf-8;', 'json');
   }
 
   /* =========================================
@@ -2138,6 +2243,8 @@
 
     if (event.target.closest('#tkb-bulk-apply-btn')) { applyBulkStatus(); return; }
     if (event.target.closest('#tkb-bulk-export-btn')) { exportCsv(true); return; }
+    if (event.target.closest('#tkb-bulk-json-btn')) { exportJson(true); return; }
+    if (event.target.closest('#tkb-bulk-delete-btn')) { applyBulkDelete(); return; }
     if (event.target.closest('#tkb-bulk-clear-btn')) { selectedMap = {}; renderTable(); return; }
 
     var toggleItems = event.target.closest('[data-toggle-items]');
@@ -2197,6 +2304,9 @@
 
   if (elRefresh) elRefresh.addEventListener('click', function () { refreshOrdersAtCurrentUrl(); });
   if (elExport) elExport.addEventListener('click', function () { exportCsv(false); });
+  document.addEventListener('click', function (event) {
+    if (event.target && event.target.closest('#tkb-adm-export-json')) exportJson(false);
+  });
   if (elOdSave) elOdSave.addEventListener('click', function () { if (requireAdmin() && activeOrderCode && elOdStatus) updateOrderStatus(activeOrderCode, elOdStatus.value, elOdStatus); });
   if (elOdDelete) elOdDelete.addEventListener('click', function () { if (requireAdmin() && activeOrderCode) deleteOrderByCode(activeOrderCode); });
   if (elOdStatus) elOdStatus.addEventListener('change', function () { if (requireAdmin()) elOdStatus.dataset.st = normalizeStatus(elOdStatus.value); });
@@ -2291,6 +2401,9 @@
   window.tkbAdminOrders = {
     loadOrders: loadOrders,
     refreshOrders: refreshOrdersAtCurrentUrl,
+    exportCsv: exportCsv,
+    exportJson: exportJson,
+    bulkDelete: applyBulkDelete,
     openOrder: function (code, updateHash) { renderOrderDetail(code, updateHash); },
     printOrder: function (code) { openPrintOrderModal(code); },
     editOrder: function (code) { openEditOrderModal(code); },
