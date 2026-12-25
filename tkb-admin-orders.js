@@ -41,6 +41,12 @@
 
   var STATUS_ORDER = ['NEW', 'CONFIRMED', 'DELIVERING', 'DONE', 'CANCELLED'];
 
+  var SVG_ICONS = {
+    view: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg>',
+    edit: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
+    del: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>'
+  };
+
   /* =========================================
      ENSURE FONT & UI STYLES
   ========================================= */
@@ -81,7 +87,7 @@
         /* Toolbar & auto-expand search */
         '#tkb-adm-search {' +
           'width:136px; min-width:136px; max-width:280px;' +
-          'padding:7px 10px; font-size:12.5px;' +
+          'padding:7px 10px; font-size:12.5px; box-sizing:border-box;' +
           'transition:width .18s ease, border-color .15s ease, box-shadow .15s ease;' +
         '}' +
         '#tkb-adm-search:focus, #tkb-adm-search.is-expanded {' +
@@ -102,27 +108,34 @@
           'font-weight:700 !important; padding:7px 11px !important; font-size:12px !important; white-space:nowrap !important;' +
         '}' +
 
-        /* Table layout */
-        '.tkb-table-wrap, .tkb-orders-table-wrap { width:100%; max-width:100%; overflow-x:auto; -webkit-overflow-scrolling:touch; }' +
-        '.tkb-orders-table { width:100%; min-width:940px; table-layout:auto; border-collapse:collapse; }' +
-        '.tkb-orders-table th, .tkb-orders-table td { padding:10px 8px; vertical-align:middle; }' +
+        /* Table layout locked inside scroll wrapper */
+        '.tkb-table-wrap, .tkb-orders-table-wrap {' +
+          'width:100%; max-width:100%; overflow-x:auto; overflow-y:visible;' +
+          '-webkit-overflow-scrolling:touch; box-sizing:border-box;' +
+        '}' +
+        '.tkb-orders-table {' +
+          'width:100%; min-width:960px; table-layout:fixed; border-collapse:collapse; box-sizing:border-box;' +
+        '}' +
+        '.tkb-orders-table th, .tkb-orders-table td {' +
+          'padding:10px 8px; vertical-align:middle; box-sizing:border-box;' +
+        '}' +
 
-        'th[data-col-code="1"], td[data-col-code="1"] { width:132px; white-space:nowrap; }' +
+        'th[data-col-code="1"], td[data-col-code="1"] { width:136px; white-space:nowrap; overflow:hidden; }' +
         '.tkb-code-row { display:flex; align-items:center; gap:4px; white-space:nowrap; }' +
-        '.tkb-code-link { font-size:12.5px; white-space:nowrap; }' +
+        '.tkb-code-link { font-size:12.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }' +
 
-        'th[data-col-cus="1"], td[data-col-cus="1"] { width:136px; }' +
-        '.tkb-cus-cell { display:flex; flex-direction:column; gap:2px; min-width:118px; max-width:155px; }' +
+        'th[data-col-cus="1"], td[data-col-cus="1"] { width:146px; overflow:hidden; }' +
+        '.tkb-cus-cell { display:flex; flex-direction:column; gap:2px; min-width:0; }' +
         '.tkb-cus-name { font-weight:700; color:#0f172a; font-size:12.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }' +
-        '.tkb-cus-sub { font-size:11.5px; color:#64748b; white-space:nowrap; }' +
+        '.tkb-cus-sub { font-size:11.5px; color:#64748b; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }' +
 
-        'th[data-col-items="1"], td[data-col-items="1"] { min-width:230px; max-width:380px; }' +
-        '.tkb-items-cell { display:flex; flex-direction:column; gap:4px; width:100%; }' +
+        'th[data-col-items="1"], td[data-col-items="1"] { width:auto; overflow:hidden; }' +
+        '.tkb-items-cell { display:flex; flex-direction:column; gap:4px; width:100%; min-width:0; }' +
         '.tkb-item-chip {' +
           'display:flex; align-items:center; justify-content:space-between; gap:6px;' +
-          'background:#f8fafc; border:1px solid #e2e8f0; border-radius:7px; padding:5px 8px; font-size:12px; line-height:1.3;' +
+          'background:#f8fafc; border:1px solid #e2e8f0; border-radius:7px; padding:5px 8px; font-size:12px; line-height:1.3; min-width:0;' +
         '}' +
-        '.tkb-item-chip-name { flex:1 1 auto; min-width:0; font-weight:600; color:#1e293b; word-break:break-word; }' +
+        '.tkb-item-chip-name { flex:1 1 auto; min-width:0; font-weight:600; color:#1e293b; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }' +
         '.tkb-qty-badge { background:#dbeafe; color:#1d4ed8; font-weight:800; font-size:10.5px; padding:1px 6px; border-radius:999px; flex-shrink:0; white-space:nowrap; }' +
         '.tkb-item-more-btn {' +
           'align-self:flex-start; background:none; border:0; padding:1px 2px;' +
@@ -130,14 +143,14 @@
         '}' +
         '.tkb-item-more-btn:hover { color:#1d4ed8; }' +
 
-        'th[data-col-total="1"], td[data-col-total="1"] { width:98px; white-space:nowrap; }' +
+        'th[data-col-total="1"], td[data-col-total="1"] { width:104px; white-space:nowrap; overflow:hidden; }' +
         '.tkb-money-cell { display:inline-block; font-size:13px; font-weight:800; color:#dc2626; white-space:nowrap; font-variant-numeric:tabular-nums; }' +
 
-        'th[data-col-status="1"], td[data-col-status="1"] { width:108px; white-space:nowrap; }' +
+        'th[data-col-status="1"], td[data-col-status="1"] { width:114px; white-space:nowrap; overflow:hidden; }' +
         '.tkb-status-pill {' +
           'display:inline-flex; align-items:center; justify-content:center;' +
           'padding:4px 8px; border-radius:8px; font-size:11.5px; font-weight:700;' +
-          'border:1.5px solid transparent; white-space:nowrap;' +
+          'border:1.5px solid transparent; white-space:nowrap; max-width:100%;' +
         '}' +
         '.tkb-status-pill[data-st="NEW"] { background:#fffbeb; color:#b45309; border-color:#fcd34d; }' +
         '.tkb-status-pill[data-st="CONFIRMED"] { background:#eef2ff; color:#4338ca; border-color:#a5b4fc; }' +
@@ -145,18 +158,21 @@
         '.tkb-status-pill[data-st="DONE"] { background:#ecfdf5; color:#047857; border-color:#6ee7b7; }' +
         '.tkb-status-pill[data-st="CANCELLED"] { background:#fef2f2; color:#b91c1c; border-color:#fca5a5; }' +
 
-        'th[data-col-time="1"], td[data-col-time="1"] { width:92px; white-space:nowrap; }' +
+        'th[data-col-time="1"], td[data-col-time="1"] { width:98px; white-space:nowrap; overflow:hidden; }' +
         '.tkb-time-cell { display:flex; flex-direction:column; gap:1px; white-space:nowrap; font-variant-numeric:tabular-nums; }' +
         '.tkb-time-date { font-size:11.5px; font-weight:700; color:#1e293b; }' +
         '.tkb-time-clock { font-size:11px; color:#64748b; }' +
 
-        'th[data-col-actions="1"], td[data-col-actions="1"] { width:144px; min-width:144px; white-space:nowrap; overflow:visible; }' +
-        '.tkb-row-actions { display:inline-flex; align-items:center; gap:4px; flex-wrap:nowrap; }' +
+        'th[data-col-actions="1"], td[data-col-actions="1"] {' +
+          'width:116px; min-width:116px; max-width:116px; text-align:right; white-space:nowrap; overflow:hidden;' +
+        '}' +
+        '.tkb-row-actions { display:inline-flex; align-items:center; justify-content:flex-end; gap:5px; flex-wrap:nowrap; max-width:100%; }' +
         '.tkb-act-btn {' +
           'display:inline-flex; align-items:center; justify-content:center;' +
-          'padding:4px 7px; border-radius:6px; font-size:11px; font-weight:700; line-height:1.2;' +
-          'cursor:pointer; border:1.5px solid transparent; transition:all .15s ease; white-space:nowrap;' +
+          'width:30px; height:30px; padding:0; border-radius:8px;' +
+          'cursor:pointer; border:1.5px solid transparent; transition:all .15s ease; flex-shrink:0; box-sizing:border-box;' +
         '}' +
+        '.tkb-act-btn svg { width:15px; height:15px; display:block; }' +
         '.tkb-act-btn:hover { transform:translateY(-1px); }' +
         '.tkb-act-view { background:#eff6ff; color:#1d4ed8; border-color:#93c5fd; }' +
         '.tkb-act-view:hover { background:#2563eb; color:#fff; border-color:#2563eb; }' +
@@ -260,8 +276,11 @@
 
     var parent = table.parentElement;
     if (parent) {
+      parent.style.width = '100%';
+      parent.style.maxWidth = '100%';
       parent.style.overflowX = 'auto';
       parent.style.overflowY = 'visible';
+      parent.style.boxSizing = 'border-box';
     }
 
     var tr = table.querySelector('thead tr');
@@ -894,9 +913,9 @@
             '<td data-col-status="1"><span class="tkb-status-pill" data-st="' + status + '">' + esc(STATUS_LABELS[status] || status) + '</span></td>' +
             '<td data-col-time="1"><div class="tkb-time-cell"><span class="tkb-time-date">' + esc(dt.date) + '</span><span class="tkb-time-clock">' + esc(dt.time) + '</span></div></td>' +
             '<td data-col-actions="1"><div class="tkb-row-actions">' +
-              '<button type="button" class="tkb-act-btn tkb-act-view" data-open-order="' + esc(order.code) + '" title="Xem chi tiết">Xem</button>' +
-              '<button type="button" class="tkb-act-btn tkb-act-edit" data-row-edit="' + esc(order.code) + '" title="Sửa đơn">Sửa</button>' +
-              '<button type="button" class="tkb-act-btn tkb-act-del" data-row-del="' + esc(order.code) + '" title="Xóa đơn">Xóa</button>' +
+              '<button type="button" class="tkb-act-btn tkb-act-view" data-open-order="' + esc(order.code) + '" title="Xem chi tiết" aria-label="Xem chi tiết">' + SVG_ICONS.view + '</button>' +
+              '<button type="button" class="tkb-act-btn tkb-act-edit" data-row-edit="' + esc(order.code) + '" title="Sửa đơn" aria-label="Sửa đơn">' + SVG_ICONS.edit + '</button>' +
+              '<button type="button" class="tkb-act-btn tkb-act-del" data-row-del="' + esc(order.code) + '" title="Xóa đơn" aria-label="Xóa đơn">' + SVG_ICONS.del + '</button>' +
             '</div></td>' +
           '</tr>';
         }).join('')
