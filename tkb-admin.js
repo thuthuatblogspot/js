@@ -65,7 +65,7 @@
       searchId: 'tkb-posts-search', sizeId: 'tkb-posts-size', reloadId: 'tkb-posts-reload',
       prevId: 'tkb-posts-prev', nextId: 'tkb-posts-next', moreId: 'tkb-posts-more',
       pageId: 'tkb-posts-page', metaId: 'tkb-posts-meta', badgeId: 'tkb-nav-cnt-posts',
-      items: [], total: 0, nextStart: 1, hasMore: true, loading: false, page: 1, pageSize: 20,
+      items: [], total: 0, nextStart: 1, hasMore: true, loading: false, page: 1, pageSize: FEED_PAGE_SIZE,
       colspan: 4, emptyText: 'Vui lòng đăng nhập Admin để xem bài viết.'
     },
     pages: {
@@ -73,7 +73,7 @@
       searchId: 'tkb-pages-search', sizeId: 'tkb-pages-size', reloadId: 'tkb-pages-reload',
       prevId: 'tkb-pages-prev', nextId: 'tkb-pages-next', moreId: 'tkb-pages-more',
       pageId: 'tkb-pages-page', metaId: 'tkb-pages-meta', badgeId: 'tkb-nav-cnt-pages',
-      items: [], total: 0, nextStart: 1, hasMore: true, loading: false, page: 1, pageSize: 20,
+      items: [], total: 0, nextStart: 1, hasMore: true, loading: false, page: 1, pageSize: FEED_PAGE_SIZE,
       colspan: 4, emptyText: 'Vui lòng đăng nhập Admin để xem trang.'
     },
     comments: {
@@ -81,7 +81,7 @@
       searchId: 'tkb-comments-search', sizeId: 'tkb-comments-size', reloadId: 'tkb-comments-reload',
       prevId: 'tkb-comments-prev', nextId: 'tkb-comments-next', moreId: 'tkb-comments-more',
       pageId: 'tkb-comments-page', metaId: 'tkb-comments-meta', badgeId: 'tkb-nav-cnt-comments',
-      items: [], total: 0, nextStart: 1, hasMore: true, loading: false, page: 1, pageSize: 20,
+      items: [], total: 0, nextStart: 1, hasMore: true, loading: false, page: 1, pageSize: FEED_PAGE_SIZE,
       colspan: 4, emptyText: 'Vui lòng đăng nhập Admin để xem bình luận.'
     }
   };
@@ -220,11 +220,11 @@
 
   function applySharedBlogInfo(info) {
     if (!info || typeof info !== 'object') return;
-    var desc = String(info.description || '').trim();
-    if (!desc) {
-      var metaDesc = document.querySelector('meta[name="description"]');
-      desc = (metaDesc && metaDesc.getAttribute('content')) || DEFAULT_BLOG_DESC;
-    }
+    var rawDesc = String(info.description || '').trim();
+    var metaDesc = document.querySelector('meta[name="description"]');
+    var fallbackDesc = (metaDesc && metaDesc.getAttribute('content')) || DEFAULT_BLOG_DESC;
+    var desc = rawDesc || (blogMeta.description && blogMeta.description !== DEFAULT_BLOG_DESC ? blogMeta.description : fallbackDesc);
+
     blogMeta = {
       id: info.id || BLOG_ID,
       title: info.name || info.title || blogMeta.title,
@@ -249,7 +249,7 @@
         var info = {
           id: String(data.id || BLOG_ID),
           name: data.name || '',
-          description: data.description || DEFAULT_BLOG_DESC,
+          description: String(data.description || '').trim(),
           url: data.url || (BLOG_BASE_URL + '/'),
           locale: [loc.language, loc.country].filter(Boolean).join('-') || 'vi',
           published: data.published || '',
@@ -257,7 +257,7 @@
           postsTotal: data.posts ? data.posts.totalItems : 0,
           pagesTotal: data.pages ? data.pages.totalItems : 0
         };
-        writeSharedBlogInfoToStorage(info);
+        if (info.description) writeSharedBlogInfoToStorage(info);
         return info;
       }).catch(function () { return null; });
   }
@@ -265,19 +265,21 @@
   function loadSharedBlogInfoForAdmin(force) {
     if (!isAuthorized() || sharedBlogInfoLoading) return Promise.resolve(null);
     if (!force) {
-      if (window.tkbBlogInfo) {
+      if (window.tkbBlogInfo && String(window.tkbBlogInfo.description || '').trim()) {
         applySharedBlogInfo(window.tkbBlogInfo);
         return Promise.resolve(window.tkbBlogInfo);
       }
       var cached = readSharedBlogInfoFromStorage();
-      if (cached) {
+      if (cached && String(cached.description || '').trim()) {
         applySharedBlogInfo(cached);
         return Promise.resolve(cached);
       }
     }
     sharedBlogInfoLoading = true;
     var req = typeof window.tkbGetBlogInfo === 'function'
-      ? window.tkbGetBlogInfo(Boolean(force)).then(function (info) { return info || fetchBlogInfoFallbackForAdmin(); })
+      ? window.tkbGetBlogInfo(Boolean(force)).then(function (info) {
+          return (info && String(info.description || '').trim()) ? info : fetchBlogInfoFallbackForAdmin();
+        })
       : fetchBlogInfoFallbackForAdmin();
     return req.then(function (info) {
       if (info && isAuthorized()) applySharedBlogInfo(info);
@@ -330,7 +332,7 @@
     var cached = readSharedBlogInfoFromStorage();
     if (cached) applySharedBlogInfo(cached);
     renderBlogFields();
-    if (!cached && !sharedBlogInfoLoading) {
+    if ((!cached || !String(cached.description || '').trim()) && !sharedBlogInfoLoading) {
       loadSharedBlogInfoForAdmin(false).then(function (info) {
         if (info && isAuthorized()) {
           renderBlogFields();
@@ -565,6 +567,11 @@
 
     var sec = sections[target.section] ? target.section : 'overview';
     showSectionView(sec, sec, false, sec);
+    if (sec === 'blog') {
+      loadSharedBlogInfoForAdmin(true).then(function () {
+        if (isAuthorized()) renderBlogFields();
+      });
+    }
     if (sec === 'posts' || sec === 'pages' || sec === 'comments') ensureFeedLoaded(sec, false);
   }
 
@@ -796,7 +803,12 @@
       if (!btn) return;
       var sec = btn.getAttribute('data-section');
       showSectionView(sec, sec, true, sec);
-      if (sec === 'blog') syncBlogInfoUI();
+      if (sec === 'blog') {
+        syncBlogInfoUI();
+        loadSharedBlogInfoForAdmin(true).then(function () {
+          if (isAuthorized()) renderBlogFields();
+        });
+      }
       if ((sec === 'orders' || sec === 'customers') && window.tkbAdminOrders && !window.tkbAdminOrders.hasOrders()) {
         window.tkbAdminOrders.loadOrders(false);
       }
@@ -905,6 +917,12 @@
     },
     ensureFeedLoaded: ensureFeedLoaded,
     syncBlogInfo: syncBlogInfoUI,
+    reloadBlogInfo: function () {
+      return loadSharedBlogInfoForAdmin(true).then(function (info) {
+        if (isAuthorized()) renderBlogFields();
+        return info;
+      });
+    },
     setMsg: setMsg,
     destroy: function () {
       observers.forEach(function (obs) { obs.disconnect(); });
