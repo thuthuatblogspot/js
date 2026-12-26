@@ -8,9 +8,11 @@
   var BLOG_ID = (window.tkbAdminAuth && window.tkbAdminAuth.blogId) || '1452417794068999357';
   var BLOG_BASE_URL = 'https://www.thietkeblogspot.com';
   var LOGIN_PAGE_URL = (window.tkbAdminAuth && window.tkbAdminAuth.loginPageUrl) || (BLOG_BASE_URL + '/p/login.html');
+  var ACCOUNT_PAGE_URL = BLOG_BASE_URL + '/p/tai-khoan.html';
   var BLOGGER_API_KEY = 'AIzaSyAvhka1h4zAy7kIDiDTH_bbW7vjrXa5JsY';
   var FEED_PAGE_SIZE = 20;
   var MSG_AUTO_HIDE_MS = 3500;
+  var COLLAPSE_KEY = 'tkb_adm_sidebar_collapsed_' + BLOG_ID;
 
   var SHARED_BLOG_INFO_KEY = 'tkb_shared_blog_info_' + BLOG_ID;
   var SHARED_BLOG_INFO_TTL = 5 * 60 * 1000;
@@ -55,6 +57,7 @@
   var pendingDeepLink = null;
   var sharedBlogInfoLoading = false;
   var msgTimer = null;
+  var observers = [];
 
   var feedState = {
     posts: {
@@ -167,6 +170,33 @@
     elMsg.hidden = false;
     var ttl = typeof autoHideMs === 'number' ? autoHideMs : MSG_AUTO_HIDE_MS;
     if (ttl > 0) msgTimer = setTimeout(function () { elMsg.hidden = true; }, ttl);
+  }
+
+  function copyText(value) {
+    var text = String(value || '');
+    if (!text) return Promise.resolve(false);
+    if (navigator.clipboard && window.isSecureContext) {
+      return navigator.clipboard.writeText(text)
+        .then(function () { return true; })
+        .catch(function () { return fallbackCopy(text); });
+    }
+    return Promise.resolve(fallbackCopy(text));
+  }
+
+  function fallbackCopy(text) {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      if (ok) return true;
+    } catch (e) {}
+    return Boolean(window.prompt('Sao chép giá trị:', text));
   }
 
   function readSharedBlogInfoFromStorage() {
@@ -512,7 +542,7 @@
     if (!target || !isAuthorized()) return;
 
     if (target.section === 'order' && target.params.code) {
-      if (window.tkbAdminOrders && window.tkbAdminOrders.hasOrders()) {
+      if (window.tkbAdminOrders && typeof window.tkbAdminOrders.hasOrders === 'function' && window.tkbAdminOrders.hasOrders()) {
         window.tkbAdminOrders.openOrder(target.params.code, false);
         pendingDeepLink = null;
       } else {
@@ -523,7 +553,7 @@
     }
 
     if (target.section === 'customer' && target.params.key) {
-      if (window.tkbAdminOrders && window.tkbAdminOrders.hasOrders()) {
+      if (window.tkbAdminOrders && typeof window.tkbAdminOrders.hasOrders === 'function' && window.tkbAdminOrders.hasOrders()) {
         window.tkbAdminOrders.openCustomer(target.params.key, false);
         pendingDeepLink = null;
       } else {
@@ -538,7 +568,6 @@
     if (sec === 'posts' || sec === 'pages' || sec === 'comments') ensureFeedLoaded(sec, false);
   }
 
-  /* Mobile sidebar + User dropdown */
   function stripMiddleDots(container) {
     if (!container) return;
     var walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT, null);
@@ -548,6 +577,12 @@
       if (current.nodeValue && /[·•‧∙]/.test(current.nodeValue)) nodes.push(current);
     }
     nodes.forEach(function (node) { node.nodeValue = node.nodeValue.replace(/\s*[·•‧∙]\s*/g, ' '); });
+  }
+
+  function setCollapsedState(collapsed) {
+    root.classList.toggle('is-collapsed', collapsed);
+    if (elCollapseBtn) elCollapseBtn.setAttribute('aria-pressed', String(collapsed));
+    try { localStorage.setItem(COLLAPSE_KEY, collapsed ? '1' : '0'); } catch (e) {}
   }
 
   function initMobileMenu() {
@@ -635,7 +670,7 @@
         '<div class="tkb-user-menu-email"></div>' +
         '<div class="tkb-user-menu-uid"></div>' +
       '</div>' +
-      '<a class="tkb-user-menu-item" href="/p/tai-khoan.html">' +
+      '<a class="tkb-user-menu-item" href="' + esc(ACCOUNT_PAGE_URL) + '">' +
         '<span class="tkb-menu-icon">&#128100;</span>' +
         '<span>Tài khoản của tôi</span>' +
       '</a>' +
@@ -648,6 +683,7 @@
     var uidEl = menu.querySelector('.tkb-user-menu-uid');
     var copyBtn = menu.querySelector('.tkb-copy-uid');
     var copyTimer = null;
+    var syncingDots = false;
 
     var getText = function (id) {
       var el = document.getElementById(id);
@@ -662,8 +698,10 @@
       emailEl.textContent = getText('tkb-adm-email');
       uidEl.textContent = uid ? 'UID: ' + uid : '';
       copyBtn.disabled = !uid;
+      syncingDots = true;
       stripMiddleDots(userTop);
       stripMiddleDots(menu);
+      syncingDots = false;
     };
     var setOpen = function (open) {
       if (open) syncUserInfo();
@@ -681,21 +719,21 @@
     });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setOpen(false); });
 
-    copyBtn.addEventListener('click', async function (e) {
+    copyBtn.addEventListener('click', function (e) {
       e.stopPropagation();
       var uid = getCleanUid();
       if (!uid) return;
-      try {
-        if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(uid);
-        else throw new Error('Clipboard unavailable');
-      } catch (err) { window.prompt('Sao chép UID:', uid); }
-      copyBtn.innerHTML = COPY_DONE_HTML;
-      copyBtn.classList.add('is-copied');
-      clearTimeout(copyTimer);
-      copyTimer = setTimeout(function () {
-        copyBtn.innerHTML = COPY_DEFAULT_HTML;
-        copyBtn.classList.remove('is-copied');
-      }, 1800);
+      copyText(uid).then(function (ok) {
+        if (!ok) return;
+        copyBtn.innerHTML = COPY_DONE_HTML;
+        copyBtn.classList.add('is-copied');
+        setMsg('success', 'Đã sao chép UID.');
+        clearTimeout(copyTimer);
+        copyTimer = setTimeout(function () {
+          copyBtn.innerHTML = COPY_DEFAULT_HTML;
+          copyBtn.classList.remove('is-copied');
+        }, 1800);
+      });
     });
 
     if (logout) {
@@ -703,34 +741,48 @@
       menu.appendChild(logout);
       if (logout.dataset.authLogoutBound !== 'true' && logout.dataset.shellLogoutBound !== 'true') {
         logout.dataset.shellLogoutBound = 'true';
-        logout.addEventListener('click', async function (e) {
+        logout.addEventListener('click', function (e) {
           e.preventDefault();
           e.stopPropagation();
+          if (window.tkbAdminAuth && typeof window.tkbAdminAuth.logout === 'function') {
+            window.tkbAdminAuth.logout();
+            return;
+          }
           logout.disabled = true;
           logout.textContent = 'Đang đăng xuất...';
-          try {
-            var fbAuth = window.firebase && window.firebase.apps && window.firebase.apps.length ? window.firebase.auth() : null;
-            if (!fbAuth) throw new Error('Không tìm thấy Firebase Auth');
-            await fbAuth.signOut();
-            window.location.replace(LOGIN_PAGE_URL);
-          } catch (err) {
+          var fbAuth = window.firebase && window.firebase.apps && window.firebase.apps.length ? window.firebase.auth() : null;
+          if (!fbAuth) {
             logout.disabled = false;
             logout.textContent = 'Đăng xuất';
-            alert('Không thể đăng xuất. Vui lòng thử lại.');
+            setMsg('error', 'Không tìm thấy Firebase Auth.');
+            return;
           }
+          fbAuth.signOut().then(function () {
+            window.location.replace(LOGIN_PAGE_URL);
+          }).catch(function () {
+            logout.disabled = false;
+            logout.textContent = 'Đăng xuất';
+            setMsg('error', 'Không thể đăng xuất. Vui lòng thử lại.');
+          });
         });
       }
     }
 
     if (typeof MutationObserver !== 'undefined') {
       var uidSource = document.getElementById('tkb-adm-uid');
-      if (uidSource) new MutationObserver(syncUserInfo).observe(uidSource, { childList: true, characterData: true, subtree: true });
-      var dotObserver = new MutationObserver(function () {
-        dotObserver.disconnect();
+      if (uidSource) {
+        var obs1 = new MutationObserver(syncUserInfo);
+        obs1.observe(uidSource, { childList: true, characterData: true, subtree: true });
+        observers.push(obs1);
+      }
+      var obs2 = new MutationObserver(function () {
+        if (syncingDots) return;
+        syncingDots = true;
         stripMiddleDots(userTop);
-        dotObserver.observe(userTop, { childList: true, characterData: true, subtree: true });
+        syncingDots = false;
       });
-      dotObserver.observe(userTop, { childList: true, characterData: true, subtree: true });
+      obs2.observe(userTop, { childList: true, characterData: true, subtree: true });
+      observers.push(obs2);
     }
 
     syncUserInfo();
@@ -763,10 +815,12 @@
     var copyBtn = e.target.closest('[data-copy]');
     if (copyBtn) {
       var val = copyBtn.getAttribute('data-copy') || '';
-      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(val).catch(function () {});
-      copyBtn.classList.add('is-copied');
-      setTimeout(function () { copyBtn.classList.remove('is-copied'); }, 1200);
-      setMsg('success', 'Đã sao chép: ' + val);
+      copyText(val).then(function (ok) {
+        if (!ok) return;
+        copyBtn.classList.add('is-copied');
+        setTimeout(function () { copyBtn.classList.remove('is-copied'); }, 1200);
+        setMsg('success', 'Đã sao chép: ' + val);
+      });
     }
   });
 
@@ -785,8 +839,11 @@
     });
   }
   if (elCollapseBtn) {
+    try {
+      if (localStorage.getItem(COLLAPSE_KEY) === '1') setCollapsedState(true);
+    } catch (e) {}
     elCollapseBtn.addEventListener('click', function () {
-      if (requireAdmin()) root.classList.toggle('is-collapsed');
+      if (requireAdmin()) setCollapsedState(!root.classList.contains('is-collapsed'));
     });
   }
 
@@ -819,7 +876,7 @@
   });
 
   document.addEventListener('tkb:orders-loaded', function () {
-    if (pendingDeepLink) applyDeepLink(pendingDeepLink);
+    if (isAuthorized() && pendingDeepLink) applyDeepLink(pendingDeepLink);
   });
 
   document.addEventListener('tkb:admin-auth', function (e) {
@@ -831,6 +888,7 @@
       ensureFeedLoaded('comments', false);
       if (pendingDeepLink) applyDeepLink(pendingDeepLink);
     } else {
+      pendingDeepLink = null;
       clearProtectedBlogData();
     }
   });
@@ -839,6 +897,21 @@
     if (!isAuthorized()) return;
     applyDeepLink(parseHashTarget(location.hash));
   });
+
+  window.tkbAdminShell = {
+    showSection: function (sec, navKey, updateHash, hashValue) {
+      if (!requireAdmin()) return;
+      showSectionView(sec, navKey, updateHash, hashValue);
+    },
+    ensureFeedLoaded: ensureFeedLoaded,
+    syncBlogInfo: syncBlogInfoUI,
+    setMsg: setMsg,
+    destroy: function () {
+      observers.forEach(function (obs) { obs.disconnect(); });
+      observers = [];
+      clearTimeout(msgTimer);
+    }
+  };
 
   pendingDeepLink = parseHashTarget(location.hash);
   renderBlogFields();
@@ -849,6 +922,8 @@
     ensureFeedLoaded('pages', false);
     ensureFeedLoaded('comments', false);
     if (pendingDeepLink) applyDeepLink(pendingDeepLink);
+  } else {
+    clearProtectedBlogData();
   }
   window.addEventListener('load', initUserDropdown);
 })();
