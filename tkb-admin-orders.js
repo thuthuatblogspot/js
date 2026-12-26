@@ -9,15 +9,15 @@
      CONFIG
   ========================================= */
   var BLOG_ID = (window.tkbAdminAuth && window.tkbAdminAuth.blogId) || '1452417794068999357';
-  var BLOG_BASE_URL = 'https://www.thietkeblogspot.com';
+  var BLOG_BASE_URL = '[https://www.thietkeblogspot.com](https://www.thietkeblogspot.com)';
   var ADMIN_ORDERS_URL = BLOG_BASE_URL + '/p/admin.html#orders';
   var SHOP_NAME = 'Thiết Kế Blogspot';
   var SHOP_SUBTITLE = BLOG_BASE_URL;
 
   var PRINT_FONT_STACK = "'Arial', 'Roboto', 'Helvetica Neue', Helvetica, sans-serif";
-  var PRINT_FONT_CSS_URL = 'https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&subset=vietnamese&display=swap';
+  var PRINT_FONT_CSS_URL = '[https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&subset=vietnamese&display=swap](https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&subset=vietnamese&display=swap)';
 
-  var ORDER_API_URL = 'https://script.google.com/macros/s/AKfycbxCfhg8avNzKb3cwyrAOCQbC1HHODYfVsypQg6rFs6UaZnhb7JdtSyOMgXJEBKna2xH1A/exec';
+  var ORDER_API_URL = '[https://script.google.com/macros/s/AKfycbxCfhg8avNzKb3cwyrAOCQbC1HHODYfVsypQg6rFs6UaZnhb7JdtSyOMgXJEBKna2xH1A/exec](https://script.google.com/macros/s/AKfycbxCfhg8avNzKb3cwyrAOCQbC1HHODYfVsypQg6rFs6UaZnhb7JdtSyOMgXJEBKna2xH1A/exec)';
 
   var ORDERS_CACHE_KEY = 'tkb_admin_orders_' + BLOG_ID;
   var ORDERS_CACHE_TTL = 60 * 1000;
@@ -103,7 +103,6 @@
         '#tkb-adm-tabs .tkb-tab .tkb-count { padding:1px 7px; border-radius:999px; font-size:11px; background:rgba(15,23,42,.08); }' +
         '#tkb-adm-tabs .tkb-tab.is-active .tkb-count { background:rgba(255,255,255,.22); }' +
 
-        /* Thanh công cụ đơn hàng gọn, chia nhóm rõ */
         '#tkb-adm-toolbar {' +
           'display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;' +
           'padding:10px 12px; border:1px solid #e2e8f0; border-radius:12px; background:#f8fafc; margin-bottom:8px;' +
@@ -114,25 +113,18 @@
           'display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;' +
           'font-size:12px; color:#64748b; padding:0 2px 6px;' +
         '}' +
-        '.tkb-date-group { display:inline-flex; align-items:center; gap:4px; font-size:12px; color:#64748b; }' +
+        '.tkb-date-group { display:inline-flex; align-items:center; gap:5px; font-size:12px; color:#64748b; }' +
+        '.tkb-date-sep { display:inline-flex; align-items:center; justify-content:center; height:34px; padding:0 2px; color:#64748b; font-weight:700; line-height:1; }' +
 
         '#tkb-adm-search {' +
-          'width:170px; min-width:150px; max-width:260px; height:34px;' +
-          'padding:0 10px; font-size:12.5px; border-radius:8px; border:1px solid #cbd5e1; background:#fff; box-sizing:border-box;' +
-          'transition:width .18s ease, border-color .15s ease, box-shadow .15s ease;' +
-        '}' +
-        '#tkb-adm-search:focus, #tkb-adm-search.is-expanded {' +
-          'width:240px; border-color:#2563eb; box-shadow:0 0 0 3px rgba(37,99,235,.12); outline:none;' +
+          'width:175px; min-width:150px; max-width:210px; height:34px;' +
+          'padding:0 11px; font-size:12.5px; border-radius:9px; border:1px solid #cbd5e1; background:#fff; box-sizing:border-box;' +
         '}' +
         '#tkb-adm-status, #tkb-adm-sort {' +
-          'height:34px; min-width:122px !important; padding:0 9px !important; font-size:12.5px !important;' +
-          'border-radius:8px; border:1px solid #cbd5e1; background:#fff; box-sizing:border-box;' +
+          'height:34px; min-width:126px; padding:0 28px 0 10px; font-size:12.5px;' +
+          'border-radius:9px; border:1px solid #cbd5e1; background:#fff; box-sizing:border-box;' +
         '}' +
-        '#tkb-adm-from, #tkb-adm-to {' +
-          'height:34px; width:128px !important; min-width:118px !important; padding:0 8px !important; font-size:12px !important;' +
-          'border-radius:8px; border:1px solid #cbd5e1; background:#fff; box-sizing:border-box;' +
-        '}' +
-        '#tkb-adm-clear-btn, #tkb-cus-clear-btn {' +
+        '#tkb-cus-clear-btn {' +
           'height:34px; background:#fff !important; color:#475569 !important; border:1px solid #cbd5e1 !important;' +
           'border-radius:8px; font-weight:700 !important; padding:0 11px !important; font-size:12px !important; white-space:nowrap !important;' +
         '}' +
@@ -142,7 +134,6 @@
           'border-radius:8px; font-weight:700 !important; padding:0 12px !important; font-size:12.5px !important; white-space:nowrap !important;' +
         '}' +
 
-        /* Export dropdown */
         '.tkb-export-wrap { position:relative; display:inline-flex; }' +
         '#tkb-adm-export {' +
           'display:inline-flex !important; align-items:center !important; gap:6px !important; height:34px;' +
@@ -164,7 +155,6 @@
         '#tkb-adm-refresh svg, #tkb-adm-export svg, #tkb-bulk-bar button svg { width:15px; height:15px; flex-shrink:0; display:block; }' +
         '.tkb-ico-spin { animation:tkbSpin .75s linear infinite; }' +
 
-        /* Bulk bar lớn, rõ ràng, dễ bấm */
         '#tkb-bulk-bar {' +
           'display:none; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;' +
           'margin:8px 0 12px; padding:12px 16px; border-radius:12px;' +
@@ -359,12 +349,9 @@
     var focused = document.activeElement === elSearch;
     if (!val && !focused) {
       elSearch.classList.remove('is-expanded');
-      elSearch.style.width = '170px';
       return;
     }
     elSearch.classList.add('is-expanded');
-    var estimated = Math.max(210, Math.min(260, val.length * 8.5 + 48));
-    elSearch.style.width = estimated + 'px';
   }
 
   function ensureExportDropdown() {
@@ -422,12 +409,22 @@
     if (elSort) filterBox.appendChild(elSort);
 
     if (elFrom || elTo) {
-      var dateGroup = document.createElement('span');
-      dateGroup.className = 'tkb-date-group';
+      var dateGroup = filterBox.querySelector('.tkb-date-group');
+      if (!dateGroup) {
+        dateGroup = document.createElement('span');
+        dateGroup.className = 'tkb-date-group';
+        filterBox.appendChild(dateGroup);
+      }
+      var sep = dateGroup.querySelector('.tkb-date-sep');
+      if (!sep) {
+        sep = document.createElement('span');
+        sep.className = 'tkb-date-sep';
+        sep.textContent = '–';
+      }
+      dateGroup.innerHTML = '';
       if (elFrom) dateGroup.appendChild(elFrom);
-      dateGroup.appendChild(document.createTextNode('–'));
+      dateGroup.appendChild(sep);
       if (elTo) dateGroup.appendChild(elTo);
-      filterBox.appendChild(dateGroup);
     }
     if (elClearBtn) {
       elClearBtn.textContent = 'Xóa lọc';
