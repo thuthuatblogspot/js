@@ -103,7 +103,6 @@
         '#tkb-adm-tabs .tkb-tab .tkb-count { padding:1px 7px; border-radius:999px; font-size:11px; background:rgba(15,23,42,.08); }' +
         '#tkb-adm-tabs .tkb-tab.is-active .tkb-count { background:rgba(255,255,255,.22); }' +
 
-        /* Thanh công cụ đơn hàng gọn, chia nhóm rõ */
         '#tkb-adm-toolbar {' +
           'display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;' +
           'padding:10px 12px; border:1px solid #e2e8f0; border-radius:12px; background:#f8fafc; margin-bottom:8px;' +
@@ -142,7 +141,6 @@
           'border-radius:8px; font-weight:700 !important; padding:0 12px !important; font-size:12.5px !important; white-space:nowrap !important;' +
         '}' +
 
-        /* Export dropdown */
         '.tkb-export-wrap { position:relative; display:inline-flex; }' +
         '#tkb-adm-export {' +
           'display:inline-flex !important; align-items:center !important; gap:6px !important; height:34px;' +
@@ -164,7 +162,6 @@
         '#tkb-adm-refresh svg, #tkb-adm-export svg, #tkb-bulk-bar button svg { width:15px; height:15px; flex-shrink:0; display:block; }' +
         '.tkb-ico-spin { animation:tkbSpin .75s linear infinite; }' +
 
-        /* Bulk bar lớn, rõ ràng, dễ bấm */
         '#tkb-bulk-bar {' +
           'display:none; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;' +
           'margin:8px 0 12px; padding:12px 16px; border-radius:12px;' +
@@ -277,7 +274,26 @@
         '.tkb-act-edit { background:#fffbeb; color:#b45309; border-color:#fcd34d; }' +
         '.tkb-act-edit:hover { background:#d97706; color:#fff; border-color:#d97706; }' +
         '.tkb-act-del { background:#fef2f2; color:#dc2626; border-color:#fca5a5; }' +
-        '.tkb-act-del:hover { background:#dc2626; color:#fff; border-color:#dc2626; }';
+        '.tkb-act-del:hover { background:#dc2626; color:#fff; border-color:#dc2626; }' +
+
+        /* Edit Modal Responsive & Polish */
+        '#tkb-edit-order-modal .tkb-em-status-grid { display:grid; grid-template-columns:repeat(5,minmax(140px,1fr)); gap:10px; }' +
+        '#tkb-edit-order-modal .tkb-em-cus-grid { display:grid; grid-template-columns:repeat(3,minmax(180px,1fr)); gap:12px; margin-bottom:12px; }' +
+        '#tkb-edit-order-modal .tkb-em-pay-grid { display:grid; grid-template-columns:repeat(2,minmax(220px,1fr)) repeat(2,minmax(150px,1fr)); gap:12px; margin-bottom:12px; }' +
+        '#tkb-edit-order-modal .tkb-em-notes-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }' +
+        '#tkb-edit-order-modal .tkb-em-item-row {' +
+          'display:grid; grid-template-columns:minmax(220px,3fr) 118px 72px minmax(170px,1.4fr) 156px 40px;' +
+          'column-gap:12px; row-gap:8px; align-items:center; padding:12px 14px; background:#fff; border:1px solid #e2e8f0; border-radius:10px;' +
+        '}' +
+        '@media (max-width: 1024px) {' +
+          '#tkb-edit-order-modal .tkb-em-status-grid { grid-template-columns:repeat(3,minmax(150px,1fr)); }' +
+          '#tkb-edit-order-modal .tkb-em-pay-grid { grid-template-columns:repeat(2,minmax(180px,1fr)); }' +
+          '#tkb-edit-order-modal .tkb-em-item-row { grid-template-columns:repeat(2,minmax(0,1fr)); }' +
+        '}' +
+        '@media (max-width: 680px) {' +
+          '#tkb-edit-order-modal .tkb-em-status-grid, #tkb-edit-order-modal .tkb-em-cus-grid, #tkb-edit-order-modal .tkb-em-pay-grid, #tkb-edit-order-modal .tkb-em-notes-grid { grid-template-columns:1fr; }' +
+          '#tkb-edit-order-modal .tkb-em-item-row { grid-template-columns:1fr; }' +
+        '}';
       document.head.appendChild(style);
     }
   }
@@ -1832,7 +1848,7 @@
       refreshDerivedOrderViews();
       if (normalizeCode(activeOrderCode) === key) syncOrderDetailControls(key, nextStatus);
       setOdSaveMsg('✓ Đã cập nhật: ' + label, 'success', 3500);
-      setMsg('success', 'Đã cập nhật đơn ' + order.code + ' sang "' + label + '".', 3000);
+      setMsg('success', 'Đã cập nhật đơn ' + order.code + ' sang "' + label + '".', 3500);
     }).catch(function (error) {
       delete updatingOrderMap[key];
       order.status = previousStatus;
@@ -1918,28 +1934,30 @@
         '</span></label>';
     }).join('');
 
-    var controlStyle = 'padding:9px 11px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;font-size:13.5px;color:#0f172a;font-family:' + PRINT_FONT_STACK + ';box-sizing:border-box;';
+    var controlStyle = 'width:100%;min-width:0;padding:9px 11px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;font-size:13.5px;color:#0f172a;font-family:' + PRINT_FONT_STACK + ';box-sizing:border-box;';
+    var selectStyle = controlStyle + 'appearance:none;-webkit-appearance:none;padding-right:34px;font-weight:600;cursor:pointer;background-repeat:no-repeat;background-position:right 10px center;background-size:15px 15px;background-image:url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'15\' height=\'15\' viewBox=\'0 0 24 24\' fill=\'none\' stroke=\'%23475569\' stroke-width=\'2.2\' stroke-linecap=\'round\' stroke-linejoin=\'round\'%3E%3Cpolyline points=\'6 9 12 15 18 9\'/%3E%3C/svg%3E");';
+
     wrap.innerHTML =
-      '<div style="background:#fff;width:100%;max-width:1140px;max-height:92vh;display:flex;flex-direction:column;border-radius:16px;box-shadow:0 24px 60px rgba(15,23,42,.3);overflow:hidden;font-family:' + PRINT_FONT_STACK + ';color:#0f172a;">' +
+      '<div style="background:#fff;width:100%;max-width:1160px;max-height:92vh;display:flex;flex-direction:column;border-radius:16px;box-shadow:0 24px 60px rgba(15,23,42,.3);overflow:hidden;font-family:' + PRINT_FONT_STACK + ';color:#0f172a;">' +
         '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 24px;border-bottom:1px solid #e2e8f0;background:#f8fafc;">' +
           '<div><div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:#64748b;">Chỉnh sửa đơn hàng</div><h3 style="margin:2px 0 0;font-size:18px;font-weight:700;color:#185c98;">Mã đơn <span id="tkb-em-code"></span></h3></div>' +
           '<button type="button" id="tkb-em-close" style="padding:7px 14px;border:1px solid #cbd5e1;background:#fff;color:#334155;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;">Đóng ✕</button>' +
         '</div>' +
         '<div style="padding:20px 24px;overflow:auto;display:flex;flex-direction:column;gap:16px;">' +
-          '<section style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:15px 16px;"><div style="font-size:12px;font-weight:700;text-transform:uppercase;color:#185c98;margin-bottom:10px;">1. Tình trạng đơn hàng (tick chọn)</div><div id="tkb-em-status-grid" style="display:grid;grid-template-columns:repeat(5,minmax(150px,1fr));gap:10px;">' + statusCardsHtml + '</div></section>' +
+          '<section style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:15px 16px;"><div style="font-size:12px;font-weight:700;text-transform:uppercase;color:#185c98;margin-bottom:10px;">1. Tình trạng đơn hàng (tick chọn)</div><div class="tkb-em-status-grid" id="tkb-em-status-grid">' + statusCardsHtml + '</div></section>' +
           '<section style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:15px 16px;"><div style="font-size:12px;font-weight:700;text-transform:uppercase;color:#185c98;margin-bottom:10px;">2. Thông tin khách hàng & Thanh toán</div>' +
-            '<div style="display:grid;grid-template-columns:repeat(3,minmax(200px,1fr));gap:12px;margin-bottom:12px;">' +
+            '<div class="tkb-em-cus-grid">' +
               '<label style="display:flex;flex-direction:column;gap:5px;font-size:12.5px;font-weight:700;color:#334155;">Tên khách hàng *<input id="tkb-em-name" type="text" style="' + controlStyle + '" /></label>' +
               '<label style="display:flex;flex-direction:column;gap:5px;font-size:12.5px;font-weight:700;color:#334155;">Số điện thoại *<input id="tkb-em-phone" type="text" style="' + controlStyle + '" /></label>' +
               '<label style="display:flex;flex-direction:column;gap:5px;font-size:12.5px;font-weight:700;color:#334155;">Email liên hệ<input id="tkb-em-email" type="email" style="' + controlStyle + '" /></label>' +
             '</div>' +
-            '<div style="display:grid;grid-template-columns:repeat(4,minmax(150px,1fr));gap:12px;margin-bottom:12px;">' +
-              '<label style="display:flex;flex-direction:column;gap:5px;font-size:12.5px;font-weight:700;color:#334155;">Hình thức TT<select id="tkb-em-pay-method" style="' + controlStyle + '"><option value="COD">COD</option><option value="BANK">Chuyển khoản</option><option value="MOMO">MoMo</option></select></label>' +
-              '<label style="display:flex;flex-direction:column;gap:5px;font-size:12.5px;font-weight:700;color:#334155;">Trạng thái TT<select id="tkb-em-pay-status" style="' + controlStyle + '"><option value="UNPAID">Chưa thu</option><option value="PAID">Đã thu</option></select></label>' +
+            '<div class="tkb-em-pay-grid">' +
+              '<label style="display:flex;flex-direction:column;gap:5px;font-size:12.5px;font-weight:700;color:#334155;">Hình thức TT<select id="tkb-em-pay-method" style="' + selectStyle + '"><option value="COD">COD</option><option value="BANK">Chuyển khoản</option><option value="MOMO">MoMo</option></select></label>' +
+              '<label style="display:flex;flex-direction:column;gap:5px;font-size:12.5px;font-weight:700;color:#334155;">Trạng thái TT<select id="tkb-em-pay-status" style="' + selectStyle + '"><option value="UNPAID">Chưa thu</option><option value="PAID">Đã thu</option></select></label>' +
               '<label style="display:flex;flex-direction:column;gap:5px;font-size:12.5px;font-weight:700;color:#334155;">Phí ship (₫)<input id="tkb-em-ship" type="number" min="0" step="1000" value="0" style="' + controlStyle + '" /></label>' +
               '<label style="display:flex;flex-direction:column;gap:5px;font-size:12.5px;font-weight:700;color:#334155;">Giảm giá (₫)<input id="tkb-em-discount" type="number" min="0" step="1000" value="0" style="' + controlStyle + '" /></label>' +
             '</div>' +
-            '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">' +
+            '<div class="tkb-em-notes-grid">' +
               '<label style="display:flex;flex-direction:column;gap:5px;font-size:12.5px;font-weight:700;color:#334155;">Địa chỉ / Ghi chú khách<textarea id="tkb-em-note" rows="2" style="' + controlStyle + 'resize:vertical;"></textarea></label>' +
               '<label style="display:flex;flex-direction:column;gap:5px;font-size:12.5px;font-weight:700;color:#334155;">Lý do hủy / Ghi chú nội bộ<textarea id="tkb-em-internal-note" rows="2" style="' + controlStyle + 'resize:vertical;"></textarea></label>' +
             '</div>' +
@@ -1990,7 +2008,6 @@
     var price = parseMoney(item.price) || 0;
     var row = document.createElement('div');
     row.className = 'tkb-em-item-row';
-    row.style.cssText = 'display:grid;grid-template-columns:minmax(220px,3fr) 118px 68px minmax(170px,1.5fr) 132px 40px;column-gap:14px;row-gap:8px;align-items:center;padding:12px 14px;background:#fff;border:1px solid #e2e8f0;border-radius:10px;';
     row.dataset.id = item.id || '';
     row.dataset.image = item.image || '';
     var inputStyle = 'width:100%;min-width:0;padding:8px 10px;border:1px solid #cbd5e1;border-radius:7px;font-size:13.5px;color:#0f172a;box-sizing:border-box;';
@@ -1999,8 +2016,8 @@
       '<label style="display:flex;flex-direction:column;gap:4px;font-size:11.5px;font-weight:700;color:#64748b;min-width:0;">Đơn giá<input data-f="price" type="number" min="0" step="1000" value="' + price + '" style="' + inputStyle + '" /></label>' +
       '<label style="display:flex;flex-direction:column;gap:4px;font-size:11.5px;font-weight:700;color:#64748b;min-width:0;">SL<input data-f="quantity" type="number" min="1" step="1" value="' + qty + '" style="' + inputStyle + '" /></label>' +
       '<label style="display:flex;flex-direction:column;gap:4px;font-size:11.5px;font-weight:700;color:#64748b;min-width:0;">Link SP<input data-f="url" type="text" value="' + esc(item.url || item.link || '') + '" style="' + inputStyle + '" /></label>' +
-      '<div style="display:flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:2px;white-space:nowrap;"><span style="font-size:11px;color:#64748b;font-weight:600;">Thành tiền</span><span data-em-line-total="1" style="font-size:13.5px;font-weight:700;color:#0f172a;">' + esc(money(price * qty)) + '</span></div>' +
-      '<button type="button" data-em-remove="1" title="Xóa dòng" style="height:32px;width:32px;border:1px solid #fecaca;background:#fff5f5;color:#dc2626;border-radius:7px;font-size:13px;font-weight:700;cursor:pointer;">✕</button>';
+      '<div style="display:flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:2px;padding:6px 10px;border-radius:8px;background:#f8fafc;border:1px solid #e2e8f0;white-space:nowrap;"><span style="font-size:10.5px;color:#64748b;font-weight:700;text-transform:uppercase;letter-spacing:.03em;">Thành tiền</span><span data-em-line-total="1" style="font-size:13.5px;font-weight:800;color:#185c98;font-variant-numeric:tabular-nums;">' + esc(money(price * qty)) + '</span></div>' +
+      '<button type="button" data-em-remove="1" title="Xóa dòng" style="height:34px;width:34px;justify-self:center;border:1px solid #fecaca;background:#fff5f5;color:#dc2626;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;">✕</button>';
     box.appendChild(row);
   }
 
