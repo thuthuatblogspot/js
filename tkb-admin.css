@@ -999,15 +999,87 @@ html.tkb-admin-lock .Blog .widget {
   vertical-align: middle !important;
 }
 
+/* FIX LỌC NGÀY THÁNG NĂM (DATE INPUT BASELINE) */
 #tkb-admin .tkb-date-group {
   display: inline-flex !important;
   flex-direction: row !important;
   align-items: center !important;
-  gap: 5px;
+  gap: 6px !important;
+  height: var(--wp-ctrl-sm-h) !important;
+  flex: 0 0 auto !important;
   font-size: 12px;
   font-weight: 700;
   color: var(--wp-muted);
   white-space: nowrap;
+}
+
+#tkb-admin #tkb-adm-from,
+#tkb-admin #tkb-adm-to {
+  position: relative;
+  display: inline-block !important;
+  width: 136px !important;
+  min-width: 136px !important;
+  max-width: 136px !important;
+  height: var(--wp-ctrl-sm-h) !important;
+  min-height: var(--wp-ctrl-sm-h) !important;
+  max-height: var(--wp-ctrl-sm-h) !important;
+  padding: 0 8px !important;
+  margin: 0 !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  line-height: calc(var(--wp-ctrl-sm-h) - 2px) !important;
+  color: var(--wp-text) !important;
+  background: #fff !important;
+  border: 1px solid var(--wp-border-strong) !important;
+  border-radius: 9px !important;
+  vertical-align: middle !important;
+  overflow: hidden;
+}
+
+#tkb-admin #tkb-adm-from::-webkit-datetime-edit,
+#tkb-admin #tkb-adm-to::-webkit-datetime-edit {
+  display: inline-flex;
+  align-items: center;
+  height: 100%;
+  padding: 0;
+  line-height: 1;
+}
+
+#tkb-admin #tkb-adm-from::-webkit-datetime-edit-fields-wrapper,
+#tkb-admin #tkb-adm-to::-webkit-datetime-edit-fields-wrapper {
+  display: inline-flex;
+  align-items: center;
+  padding: 0;
+  line-height: 1;
+}
+
+#tkb-admin #tkb-adm-from::-webkit-datetime-edit-text,
+#tkb-admin #tkb-adm-to::-webkit-datetime-edit-text {
+  padding: 0 1px;
+  color: var(--wp-muted);
+}
+
+#tkb-admin #tkb-adm-from::-webkit-calendar-picker-indicator,
+#tkb-admin #tkb-adm-to::-webkit-calendar-picker-indicator {
+  width: 15px;
+  height: 15px;
+  padding: 0;
+  margin: 0 0 0 4px;
+  opacity: 0.72;
+  cursor: pointer;
+}
+
+#tkb-admin .tkb-date-sep {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 12px;
+  height: var(--wp-ctrl-sm-h) !important;
+  padding: 0 !important;
+  color: var(--wp-muted) !important;
+  font-weight: 700 !important;
+  line-height: 1 !important;
+  user-select: none;
 }
 
 #tkb-admin #tkb-adm-search,
@@ -1031,17 +1103,6 @@ html.tkb-admin-lock .Blog .widget {
   min-height: var(--wp-ctrl-sm-h) !important;
   padding: 0 28px 0 10px !important;
   font-size: 12.5px;
-  border-radius: 9px;
-}
-
-#tkb-admin #tkb-adm-from,
-#tkb-admin #tkb-adm-to {
-  width: 124px !important;
-  min-width: 118px !important;
-  height: var(--wp-ctrl-sm-h) !important;
-  min-height: var(--wp-ctrl-sm-h) !important;
-  padding: 0 8px !important;
-  font-size: 12px;
   border-radius: 9px;
 }
 
@@ -1845,6 +1906,7 @@ html.tkb-admin-lock .Blog .widget {
     flex: 1 1 0 !important;
     width: auto !important;
     min-width: 0 !important;
+    max-width: none !important;
   }
 
   #tkb-admin #tkb-adm-actions {
@@ -1933,3 +1995,4 @@ html.tkb-admin-lock .Blog .widget {
 #tkb-admin .tkb-nav-external:hover { text-decoration: none !important; }
 #tkb-admin .tkb-nav-external-icon { margin-left: auto; font-size: 15px; opacity: .65; flex-shrink: 0; }
 #tkb-admin .tkb-nav-external:hover .tkb-nav-external-icon { opacity: 1; }
+```[cite: 4]
