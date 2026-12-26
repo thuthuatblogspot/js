@@ -1204,6 +1204,32 @@ html.tkb-admin-lock .Blog .widget {
   align-items: center !important;
 }
 
+/* FIX RELOAD BUTTONS (POSTS / PAGES / COMMENTS / CUSTOMERS) */
+#tkb-admin .tkb-filters--posts > *,
+#tkb-admin .tkb-filters--2col > *,
+#tkb-admin .tkb-filters--customers > * {
+  margin: 0 !important;
+  align-self: center !important;
+}
+
+#tkb-admin #tkb-posts-reload,
+#tkb-admin #tkb-pages-reload,
+#tkb-admin #tkb-comments-reload,
+#tkb-admin .tkb-toolbar-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 100% !important;
+  height: var(--wp-ctrl-h) !important;
+  min-height: var(--wp-ctrl-h) !important;
+  max-height: var(--wp-ctrl-h) !important;
+  margin: 0 !important;
+  padding: 0 14px !important;
+  line-height: 1 !important;
+  vertical-align: middle !important;
+  transform: none !important;
+}
+
 /* ORDER BUTTONS - CĂN THẲNG HÀNG TUYỆT ĐỐI */
 #tkb-admin #tkb-adm-refresh,
 #tkb-admin #tkb-adm-export,
@@ -1892,6 +1918,13 @@ html.tkb-admin-lock .Blog .widget {
     gap: 10px !important;
   }
 
+  #tkb-admin #tkb-posts-reload,
+  #tkb-admin #tkb-pages-reload,
+  #tkb-admin #tkb-comments-reload,
+  #tkb-admin .tkb-toolbar-btn {
+    width: 100% !important;
+  }
+
   #tkb-admin #tkb-adm-filters > :not(#tkb-adm-clear-btn),
   #tkb-admin #tkb-adm-search,
   #tkb-admin #tkb-adm-status,
@@ -1995,4 +2028,4 @@ html.tkb-admin-lock .Blog .widget {
 #tkb-admin .tkb-nav-external:hover { text-decoration: none !important; }
 #tkb-admin .tkb-nav-external-icon { margin-left: auto; font-size: 15px; opacity: .65; flex-shrink: 0; }
 #tkb-admin .tkb-nav-external:hover .tkb-nav-external-icon { opacity: 1; }
-```[cite: 4]
+```[cite: 2]
