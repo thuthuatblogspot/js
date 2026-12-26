@@ -65,7 +65,7 @@
       searchId: 'tkb-posts-search', sizeId: 'tkb-posts-size', reloadId: 'tkb-posts-reload',
       prevId: 'tkb-posts-prev', nextId: 'tkb-posts-next', moreId: 'tkb-posts-more',
       pageId: 'tkb-posts-page', metaId: 'tkb-posts-meta', badgeId: 'tkb-nav-cnt-posts',
-      items: [], total: 0, nextStart: 1, hasMore: true, loading: false, page: 1, pageSize: FEED_PAGE_SIZE,
+      items: [], total: 0, nextStart: 1, hasMore: true, loading: false, page: 1, pageSize: 20,
       colspan: 4, emptyText: 'Vui lòng đăng nhập Admin để xem bài viết.'
     },
     pages: {
@@ -73,7 +73,7 @@
       searchId: 'tkb-pages-search', sizeId: 'tkb-pages-size', reloadId: 'tkb-pages-reload',
       prevId: 'tkb-pages-prev', nextId: 'tkb-pages-next', moreId: 'tkb-pages-more',
       pageId: 'tkb-pages-page', metaId: 'tkb-pages-meta', badgeId: 'tkb-nav-cnt-pages',
-      items: [], total: 0, nextStart: 1, hasMore: true, loading: false, page: 1, pageSize: FEED_PAGE_SIZE,
+      items: [], total: 0, nextStart: 1, hasMore: true, loading: false, page: 1, pageSize: 20,
       colspan: 4, emptyText: 'Vui lòng đăng nhập Admin để xem trang.'
     },
     comments: {
@@ -81,7 +81,7 @@
       searchId: 'tkb-comments-search', sizeId: 'tkb-comments-size', reloadId: 'tkb-comments-reload',
       prevId: 'tkb-comments-prev', nextId: 'tkb-comments-next', moreId: 'tkb-comments-more',
       pageId: 'tkb-comments-page', metaId: 'tkb-comments-meta', badgeId: 'tkb-nav-cnt-comments',
-      items: [], total: 0, nextStart: 1, hasMore: true, loading: false, page: 1, pageSize: FEED_PAGE_SIZE,
+      items: [], total: 0, nextStart: 1, hasMore: true, loading: false, page: 1, pageSize: 20,
       colspan: 4, emptyText: 'Vui lòng đăng nhập Admin để xem bình luận.'
     }
   };
@@ -575,6 +575,33 @@
     if (sec === 'posts' || sec === 'pages' || sec === 'comments') ensureFeedLoaded(sec, false);
   }
 
+  function normalizeToolbarButtons() {
+    var styleId = 'tkb-shell-toolbar-fix';
+    if (!document.getElementById(styleId)) {
+      var style = document.createElement('style');
+      style.id = styleId;
+      style.textContent =
+        '#tkb-admin .tkb-toolbar,#tkb-admin .tkb-feed-toolbar,#tkb-admin .tkb-filter-bar{' +
+          'display:flex;align-items:center;flex-wrap:wrap;gap:8px;' +
+        '}' +
+        '#tkb-admin .tkb-toolbar-btn{' +
+          'display:inline-flex;align-items:center;justify-content:center;' +
+          'align-self:center;margin-top:0!important;line-height:1.2;vertical-align:middle;' +
+        '}';
+      document.head.appendChild(style);
+    }
+
+    Object.keys(feedState).forEach(function (key) {
+      var st = feedState[key];
+      var reloadEl = document.getElementById(st.reloadId);
+      if (reloadEl) {
+        reloadEl.classList.add('tkb-toolbar-btn');
+        reloadEl.style.marginTop = '0';
+        reloadEl.style.alignSelf = 'center';
+      }
+    });
+  }
+
   function stripMiddleDots(container) {
     if (!container) return;
     var walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT, null);
@@ -677,7 +704,7 @@
         '<div class="tkb-user-menu-email"></div>' +
         '<div class="tkb-user-menu-uid"></div>' +
       '</div>' +
-      '<a class="tkb-user-menu-item" href="' + esc(ACCOUNT_PAGE_URL) + '">' +
+      '<a class="tkb-user-menu-item" href="' + esc(ACCOUNT_PAGE_URL) + '" target="_blank" rel="noopener noreferrer">' +
         '<span class="tkb-menu-icon">&#128100;</span>' +
         '<span>Tài khoản của tôi</span>' +
       '</a>' +
@@ -812,7 +839,10 @@
       if ((sec === 'orders' || sec === 'customers') && window.tkbAdminOrders && !window.tkbAdminOrders.hasOrders()) {
         window.tkbAdminOrders.loadOrders(false);
       }
-      if (sec === 'posts' || sec === 'pages' || sec === 'comments') ensureFeedLoaded(sec, false);
+      if (sec === 'posts' || sec === 'pages' || sec === 'comments') {
+        normalizeToolbarButtons();
+        ensureFeedLoaded(sec, false);
+      }
     });
   }
 
@@ -893,6 +923,7 @@
 
   document.addEventListener('tkb:admin-auth', function (e) {
     initUserDropdown();
+    normalizeToolbarButtons();
     if (e.detail && e.detail.authorized) {
       syncBlogInfoUI();
       ensureFeedLoaded('posts', false);
@@ -934,6 +965,7 @@
   pendingDeepLink = parseHashTarget(location.hash);
   renderBlogFields();
   initUserDropdown();
+  normalizeToolbarButtons();
   if (isAuthorized()) {
     syncBlogInfoUI();
     ensureFeedLoaded('posts', false);
@@ -943,5 +975,8 @@
   } else {
     clearProtectedBlogData();
   }
-  window.addEventListener('load', initUserDropdown);
+  window.addEventListener('load', function () {
+    initUserDropdown();
+    normalizeToolbarButtons();
+  });
 })();
