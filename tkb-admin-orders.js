@@ -276,23 +276,38 @@
         '.tkb-act-del { background:#fef2f2; color:#dc2626; border-color:#fca5a5; }' +
         '.tkb-act-del:hover { background:#dc2626; color:#fff; border-color:#dc2626; }' +
 
-        /* Edit Modal Responsive & Polish */
-        '#tkb-edit-order-modal .tkb-em-status-grid { display:grid; grid-template-columns:repeat(5,minmax(140px,1fr)); gap:10px; }' +
-        '#tkb-edit-order-modal .tkb-em-cus-grid { display:grid; grid-template-columns:repeat(3,minmax(180px,1fr)); gap:12px; margin-bottom:12px; }' +
-        '#tkb-edit-order-modal .tkb-em-pay-grid { display:grid; grid-template-columns:repeat(2,minmax(220px,1fr)) repeat(2,minmax(150px,1fr)); gap:12px; margin-bottom:12px; }' +
-        '#tkb-edit-order-modal .tkb-em-notes-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }' +'#tkb-edit-order-modal .tkb-select-wrap { position:relative; width:100%; }' +'#tkb-edit-order-modal #tkb-em-pay-status:focus, #tkb-edit-order-modal #tkb-em-pay-method:focus { outline:none; border-color:#2563eb; box-shadow:0 0 0 3px rgba(37,99,235,.14); }' +
-        '#tkb-edit-order-modal [data-em-line-total] { color:#dc2626 !important; background:transparent !important; border:0 !important; padding:0 !important; }' +'#tkb-edit-order-modal [data-em-remove] { background:transparent !important; border:0 !important; box-shadow:none !important; }' +'#tkb-edit-order-modal .tkb-em-item-row {' +
+        /* Inline Order Editor in Detail View */
+        '#tkb-od-inline-editor {' +
+          'display:none; flex-direction:column; gap:14px; margin-top:16px;' +
+          'padding:18px 20px; border:1.5px solid #93c5fd; border-radius:14px;' +
+          'background:#f8fafc; box-shadow:0 8px 24px rgba(15,23,42,.06);' +
+        '}' +
+        '#tkb-od-inline-editor.is-open { display:flex; }' +
+        '#tkb-od-inline-editor .tkb-em-status-grid { display:grid; grid-template-columns:repeat(5,minmax(140px,1fr)); gap:10px; }' +
+        '#tkb-od-inline-editor .tkb-em-cus-grid { display:grid; grid-template-columns:repeat(3,minmax(180px,1fr)); gap:12px; margin-bottom:12px; }' +
+        '#tkb-od-inline-editor .tkb-em-pay-grid { display:grid; grid-template-columns:repeat(2,minmax(220px,1fr)) repeat(2,minmax(150px,1fr)); gap:12px; margin-bottom:12px; }' +
+        '#tkb-od-inline-editor .tkb-em-notes-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }' +
+        '#tkb-od-inline-editor select {' +
+          'appearance:none !important; -webkit-appearance:none !important; -moz-appearance:none !important;' +
+          'display:block !important; width:100% !important; height:40px !important; min-height:40px !important;' +
+          'padding:0 36px 0 12px !important; line-height:38px !important; font-size:13.5px !important; font-weight:600 !important;' +
+          'color:#0f172a !important; background-color:#ffffff !important;' +
+          'background-image:url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'16\' height=\'16\' viewBox=\'0 0 24 24\' fill=\'none\' stroke=\'%23334155\' stroke-width=\'2.2\' stroke-linecap=\'round\' stroke-linejoin=\'round\'%3E%3Cpolyline points=\'6 9 12 15 18 9\'/%3E%3C/svg%3E") !important;' +
+          'background-repeat:no-repeat !important; background-position:right 11px center !important; background-size:16px 16px !important;' +
+          'border:1px solid #cbd5e1 !important; border-radius:8px !important; box-sizing:border-box !important; cursor:pointer !important;' +
+        '}' +
+        '#tkb-od-inline-editor .tkb-em-item-row {' +
           'display:grid; grid-template-columns:minmax(220px,3fr) 118px 72px minmax(170px,1.4fr) 156px 40px;' +
           'column-gap:12px; row-gap:8px; align-items:center; padding:12px 14px; background:#fff; border:1px solid #e2e8f0; border-radius:10px;' +
         '}' +
         '@media (max-width: 1024px) {' +
-          '#tkb-edit-order-modal .tkb-em-status-grid { grid-template-columns:repeat(3,minmax(150px,1fr)); }' +
-          '#tkb-edit-order-modal .tkb-em-pay-grid { grid-template-columns:repeat(2,minmax(180px,1fr)); }' +
-          '#tkb-edit-order-modal .tkb-em-item-row { grid-template-columns:repeat(2,minmax(0,1fr)); }' +
+          '#tkb-od-inline-editor .tkb-em-status-grid { grid-template-columns:repeat(3,minmax(150px,1fr)); }' +
+          '#tkb-od-inline-editor .tkb-em-pay-grid { grid-template-columns:repeat(2,minmax(180px,1fr)); }' +
+          '#tkb-od-inline-editor .tkb-em-item-row { grid-template-columns:repeat(2,minmax(0,1fr)); }' +
         '}' +
         '@media (max-width: 680px) {' +
-          '#tkb-edit-order-modal .tkb-em-status-grid, #tkb-edit-order-modal .tkb-em-cus-grid, #tkb-edit-order-modal .tkb-em-pay-grid, #tkb-edit-order-modal .tkb-em-notes-grid { grid-template-columns:1fr; }' +
-          '#tkb-edit-order-modal .tkb-em-item-row { grid-template-columns:1fr; }' +
+          '#tkb-od-inline-editor .tkb-em-status-grid, #tkb-od-inline-editor .tkb-em-cus-grid, #tkb-od-inline-editor .tkb-em-pay-grid, #tkb-od-inline-editor .tkb-em-notes-grid { grid-template-columns:1fr; }' +
+          '#tkb-od-inline-editor .tkb-em-item-row { grid-template-columns:1fr; }' +
         '}';
       document.head.appendChild(style);
     }
@@ -577,6 +592,7 @@
   var lastFiltered = [];
   var activeTab = '';
   var activeOrderCode = '';
+  var inlineEditingCode = '';
   var activeCustomerKey = '';
   var updatingOrderMap = {};
   var expandedItemsMap = {};
@@ -590,7 +606,7 @@
   var cachedTokenAt = 0;
   var msgTimer = null;
   var odSaveMsgTimer = null;
-  var editModalEl = null;
+  var inlineEditorEl = null;
   var printModalEl = null;
 
   /* =========================================
@@ -1269,7 +1285,7 @@
             '<td data-col-time="1"><div class="tkb-time-cell"><span class="tkb-time-date">' + esc(dt.date) + '</span><span class="tkb-time-clock">' + esc(dt.time) + '</span></div></td>' +
             '<td data-col-actions="1"><div class="tkb-row-actions">' +
               '<button type="button" class="tkb-act-btn tkb-act-view" data-open-order="' + esc(order.code) + '" title="Xem chi tiết" aria-label="Xem chi tiết">' + SVG_ICONS.view + '</button>' +
-              '<button type="button" class="tkb-act-btn tkb-act-edit" data-row-edit="' + esc(order.code) + '" title="Sửa đơn" aria-label="Sửa đơn">' + SVG_ICONS.edit + '</button>' +
+              '<button type="button" class="tkb-act-btn tkb-act-edit" data-row-edit="' + esc(order.code) + '" title="Vào chi tiết sửa đơn" aria-label="Vào chi tiết sửa đơn">' + SVG_ICONS.edit + '</button>' +
               '<button type="button" class="tkb-act-btn tkb-act-del" data-row-del="' + esc(order.code) + '" title="Xóa đơn" aria-label="Xóa đơn">' + SVG_ICONS.del + '</button>' +
             '</div></td>' +
           '</tr>';
@@ -1375,7 +1391,11 @@
       elOdSave.textContent = busy ? 'Đang lưu...' : 'Lưu trạng thái';
       styleDetailButton(elOdSave, { bg: '#185c98', color: '#ffffff', border: '#185c98', shadow: '0 2px 6px rgba(24,92,152,.22)' });
     }
-    if (elOdEdit) elOdEdit.disabled = busy;
+    if (elOdEdit) {
+      elOdEdit.disabled = busy;
+      var isEditingThis = Boolean(inlineEditingCode && normalizeCode(inlineEditingCode) === key);
+      elOdEdit.textContent = isEditingThis ? 'Đang sửa' : 'Sửa đơn';
+    }
     if (elOdDelete) elOdDelete.disabled = busy;
   }
 
@@ -1385,7 +1405,7 @@
     }));
   }
 
-  function renderOrderDetail(code, updateHash) {
+  function renderOrderDetail(code, updateHash, openEditInline) {
     if (!requireAdmin()) return;
     var order = findOrder(code);
     if (!order) {
@@ -1394,7 +1414,12 @@
       emitShowSection('orders', 'orders', false, 'orders');
       return;
     }
+    var prevCode = normalizeCode(activeOrderCode);
     activeOrderCode = order.code;
+    if (prevCode !== normalizeCode(order.code) && !openEditInline) {
+      closeInlineOrderEditor();
+    }
+
     setTextClean(elOdCode, order.code);
     syncOrderDetailControls(order.code, order.status);
     if (elOdPrint) elOdPrint.title = 'Xem trước và in đơn hàng ' + order.code;
@@ -1414,6 +1439,369 @@
     }
 
     emitShowSection('order-detail', 'orders', updateHash !== false, 'order?code=' + encodeURIComponent(order.code));
+
+    if (openEditInline) {
+      openInlineOrderEditor(order.code);
+    }
+  }
+
+  /* =========================================
+     INLINE ORDER EDITOR (IN DETAIL VIEW)
+  ========================================= */
+  function paintInlineStatusCards(selectedStatus) {
+    if (!inlineEditorEl) return;
+    var active = normalizeStatus(selectedStatus);
+    inlineEditorEl.querySelectorAll('[data-em-status-card]').forEach(function (card) {
+      var key = normalizeStatus(card.getAttribute('data-em-status-card'));
+      var meta = STATUS_META[key] || STATUS_META.NEW;
+      var checked = key === active;
+      var input = card.querySelector('input[type="radio"]');
+      var tick = card.querySelector('[data-em-tick]');
+      if (input) input.checked = checked;
+      card.style.background = checked ? meta.bg : '#ffffff';
+      card.style.borderColor = checked ? meta.border : '#e2e8f0';
+      card.style.boxShadow = checked ? '0 0 0 2px ' + meta.bg : 'none';
+      if (tick) {
+        tick.style.background = checked ? meta.color : '#ffffff';
+        tick.style.borderColor = checked ? meta.color : '#cbd5e1';
+        tick.style.color = checked ? '#ffffff' : 'transparent';
+      }
+    });
+  }
+
+  function getInlineStatus() {
+    if (!inlineEditorEl) return 'NEW';
+    var checked = inlineEditorEl.querySelector('input[name="tkb-od-status-radio"]:checked');
+    return normalizeStatus(checked ? checked.value : 'NEW');
+  }
+
+  function ensureInlineOrderEditor() {
+    var existing = byId('tkb-od-inline-editor');
+    if (existing) { inlineEditorEl = existing; return existing; }
+
+    var section = byId('tkb-sec-order-detail');
+    if (!section) return null;
+
+    var statusCardsHtml = STATUS_ORDER.map(function (key) {
+      var meta = STATUS_META[key] || STATUS_META.NEW;
+      return '<label data-em-status-card="' + key + '" style="position:relative;display:flex;align-items:center;gap:10px;padding:10px 12px;border:1.5px solid #e2e8f0;border-radius:10px;background:#fff;cursor:pointer;transition:all .15s ease;user-select:none;">' +
+        '<input type="radio" name="tkb-od-status-radio" value="' + key + '" style="position:absolute;opacity:0;pointer-events:none;" />' +
+        '<span data-em-tick="1" style="width:18px;height:18px;border-radius:5px;border:1.5px solid #cbd5e1;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0;">✓</span>' +
+        '<span style="display:flex;flex-direction:column;line-height:1.25;min-width:0;">' +
+          '<span style="display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:#0f172a;"><i style="width:8px;height:8px;border-radius:999px;background:' + meta.color + ';display:inline-block;"></i>' + esc(meta.label) + '</span>' +
+          '<span style="font-size:11.5px;color:#64748b;margin-top:2px;">' + esc(meta.desc) + '</span>' +
+        '</span></label>';
+    }).join('');
+
+    var controlStyle = 'width:100%;min-width:0;padding:9px 11px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;font-size:13.5px;color:#0f172a;font-family:' + PRINT_FONT_STACK + ';box-sizing:border-box;';
+
+    var wrap = document.createElement('div');
+    wrap.id = 'tkb-od-inline-editor';
+    wrap.innerHTML =
+      '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-bottom:1px solid #cbd5e1;padding-bottom:12px;">' +
+        '<div>' +
+          '<div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:#1d4ed8;">Chỉnh sửa trực tiếp tại chi tiết đơn</div>' +
+          '<h3 style="margin:2px 0 0;font-size:17px;font-weight:700;color:#0f172a;">Đơn hàng <span id="tkb-od-edit-code"></span></h3>' +
+        '</div>' +
+        '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
+          '<span id="tkb-od-inline-msg" style="font-size:13px;font-weight:700;"></span>' +
+          '<button type="button" id="tkb-od-inline-cancel" style="padding:8px 14px;border:1px solid #cbd5e1;background:#fff;color:#334155;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;">Hủy sửa</button>' +
+          '<button type="button" id="tkb-od-inline-save" style="padding:8px 18px;border:0;background:#185c98;color:#fff;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;box-shadow:0 3px 10px rgba(24,92,152,.22);">Lưu đơn</button>' +
+        '</div>' +
+      '</div>' +
+
+      '<section style="background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:14px 16px;">' +
+        '<div style="font-size:12px;font-weight:700;text-transform:uppercase;color:#185c98;margin-bottom:10px;">1. Tình trạng đơn hàng</div>' +
+        '<div class="tkb-em-status-grid" id="tkb-od-status-grid">' + statusCardsHtml + '</div>' +
+      '</section>' +
+
+      '<section style="background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:14px 16px;">' +
+        '<div style="font-size:12px;font-weight:700;text-transform:uppercase;color:#185c98;margin-bottom:10px;">2. Thông tin khách hàng & Thanh toán</div>' +
+        '<div class="tkb-em-cus-grid">' +
+          '<label style="display:flex;flex-direction:column;gap:5px;font-size:12.5px;font-weight:700;color:#334155;">Tên khách hàng *<input id="tkb-od-edit-name" type="text" style="' + controlStyle + '" /></label>' +
+          '<label style="display:flex;flex-direction:column;gap:5px;font-size:12.5px;font-weight:700;color:#334155;">Số điện thoại *<input id="tkb-od-edit-phone" type="text" style="' + controlStyle + '" /></label>' +
+          '<label style="display:flex;flex-direction:column;gap:5px;font-size:12.5px;font-weight:700;color:#334155;">Email liên hệ<input id="tkb-od-edit-email" type="email" style="' + controlStyle + '" /></label>' +
+        '</div>' +
+        '<div class="tkb-em-pay-grid">' +
+          '<label style="display:flex;flex-direction:column;gap:5px;font-size:12.5px;font-weight:700;color:#334155;">Hình thức TT<select id="tkb-od-edit-pay-method"><option value="COD">COD</option><option value="BANK">Chuyển khoản</option><option value="MOMO">MoMo</option></select></label>' +
+          '<label style="display:flex;flex-direction:column;gap:5px;font-size:12.5px;font-weight:700;color:#334155;">Trạng thái TT<select id="tkb-od-edit-pay-status"><option value="UNPAID">Chưa thu</option><option value="PAID">Đã thu</option></select></label>' +
+          '<label style="display:flex;flex-direction:column;gap:5px;font-size:12.5px;font-weight:700;color:#334155;">Phí ship (₫)<input id="tkb-od-edit-ship" type="number" min="0" step="1000" value="0" style="' + controlStyle + '" /></label>' +
+          '<label style="display:flex;flex-direction:column;gap:5px;font-size:12.5px;font-weight:700;color:#334155;">Giảm giá (₫)<input id="tkb-od-edit-discount" type="number" min="0" step="1000" value="0" style="' + controlStyle + '" /></label>' +
+        '</div>' +
+        '<div class="tkb-em-notes-grid">' +
+          '<label style="display:flex;flex-direction:column;gap:5px;font-size:12.5px;font-weight:700;color:#334155;">Địa chỉ / Ghi chú khách<textarea id="tkb-od-edit-note" rows="2" style="' + controlStyle + 'resize:vertical;"></textarea></label>' +
+          '<label style="display:flex;flex-direction:column;gap:5px;font-size:12.5px;font-weight:700;color:#334155;">Lý do hủy / Ghi chú nội bộ<textarea id="tkb-od-edit-internal-note" rows="2" style="' + controlStyle + 'resize:vertical;"></textarea></label>' +
+        '</div>' +
+      '</section>' +
+
+      '<section style="background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:14px 16px;">' +
+        '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;flex-wrap:wrap;">' +
+          '<div style="font-size:12px;font-weight:700;text-transform:uppercase;color:#185c98;">3. Sản phẩm / Dịch vụ</div>' +
+          '<button type="button" id="tkb-od-edit-add-item" style="padding:7px 14px;border:1px solid #2563eb;background:#eff6ff;color:#1d4ed8;border-radius:8px;font-size:12.5px;font-weight:700;cursor:pointer;">+ Thêm sản phẩm</button>' +
+        '</div>' +
+        '<div id="tkb-od-edit-items" style="display:flex;flex-direction:column;gap:8px;"></div>' +
+      '</section>' +
+
+      '<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;padding-top:4px;">' +
+        '<div style="display:flex;align-items:baseline;gap:10px;font-variant-numeric:tabular-nums;">' +
+          '<span style="font-size:13.5px;color:#475569;font-weight:700;">Tổng cộng:</span>' +
+          '<strong id="tkb-od-edit-total" style="color:#185c98;font-size:20px;font-weight:700;">0₫</strong>' +
+          '<span id="tkb-od-edit-qty-summary" style="font-size:12.5px;color:#64748b;"></span>' +
+        '</div>' +
+        '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">' +
+          '<button type="button" id="tkb-od-inline-cancel-bottom" style="padding:9px 16px;border:1px solid #cbd5e1;background:#fff;color:#334155;border-radius:9px;font-size:13px;font-weight:700;cursor:pointer;">Hủy sửa</button>' +
+          '<button type="button" id="tkb-od-inline-save-bottom" style="padding:9px 22px;border:0;background:#185c98;color:#fff;border-radius:9px;font-size:13px;font-weight:700;cursor:pointer;box-shadow:0 4px 12px rgba(24,92,152,.22);">Lưu đơn</button>' +
+        '</div>' +
+      '</div>';
+
+    section.appendChild(wrap);
+    inlineEditorEl = wrap;
+
+    wrap.querySelector('#tkb-od-status-grid').addEventListener('change', function (event) {
+      var radio = event.target.closest('input[name="tkb-od-status-radio"]');
+      if (radio) paintInlineStatusCards(radio.value);
+    });
+    wrap.querySelector('#tkb-od-edit-add-item').addEventListener('click', function () {
+      appendInlineItemRow({ id: '', title: '', url: '', image: '', price: 0, quantity: 1 });
+      recalcInlineTotal();
+    });
+    wrap.querySelector('#tkb-od-edit-items').addEventListener('input', recalcInlineTotal);
+    wrap.querySelector('#tkb-od-edit-ship').addEventListener('input', recalcInlineTotal);
+    wrap.querySelector('#tkb-od-edit-discount').addEventListener('input', recalcInlineTotal);
+    wrap.querySelector('#tkb-od-edit-items').addEventListener('click', function (event) {
+      var removeButton = event.target.closest('[data-em-remove]');
+      if (!removeButton) return;
+      var row = removeButton.closest('.tkb-em-item-row');
+      if (row) row.remove();
+      recalcInlineTotal();
+    });
+    wrap.querySelector('#tkb-od-inline-cancel').addEventListener('click', closeInlineOrderEditor);
+    wrap.querySelector('#tkb-od-inline-cancel-bottom').addEventListener('click', closeInlineOrderEditor);
+    wrap.querySelector('#tkb-od-inline-save').addEventListener('click', submitInlineOrder);
+    wrap.querySelector('#tkb-od-inline-save-bottom').addEventListener('click', submitInlineOrder);
+
+    return wrap;
+  }
+
+  function appendInlineItemRow(item) {
+    var box = byId('tkb-od-edit-items');
+    if (!box) return;
+    var qty = parseInt(item.quantity || item.qty || 1, 10) || 1;
+    var price = parseMoney(item.price) || 0;
+    var row = document.createElement('div');
+    row.className = 'tkb-em-item-row';
+    row.dataset.id = item.id || '';
+    row.dataset.image = item.image || '';
+    var inputStyle = 'width:100%;min-width:0;padding:8px 10px;border:1px solid #cbd5e1;border-radius:7px;font-size:13.5px;color:#0f172a;box-sizing:border-box;';
+    row.innerHTML =
+      '<label style="display:flex;flex-direction:column;gap:4px;font-size:11.5px;font-weight:700;color:#64748b;min-width:0;">Tên sản phẩm<input data-f="title" type="text" value="' + esc(item.title || item.name || '') + '" style="' + inputStyle + '" /></label>' +
+      '<label style="display:flex;flex-direction:column;gap:4px;font-size:11.5px;font-weight:700;color:#64748b;min-width:0;">Đơn giá<input data-f="price" type="number" min="0" step="1000" value="' + price + '" style="' + inputStyle + '" /></label>' +
+      '<label style="display:flex;flex-direction:column;gap:4px;font-size:11.5px;font-weight:700;color:#64748b;min-width:0;">SL<input data-f="quantity" type="number" min="1" step="1" value="' + qty + '" style="' + inputStyle + '" /></label>' +
+      '<label style="display:flex;flex-direction:column;gap:4px;font-size:11.5px;font-weight:700;color:#64748b;min-width:0;">Link SP<input data-f="url" type="text" value="' + esc(item.url || item.link || '') + '" style="' + inputStyle + '" /></label>' +
+      '<div style="display:flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:2px;padding:6px 10px;border-radius:8px;background:#f8fafc;border:1px solid #e2e8f0;white-space:nowrap;"><span style="font-size:10.5px;color:#64748b;font-weight:700;text-transform:uppercase;letter-spacing:.03em;">Thành tiền</span><span data-em-line-total="1" style="font-size:13.5px;font-weight:800;color:#185c98;font-variant-numeric:tabular-nums;">' + esc(money(price * qty)) + '</span></div>' +
+      '<button type="button" data-em-remove="1" title="Xóa dòng" style="height:34px;width:34px;justify-self:center;border:1px solid #fecaca;background:#fff5f5;color:#dc2626;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;">✕</button>';
+    box.appendChild(row);
+  }
+
+  function collectInlineItems() {
+    var box = byId('tkb-od-edit-items');
+    if (!box) return [];
+    var list = [];
+    box.querySelectorAll('.tkb-em-item-row').forEach(function (row) {
+      var title = ((row.querySelector('[data-f="title"]') || {}).value || '').trim();
+      var price = Math.max(0, parseMoney((row.querySelector('[data-f="price"]') || {}).value));
+      var qtyRaw = parseInt((row.querySelector('[data-f="quantity"]') || {}).value, 10) || 0;
+      var url = ((row.querySelector('[data-f="url"]') || {}).value || '').trim();
+      var lt = row.querySelector('[data-em-line-total]');
+      if (lt) lt.textContent = money(price * Math.max(1, qtyRaw));
+      if (!title && qtyRaw <= 0) return;
+      var qty = Math.max(1, qtyRaw);
+      list.push({ id: row.dataset.id || '', title: title || 'Sản phẩm', name: title || 'Sản phẩm', url: url, image: row.dataset.image || '', price: price, quantity: qty, qty: qty, lineTotal: price * qty });
+    });
+    return list;
+  }
+
+  function recalcInlineTotal() {
+    var items = collectInlineItems();
+    var subtotal = items.reduce(function (sum, item) { return sum + item.lineTotal; }, 0);
+    var ship = Math.max(0, parseMoney((byId('tkb-od-edit-ship') || {}).value));
+    var discount = Math.max(0, parseMoney((byId('tkb-od-edit-discount') || {}).value));
+    var total = Math.max(0, subtotal + ship - discount);
+    var totalQty = items.reduce(function (sum, item) { return sum + item.quantity; }, 0);
+    setTextClean(byId('tkb-od-edit-total'), money(total));
+    setTextClean(byId('tkb-od-edit-qty-summary'), items.length ? '(' + items.length + ' dòng · ' + totalQty + ' SL)' : '');
+    return { subtotal: subtotal, ship: ship, discount: discount, total: total, totalQty: totalQty };
+  }
+
+  function closeInlineOrderEditor() {
+    inlineEditingCode = '';
+    if (inlineEditorEl) {
+      inlineEditorEl.classList.remove('is-open');
+      inlineEditorEl.dataset.code = '';
+    }
+    if (activeOrderCode) {
+      var order = findOrder(activeOrderCode);
+      if (order) syncOrderDetailControls(order.code, order.status);
+    }
+  }
+
+  function openInlineOrderEditor(code) {
+    if (!requireAdmin()) return;
+    var rawCode = code || activeOrderCode || (elOdCode && elOdCode.textContent) || '';
+    var order = findOrder(rawCode);
+    if (!order) {
+      setMsg('error', 'Không tìm thấy dữ liệu đơn hàng để sửa (' + String(rawCode).trim() + ').');
+      return;
+    }
+
+    var wrap = ensureInlineOrderEditor();
+    if (!wrap) return;
+
+    inlineEditingCode = order.code;
+    wrap.dataset.code = order.code;
+    setTextClean(byId('tkb-od-edit-code'), order.code);
+    byId('tkb-od-edit-name').value = decodeEntities(order.customerName || '');
+    byId('tkb-od-edit-phone').value = formatPhone(order.phone || '');
+    byId('tkb-od-edit-email').value = decodeEntities(order.email || '');
+    byId('tkb-od-edit-note').value = decodeEntities(order.note || order.address || '');
+    byId('tkb-od-edit-internal-note').value = decodeEntities(order.internalNote || '');
+    byId('tkb-od-edit-pay-method').value = order.paymentMethod || 'COD';
+    byId('tkb-od-edit-pay-status').value = order.paymentStatus || 'UNPAID';
+    byId('tkb-od-edit-ship').value = parseMoney(order.shippingFee || 0);
+    byId('tkb-od-edit-discount').value = parseMoney(order.discount || 0);
+    paintInlineStatusCards(order.status);
+
+    var msgEl = byId('tkb-od-inline-msg');
+    if (msgEl) { msgEl.style.color = ''; setTextClean(msgEl, ''); }
+
+    ['tkb-od-inline-save', 'tkb-od-inline-save-bottom'].forEach(function (id) {
+      var btn = byId(id);
+      if (btn) { btn.disabled = false; btn.textContent = 'Lưu đơn'; }
+    });
+
+    var box = byId('tkb-od-edit-items');
+    box.innerHTML = '';
+    var items = Array.isArray(order.items) && order.items.length
+      ? order.items
+      : [{ id: '', title: decodeEntities(order.itemsText || 'Sản phẩm'), url: '', image: '', price: parseMoney(order.total), quantity: 1 }];
+    items.forEach(appendInlineItemRow);
+    recalcInlineTotal();
+
+    wrap.classList.add('is-open');
+    syncOrderDetailControls(order.code, order.status);
+    try { wrap.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) {}
+  }
+
+  function toggleInlineOrderEditor(code) {
+    var target = normalizeCode(code || activeOrderCode);
+    if (inlineEditorEl && inlineEditorEl.classList.contains('is-open') && normalizeCode(inlineEditingCode) === target) {
+      closeInlineOrderEditor();
+      return;
+    }
+    openInlineOrderEditor(target);
+  }
+
+  function submitInlineOrder() {
+    if (!requireAdmin() || !inlineEditorEl) return;
+    var key = normalizeCode(inlineEditorEl.dataset.code || activeOrderCode || '');
+    var targetOrder = findOrder(key);
+    if (!targetOrder || updatingOrderMap[key]) return;
+
+    var customerName = (byId('tkb-od-edit-name') || {}).value.trim();
+    var phone = (byId('tkb-od-edit-phone') || {}).value.trim();
+    var email = (byId('tkb-od-edit-email') || {}).value.trim();
+    var note = (byId('tkb-od-edit-note') || {}).value.trim();
+    var internalNote = (byId('tkb-od-edit-internal-note') || {}).value.trim();
+    var paymentMethod = (byId('tkb-od-edit-pay-method') || {}).value || 'COD';
+    var paymentStatus = (byId('tkb-od-edit-pay-status') || {}).value || 'UNPAID';
+    var status = getInlineStatus();
+    var items = collectInlineItems();
+    var calc = recalcInlineTotal();
+    var msgEl = byId('tkb-od-inline-msg');
+    var saveBtns = ['tkb-od-inline-save', 'tkb-od-inline-save-bottom'].map(byId).filter(Boolean);
+
+    if (!customerName || !phone) {
+      if (msgEl) { msgEl.style.color = '#b91c1c'; setTextClean(msgEl, 'Vui lòng nhập tên và số điện thoại.'); }
+      return;
+    }
+    if (!items.length) {
+      if (msgEl) { msgEl.style.color = '#b91c1c'; setTextClean(msgEl, 'Đơn hàng phải có ít nhất 1 sản phẩm.'); }
+      return;
+    }
+
+    updatingOrderMap[key] = true;
+    saveBtns.forEach(function (btn) { btn.disabled = true; btn.textContent = 'Đang lưu...'; });
+    if (msgEl) { msgEl.style.color = '#1d4ed8'; setTextClean(msgEl, 'Đang cập nhật...'); }
+
+    callOrderApi({
+      action: 'updateOrder',
+      code: targetOrder.code,
+      orderCode: targetOrder.code,
+      customerName: customerName,
+      phone: phone,
+      email: email,
+      note: note,
+      internalNote: internalNote,
+      paymentMethod: paymentMethod,
+      paymentStatus: paymentStatus,
+      shippingFee: calc.ship,
+      discount: calc.discount,
+      status: status,
+      subtotal: calc.subtotal,
+      total: calc.total,
+      totalQuantity: calc.totalQty,
+      items: items,
+      order: {
+        customer: { name: customerName, phone: phone, email: email, note: note },
+        internalNote: internalNote,
+        paymentMethod: paymentMethod,
+        paymentStatus: paymentStatus,
+        shippingFee: calc.ship,
+        discount: calc.discount,
+        status: status,
+        subtotal: calc.subtotal,
+        total: calc.total,
+        totalQuantity: calc.totalQty,
+        items: items
+      }
+    }).then(function (data) {
+      if (!isAuthorized()) return;
+      delete updatingOrderMap[key];
+      saveBtns.forEach(function (btn) { btn.disabled = false; btn.textContent = 'Lưu đơn'; });
+
+      targetOrder.customerName = customerName;
+      targetOrder.phone = phone;
+      targetOrder.email = email;
+      targetOrder.note = note;
+      targetOrder.internalNote = internalNote;
+      targetOrder.paymentMethod = paymentMethod;
+      targetOrder.paymentStatus = paymentStatus;
+      targetOrder.shippingFee = calc.ship;
+      targetOrder.discount = calc.discount;
+      targetOrder.status = status;
+      targetOrder.subtotal = calc.subtotal;
+      targetOrder.total = calc.total;
+      targetOrder.totalQuantity = calc.totalQty;
+      targetOrder.items = items;
+      targetOrder.itemsText = buildItemsText(items);
+      targetOrder._searchText = [
+        targetOrder.code, targetOrder.customerName, targetOrder.phone, targetOrder.email,
+        targetOrder.uid, targetOrder.userEmail, targetOrder.itemsText
+      ].join(' ').toLowerCase();
+      targetOrder.updatedAt = data.updatedAt || new Date().toISOString();
+      targetOrder.customer = { name: customerName, phone: phone, email: email, note: note };
+
+      closeInlineOrderEditor();
+      refreshDerivedOrderViews();
+      if (normalizeCode(activeOrderCode) === key) renderOrderDetail(targetOrder.code, false, false);
+      setOdSaveMsg('✓ Đã lưu chỉnh sửa đơn ' + targetOrder.code, 'success', 3500);
+      setMsg('success', 'Đã cập nhật đơn hàng ' + targetOrder.code + '.', 3500);
+    }).catch(function (error) {
+      delete updatingOrderMap[key];
+      saveBtns.forEach(function (btn) { btn.disabled = false; btn.textContent = 'Lưu đơn'; });
+      if (msgEl) { msgEl.style.color = '#b91c1c'; setTextClean(msgEl, 'Lỗi: ' + (error.message || 'Không thể cập nhật.')); }
+      setMsg('error', 'Không thể sửa đơn ' + targetOrder.code + ': ' + (error.message || 'Lỗi không xác định'), 6000);
+    });
   }
 
   /* =========================================
@@ -1710,6 +2098,7 @@
     cachedToken = '';
     cachedTokenAt = 0;
     currentPage = 1;
+    closeInlineOrderEditor();
     if (elTbody) elTbody.innerHTML = '';
     if (elCusTbody) elCusTbody.innerHTML = '';
     if (elCdHistoryTbody) elCdHistoryTbody.innerHTML = '';
@@ -1742,7 +2131,7 @@
     syncOverview();
     if (activeOrderCode) {
       var detailSection = byId('tkb-sec-order-detail');
-      if (findOrder(activeOrderCode) && detailSection && !detailSection.hidden) renderOrderDetail(activeOrderCode, false);
+      if (findOrder(activeOrderCode) && detailSection && !detailSection.hidden) renderOrderDetail(activeOrderCode, false, false);
     }
     if (activeCustomerKey) {
       var customerSection = byId('tkb-sec-customer-detail');
@@ -1796,6 +2185,7 @@
     if (!requireAdmin()) return Promise.resolve([]);
     syncOrdersHash();
     activeOrderCode = '';
+    closeInlineOrderEditor();
     emitShowSection('orders', 'orders', false, 'orders');
     clearOrdersCache();
     setMsg('info', 'Đang làm mới danh sách đơn hàng...', 2500);
@@ -1885,305 +2275,6 @@
   }
 
   /* =========================================
-     EDIT ORDER MODAL
-  ========================================= */
-  function paintEditStatusCards(selectedStatus) {
-    if (!editModalEl) return;
-    var active = normalizeStatus(selectedStatus);
-    editModalEl.querySelectorAll('[data-em-status-card]').forEach(function (card) {
-      var key = normalizeStatus(card.getAttribute('data-em-status-card'));
-      var meta = STATUS_META[key] || STATUS_META.NEW;
-      var checked = key === active;
-      var input = card.querySelector('input[type="radio"]');
-      var tick = card.querySelector('[data-em-tick]');
-      if (input) input.checked = checked;
-      card.style.background = checked ? meta.bg : '#ffffff';
-      card.style.borderColor = checked ? meta.border : '#e2e8f0';
-      card.style.boxShadow = checked ? '0 0 0 2px ' + meta.bg : 'none';
-      if (tick) {
-        tick.style.background = checked ? meta.color : '#ffffff';
-        tick.style.borderColor = checked ? meta.color : '#cbd5e1';
-        tick.style.color = checked ? '#ffffff' : 'transparent';
-      }
-    });
-  }
-
-  function getEditModalStatus() {
-    if (!editModalEl) return 'NEW';
-    var checked = editModalEl.querySelector('input[name="tkb-em-status-radio"]:checked');
-    return normalizeStatus(checked ? checked.value : 'NEW');
-  }
-
-  function ensureEditModal() {
-    ensureAdminPrintFont();
-    var existing = byId('tkb-edit-order-modal');
-    if (existing) { editModalEl = existing; return existing; }
-
-    var wrap = document.createElement('div');
-    wrap.id = 'tkb-edit-order-modal';
-    wrap.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:rgba(15,23,42,.58);backdrop-filter:blur(2px);display:none;align-items:center;justify-content:center;padding:18px;';
-
-    var statusCardsHtml = STATUS_ORDER.map(function (key) {
-      var meta = STATUS_META[key] || STATUS_META.NEW;
-      return '<label data-em-status-card="' + key + '" style="position:relative;display:flex;align-items:center;gap:10px;padding:10px 12px;border:1.5px solid #e2e8f0;border-radius:10px;background:#fff;cursor:pointer;transition:all .15s ease;user-select:none;">' +
-        '<input type="radio" name="tkb-em-status-radio" value="' + key + '" style="position:absolute;opacity:0;pointer-events:none;" />' +
-        '<span data-em-tick="1" style="width:18px;height:18px;border-radius:5px;border:1.5px solid #cbd5e1;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0;">✓</span>' +
-        '<span style="display:flex;flex-direction:column;line-height:1.25;min-width:0;">' +
-          '<span style="display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:#0f172a;"><i style="width:8px;height:8px;border-radius:999px;background:' + meta.color + ';display:inline-block;"></i>' + esc(meta.label) + '</span>' +
-          '<span style="font-size:11.5px;color:#64748b;margin-top:2px;">' + esc(meta.desc) + '</span>' +
-        '</span></label>';
-    }).join('');
-
-    var controlStyle = 'width:100%;min-width:0;padding:9px 11px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;font-size:13.5px;color:#0f172a;font-family:' + PRINT_FONT_STACK + ';box-sizing:border-box;';
-    var selectStyle = controlStyle + 'appearance:none;-webkit-appearance:none;padding-right:34px;font-weight:600;cursor:pointer;background-repeat:no-repeat;background-position:right 10px center;background-size:15px 15px;background-image:url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'15\' height=\'15\' viewBox=\'0 0 24 24\' fill=\'none\' stroke=\'%23475569\' stroke-width=\'2.2\' stroke-linecap=\'round\' stroke-linejoin=\'round\'%3E%3Cpolyline points=\'6 9 12 15 18 9\'/%3E%3C/svg%3E");';
-
-    wrap.innerHTML =
-      '<div style="background:#fff;width:100%;max-width:1160px;max-height:92vh;display:flex;flex-direction:column;border-radius:16px;box-shadow:0 24px 60px rgba(15,23,42,.3);overflow:hidden;font-family:' + PRINT_FONT_STACK + ';color:#0f172a;">' +
-        '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 24px;border-bottom:1px solid #e2e8f0;background:#f8fafc;">' +
-          '<div><div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:#64748b;">Chỉnh sửa đơn hàng</div><h3 style="margin:2px 0 0;font-size:18px;font-weight:700;color:#185c98;">Mã đơn <span id="tkb-em-code"></span></h3></div>' +
-          '<button type="button" id="tkb-em-close" style="padding:7px 14px;border:1px solid #cbd5e1;background:#fff;color:#334155;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;">Đóng ✕</button>' +
-        '</div>' +
-        '<div style="padding:20px 24px;overflow:auto;display:flex;flex-direction:column;gap:16px;">' +
-          '<section style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:15px 16px;"><div style="font-size:12px;font-weight:700;text-transform:uppercase;color:#185c98;margin-bottom:10px;">1. Tình trạng đơn hàng (tick chọn)</div><div class="tkb-em-status-grid" id="tkb-em-status-grid">' + statusCardsHtml + '</div></section>' +
-          '<section style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:15px 16px;"><div style="font-size:12px;font-weight:700;text-transform:uppercase;color:#185c98;margin-bottom:10px;">2. Thông tin khách hàng & Thanh toán</div>' +
-            '<div class="tkb-em-cus-grid">' +
-              '<label style="display:flex;flex-direction:column;gap:5px;font-size:12.5px;font-weight:700;color:#334155;">Tên khách hàng *<input id="tkb-em-name" type="text" style="' + controlStyle + '" /></label>' +
-              '<label style="display:flex;flex-direction:column;gap:5px;font-size:12.5px;font-weight:700;color:#334155;">Số điện thoại *<input id="tkb-em-phone" type="text" style="' + controlStyle + '" /></label>' +
-              '<label style="display:flex;flex-direction:column;gap:5px;font-size:12.5px;font-weight:700;color:#334155;">Email liên hệ<input id="tkb-em-email" type="email" style="' + controlStyle + '" /></label>' +
-            '</div>' +
-            '<div class="tkb-em-pay-grid">' +
-              '<label style="display:flex;flex-direction:column;gap:5px;font-size:12.5px;font-weight:700;color:#334155;">Hình thức TT<select id="tkb-em-pay-method" style="' + selectStyle + '"><option value="COD">COD</option><option value="BANK">Chuyển khoản</option><option value="MOMO">MoMo</option></select></label>' +
-              '<div style="display:flex;flex-direction:column;gap:5px;font-size:12.5px;font-weight:700;color:#334155;">'
-              '<span>Trạng thái TT</span>'
-              '<div class="tkb-select-wrap" style="position:relative;display:block;">'
-                '<select id="tkb-em-pay-status" style="' + selectStyle + '"><option value="UNPAID">Chưa thu</option><option value="PAID">Đã thu</option></select>'
-              '</div>'
-              '</div>' +
-              '<label style="display:flex;flex-direction:column;gap:5px;font-size:12.5px;font-weight:700;color:#334155;">Phí ship (₫)<input id="tkb-em-ship" type="number" min="0" step="1000" value="0" style="' + controlStyle + '" /></label>' +
-              '<label style="display:flex;flex-direction:column;gap:5px;font-size:12.5px;font-weight:700;color:#334155;">Giảm giá (₫)<input id="tkb-em-discount" type="number" min="0" step="1000" value="0" style="' + controlStyle + '" /></label>' +
-            '</div>' +
-            '<div class="tkb-em-notes-grid">' +
-              '<label style="display:flex;flex-direction:column;gap:5px;font-size:12.5px;font-weight:700;color:#334155;">Địa chỉ / Ghi chú khách<textarea id="tkb-em-note" rows="2" style="' + controlStyle + 'resize:vertical;"></textarea></label>' +
-              '<label style="display:flex;flex-direction:column;gap:5px;font-size:12.5px;font-weight:700;color:#334155;">Lý do hủy / Ghi chú nội bộ<textarea id="tkb-em-internal-note" rows="2" style="' + controlStyle + 'resize:vertical;"></textarea></label>' +
-            '</div>' +
-          '</section>' +
-          '<section style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:15px 16px;">' +
-            '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;flex-wrap:wrap;"><div style="font-size:12px;font-weight:700;text-transform:uppercase;color:#185c98;">3. Sản phẩm / Dịch vụ</div><button type="button" id="tkb-em-add-item" style="padding:7px 14px;border:1px solid #2563eb;background:#eff6ff;color:#1d4ed8;border-radius:8px;font-size:12.5px;font-weight:700;cursor:pointer;">+ Thêm sản phẩm</button></div>' +
-            '<div id="tkb-em-items" style="display:flex;flex-direction:column;gap:8px;"></div>' +
-          '</section>' +
-        '</div>' +
-        '<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:14px 24px;border-top:1px solid #e2e8f0;background:#f8fafc;">' +
-          '<div style="display:flex;align-items:baseline;gap:10px;font-variant-numeric:tabular-nums;"><span style="font-size:13.5px;color:#475569;font-weight:700;">Tổng cộng:</span><strong id="tkb-em-total" style="color:#185c98;font-size:20px;font-weight:700;">0₫</strong><span id="tkb-em-qty-summary" style="font-size:12.5px;color:#64748b;"></span></div>' +
-          '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;"><span id="tkb-em-msg" style="font-size:13px;font-weight:700;"></span><button type="button" id="tkb-em-cancel" style="padding:9px 16px;border:1px solid #cbd5e1;background:#fff;color:#334155;border-radius:9px;font-size:13px;font-weight:700;cursor:pointer;">Hủy</button><button type="button" id="tkb-em-submit" style="padding:9px 20px;border:0;background:#185c98;color:#fff;border-radius:9px;font-size:13px;font-weight:700;cursor:pointer;box-shadow:0 4px 12px rgba(24,92,152,.22);">Lưu thay đổi</button></div>' +
-        '</div>' +
-      '</div>';
-
-    document.body.appendChild(wrap);
-    editModalEl = wrap;
-    function closeModal() { wrap.style.setProperty('display', 'none', 'important'); }
-    wrap.querySelector('#tkb-em-close').addEventListener('click', closeModal);
-    wrap.querySelector('#tkb-em-cancel').addEventListener('click', closeModal);
-    wrap.addEventListener('click', function (event) { if (event.target === wrap) closeModal(); });
-    wrap.querySelector('#tkb-em-status-grid').addEventListener('change', function (event) {
-      var radio = event.target.closest('input[name="tkb-em-status-radio"]');
-      if (radio) paintEditStatusCards(radio.value);
-    });
-    wrap.querySelector('#tkb-em-add-item').addEventListener('click', function () {
-      appendEditItemRow({ id: '', title: '', url: '', image: '', price: 0, quantity: 1 });
-      recalcEditModalTotal();
-    });
-    wrap.querySelector('#tkb-em-items').addEventListener('input', recalcEditModalTotal);
-    wrap.querySelector('#tkb-em-ship').addEventListener('input', recalcEditModalTotal);
-    wrap.querySelector('#tkb-em-discount').addEventListener('input', recalcEditModalTotal);
-    wrap.querySelector('#tkb-em-items').addEventListener('click', function (event) {
-      var removeButton = event.target.closest('[data-em-remove]');
-      if (!removeButton) return;
-      var row = removeButton.closest('.tkb-em-item-row');
-      if (row) row.remove();
-      recalcEditModalTotal();
-    });
-    wrap.querySelector('#tkb-em-submit').addEventListener('click', submitEditOrder);
-    return wrap;
-  }
-
-  function appendEditItemRow(item) {
-    var box = byId('tkb-em-items');
-    if (!box) return;
-    var qty = parseInt(item.quantity || item.qty || 1, 10) || 1;
-    var price = parseMoney(item.price) || 0;
-    var row = document.createElement('div');
-    row.className = 'tkb-em-item-row';
-    row.dataset.id = item.id || '';
-    row.dataset.image = item.image || '';
-    var inputStyle = 'width:100%;min-width:0;padding:8px 10px;border:1px solid #cbd5e1;border-radius:7px;font-size:13.5px;color:#0f172a;box-sizing:border-box;';
-    row.innerHTML =
-      '<label style="display:flex;flex-direction:column;gap:5px;font-size:11.5px;font-weight:700;color:#64748b;min-width:0;">Tên sản phẩm<input data-f="title" type="text" value="' + esc(item.title || item.name || '') + '" style="' + inputStyle + '" /></label>' +
-      '<label style="display:flex;flex-direction:column;gap:5px;font-size:11.5px;font-weight:700;color:#64748b;min-width:0;">Đơn giá<input data-f="price" type="number" min="0" step="1000" value="' + price + '" style="' + inputStyle + '" /></label>' +
-      '<label style="display:flex;flex-direction:column;gap:5px;font-size:11.5px;font-weight:700;color:#64748b;min-width:0;">SL<input data-f="quantity" type="number" min="1" step="1" value="' + qty + '" style="' + inputStyle + '" /></label>' +
-      '<label style="display:flex;flex-direction:column;gap:5px;font-size:11.5px;font-weight:700;color:#64748b;min-width:0;">Link SP<input data-f="url" type="text" value="' + esc(item.url || item.link || '') + '" style="' + inputStyle + '" /></label>' +
-      '<div style="display:flex;flex-direction:column;gap:5px;min-width:0;align-items:flex-end;"><span style="font-size:11.5px;color:#64748b;font-weight:700;white-space:nowrap;">Thành tiền</span><span data-em-line-total="1" style="height:38px;display:inline-flex;align-items:center;justify-content:flex-end;font-size:13.5px;font-weight:700;color:#dc2626;font-variant-numeric:tabular-nums;white-space:nowrap;">' + esc(money(price * qty)) + '</span></div>' +
-      '<div style="display:flex;flex-direction:column;gap:5px;align-items:center;"><span style="font-size:11.5px;visibility:hidden;user-select:none;">Xóa</span><button type="button" data-em-remove="1" title="Xóa dòng" style="height:38px;width:32px;display:inline-flex;align-items:center;justify-content:center;border:0;background:transparent;color:#64748b;font-size:15px;font-weight:700;cursor:pointer;padding:0;" onmouseover="this.style.color='#dc2626'" onmouseout="this.style.color='#64748b'">✕</button></div>';
-    box.appendChild(row);
-  }
-
-  function collectEditModalItems() {
-    var box = byId('tkb-em-items');
-    if (!box) return [];
-    var list = [];
-    box.querySelectorAll('.tkb-em-item-row').forEach(function (row) {
-      var title = (row.querySelector('[data-f="title"]') || {}).value || '';
-      title = title.trim();
-      var price = Math.max(0, parseMoney((row.querySelector('[data-f="price"]') || {}).value));
-      var qtyRaw = parseInt((row.querySelector('[data-f="quantity"]') || {}).value, 10) || 0;
-      var url = ((row.querySelector('[data-f="url"]') || {}).value || '').trim();
-      var lt = row.querySelector('[data-em-line-total]');
-      if (lt) lt.textContent = money(price * Math.max(1, qtyRaw));
-      if (!title && qtyRaw <= 0) return;
-      var qty = Math.max(1, qtyRaw);
-      list.push({ id: row.dataset.id || '', title: title || 'Sản phẩm', name: title || 'Sản phẩm', url: url, image: row.dataset.image || '', price: price, quantity: qty, qty: qty, lineTotal: price * qty });
-    });
-    return list;
-  }
-
-  function recalcEditModalTotal() {
-    var items = collectEditModalItems();
-    var subtotal = items.reduce(function (sum, item) { return sum + item.lineTotal; }, 0);
-    var ship = Math.max(0, parseMoney((byId('tkb-em-ship') || {}).value));
-    var discount = Math.max(0, parseMoney((byId('tkb-em-discount') || {}).value));
-    var total = Math.max(0, subtotal + ship - discount);
-    var totalQty = items.reduce(function (sum, item) { return sum + item.quantity; }, 0);
-    setTextClean(byId('tkb-em-total'), money(total));
-    setTextClean(byId('tkb-em-qty-summary'), items.length ? '(' + items.length + ' dòng · ' + totalQty + ' SL)' : '');
-    return { subtotal: subtotal, ship: ship, discount: discount, total: total, totalQty: totalQty };
-  }
-
-  function openEditOrderModal(code) {
-    if (!requireAdmin()) return;
-    var rawCode = code || activeOrderCode || (elOdCode && elOdCode.textContent) || '';
-    var order = findOrder(rawCode);
-    if (!order) { setMsg('error', 'Không tìm thấy dữ liệu đơn hàng để sửa (' + String(rawCode).trim() + ').'); return; }
-    var wrap = ensureEditModal();
-    wrap.dataset.code = order.code;
-    setTextClean(byId('tkb-em-code'), order.code);
-    byId('tkb-em-name').value = decodeEntities(order.customerName || '');
-    byId('tkb-em-phone').value = formatPhone(order.phone || '');
-    byId('tkb-em-email').value = decodeEntities(order.email || '');
-    byId('tkb-em-note').value = decodeEntities(order.note || order.address || '');
-    byId('tkb-em-internal-note').value = decodeEntities(order.internalNote || '');
-    byId('tkb-em-pay-method').value = order.paymentMethod || 'COD';
-    byId('tkb-em-pay-status').value = order.paymentStatus || 'UNPAID';
-    byId('tkb-em-ship').value = parseMoney(order.shippingFee || 0);
-    byId('tkb-em-discount').value = parseMoney(order.discount || 0);
-    paintEditStatusCards(order.status);
-    setTextClean(byId('tkb-em-msg'), '');
-    var submitButton = byId('tkb-em-submit');
-    if (submitButton) { submitButton.disabled = false; submitButton.textContent = 'Lưu thay đổi'; }
-    var box = byId('tkb-em-items');
-    box.innerHTML = '';
-    var items = Array.isArray(order.items) && order.items.length
-      ? order.items
-      : [{ id: '', title: decodeEntities(order.itemsText || 'Sản phẩm'), url: '', image: '', price: parseMoney(order.total), quantity: 1 }];
-    items.forEach(appendEditItemRow);
-    recalcEditModalTotal();
-    wrap.style.setProperty('display', 'flex', 'important');
-  }
-
-  function submitEditOrder() {
-    if (!requireAdmin() || !editModalEl) return;
-    var key = normalizeCode(editModalEl.dataset.code || activeOrderCode || '');
-    var targetOrder = findOrder(key);
-    if (!targetOrder || updatingOrderMap[key]) return;
-
-    var customerName = (byId('tkb-em-name') || {}).value.trim();
-    var phone = (byId('tkb-em-phone') || {}).value.trim();
-    var email = (byId('tkb-em-email') || {}).value.trim();
-    var note = (byId('tkb-em-note') || {}).value.trim();
-    var internalNote = (byId('tkb-em-internal-note') || {}).value.trim();
-    var paymentMethod = (byId('tkb-em-pay-method') || {}).value || 'COD';
-    var paymentStatus = (byId('tkb-em-pay-status') || {}).value || 'UNPAID';
-    var status = getEditModalStatus();
-    var items = collectEditModalItems();
-    var calc = recalcEditModalTotal();
-    var msgEl = byId('tkb-em-msg');
-    var submitButton = byId('tkb-em-submit');
-
-    if (!customerName || !phone) { if (msgEl) { msgEl.style.color = '#b91c1c'; setTextClean(msgEl, 'Vui lòng nhập tên và số điện thoại.'); } return; }
-    if (!items.length) { if (msgEl) { msgEl.style.color = '#b91c1c'; setTextClean(msgEl, 'Đơn hàng phải có ít nhất 1 sản phẩm.'); } return; }
-
-    updatingOrderMap[key] = true;
-    if (submitButton) { submitButton.disabled = true; submitButton.textContent = 'Đang lưu...'; }
-    if (msgEl) { msgEl.style.color = '#1d4ed8'; setTextClean(msgEl, 'Đang cập nhật...'); }
-
-    callOrderApi({
-      action: 'updateOrder',
-      code: targetOrder.code,
-      orderCode: targetOrder.code,
-      customerName: customerName,
-      phone: phone,
-      email: email,
-      note: note,
-      internalNote: internalNote,
-      paymentMethod: paymentMethod,
-      paymentStatus: paymentStatus,
-      shippingFee: calc.ship,
-      discount: calc.discount,
-      status: status,
-      subtotal: calc.subtotal,
-      total: calc.total,
-      totalQuantity: calc.totalQty,
-      items: items,
-      order: {
-        customer: { name: customerName, phone: phone, email: email, note: note },
-        internalNote: internalNote,
-        paymentMethod: paymentMethod,
-        paymentStatus: paymentStatus,
-        shippingFee: calc.ship,
-        discount: calc.discount,
-        status: status,
-        subtotal: calc.subtotal,
-        total: calc.total,
-        totalQuantity: calc.totalQty,
-        items: items
-      }
-    }).then(function (data) {
-      if (!isAuthorized()) return;
-      delete updatingOrderMap[key];
-      if (submitButton) { submitButton.disabled = false; submitButton.textContent = 'Lưu thay đổi'; }
-      targetOrder.customerName = customerName;
-      targetOrder.phone = phone;
-      targetOrder.email = email;
-      targetOrder.note = note;
-      targetOrder.internalNote = internalNote;
-      targetOrder.paymentMethod = paymentMethod;
-      targetOrder.paymentStatus = paymentStatus;
-      targetOrder.shippingFee = calc.ship;
-      targetOrder.discount = calc.discount;
-      targetOrder.status = status;
-      targetOrder.subtotal = calc.subtotal;
-      targetOrder.total = calc.total;
-      targetOrder.totalQuantity = calc.totalQty;
-      targetOrder.items = items;
-      targetOrder.itemsText = buildItemsText(items);
-      targetOrder._searchText = [
-        targetOrder.code, targetOrder.customerName, targetOrder.phone, targetOrder.email,
-        targetOrder.uid, targetOrder.userEmail, targetOrder.itemsText
-      ].join(' ').toLowerCase();
-      targetOrder.updatedAt = data.updatedAt || new Date().toISOString();
-      targetOrder.customer = { name: customerName, phone: phone, email: email, note: note };
-      refreshDerivedOrderViews();
-      if (normalizeCode(activeOrderCode) === key) renderOrderDetail(targetOrder.code, false);
-      editModalEl.style.setProperty('display', 'none', 'important');
-      setOdSaveMsg('✓ Đã lưu chỉnh sửa đơn ' + targetOrder.code, 'success', 3500);
-      setMsg('success', 'Đã cập nhật đơn hàng ' + targetOrder.code + '.', 3500);
-    }).catch(function (error) {
-      delete updatingOrderMap[key];
-      if (submitButton) { submitButton.disabled = false; submitButton.textContent = 'Lưu thay đổi'; }
-      if (msgEl) { msgEl.style.color = '#b91c1c'; setTextClean(msgEl, 'Lỗi: ' + (error.message || 'Không thể cập nhật.')); }
-      setMsg('error', 'Không thể sửa đơn ' + targetOrder.code + ': ' + (error.message || 'Lỗi không xác định'), 6000);
-    });
-  }
-
-  /* =========================================
      DELETE ORDER & EXPORT FILES (CSV / JSON)
   ========================================= */
   function deleteOrderRequest(code) {
@@ -2197,7 +2288,10 @@
       delete updatingOrderMap[key];
       delete selectedMap[key];
       allOrders = allOrders.filter(function (item) { return normalizeCode(item.code) !== key; });
-      if (normalizeCode(activeOrderCode) === key) activeOrderCode = '';
+      if (normalizeCode(activeOrderCode) === key) {
+        activeOrderCode = '';
+        closeInlineOrderEditor();
+      }
       return { ok: true, code: displayCode };
     }).catch(function (error) {
       delete updatingOrderMap[key];
@@ -2391,7 +2485,7 @@
 
     var rowEdit = event.target.closest('[data-row-edit]');
     if (rowEdit) {
-      if (requireAdmin()) openEditOrderModal(rowEdit.getAttribute('data-row-edit'));
+      if (requireAdmin()) renderOrderDetail(rowEdit.getAttribute('data-row-edit'), true, true);
       return;
     }
 
@@ -2403,7 +2497,7 @@
 
     var openOrderButton = event.target.closest('[data-open-order]');
     if (openOrderButton) {
-      renderOrderDetail(openOrderButton.getAttribute('data-open-order'), true);
+      renderOrderDetail(openOrderButton.getAttribute('data-open-order'), true, false);
       return;
     }
 
@@ -2446,14 +2540,14 @@
     if (editBtn) {
       event.preventDefault();
       var editCode = activeOrderCode || (elOdCode && elOdCode.textContent && elOdCode.textContent.trim());
-      if (requireAdmin() && editCode) openEditOrderModal(editCode);
+      if (requireAdmin() && editCode) toggleInlineOrderEditor(editCode);
     }
   });
 
   document.addEventListener('keydown', function (event) {
     if (event.key !== 'Escape') return;
     closeExportDropdown();
-    if (editModalEl && editModalEl.style.display !== 'none') editModalEl.style.setProperty('display', 'none', 'important');
+    if (inlineEditorEl && inlineEditorEl.classList.contains('is-open')) closeInlineOrderEditor();
     if (printModalEl && printModalEl.style.display !== 'none') printModalEl.style.setProperty('display', 'none', 'important');
   });
 
@@ -2543,7 +2637,6 @@
     } else {
       clearProtectedOrderData();
       closeExportDropdown();
-      if (editModalEl) editModalEl.style.setProperty('display', 'none', 'important');
       if (printModalEl) printModalEl.style.setProperty('display', 'none', 'important');
     }
   });
@@ -2556,9 +2649,9 @@
     exportCsv: exportCsv,
     exportJson: exportJson,
     bulkDelete: applyBulkDelete,
-    openOrder: function (code, updateHash) { renderOrderDetail(code, updateHash); },
+    openOrder: function (code, updateHash) { renderOrderDetail(code, updateHash, false); },
     printOrder: function (code) { openPrintOrderModal(code); },
-    editOrder: function (code) { openEditOrderModal(code); },
+    editOrder: function (code) { renderOrderDetail(code, true, true); },
     deleteOrder: function (code) { deleteOrderByCode(code); },
     openCustomer: function (key, updateHash) { renderCustomerDetail(key, updateHash); },
     hasOrders: function () { return allOrders.length > 0; },
