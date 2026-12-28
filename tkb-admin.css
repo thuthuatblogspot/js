@@ -2,6 +2,7 @@
    THIET KE BLOGSPOT - WP ADMIN SHELL PRO
    SAFE FULL VIEWPORT | FIXED LEFT SIDEBAR
    CONSOLIDATED CSS - ORDER TOOLBAR ALIGNMENT
+   + MOBILE COMPACT TOPBAR
 ========================================== */
 
 /* RESET BLOGGER */
@@ -1884,7 +1885,11 @@ html.tkb-admin-lock .Blog .widget {
   #tkb-admin.is-mobile-open .tkb-sidebar { transform: translateX(0); }
   #tkb-admin.is-mobile-open .tkb-backdrop { display: block; }
   #tkb-admin .tkb-shell { margin-left: 0 !important; width: 100vw !important; }
-  #tkb-admin .tkb-topbar { padding: 10px 14px; }
+  #tkb-admin .tkb-topbar { padding: 8px 12px; flex-wrap: nowrap; gap: 8px; }
+  #tkb-admin .tkb-topbar-title { font-size: 13.5px; }
+  #tkb-admin .tkb-head-actions { flex-wrap: nowrap; gap: 6px; flex: 0 0 auto; }
+  #tkb-admin .tkb-auth-top-in,
+  #tkb-admin .tkb-auth-top-out { flex-wrap: nowrap; gap: 6px; }
   #tkb-admin .tkb-content { padding: 16px 14px 56px; }
   #tkb-admin .tkb-info-grid { grid-template-columns: minmax(0,1fr); }
 
@@ -1903,6 +1908,106 @@ html.tkb-admin-lock .Blog .widget {
     width: 100% !important;
     margin-left: 0 !important;
     justify-content: flex-end !important;
+  }
+}
+
+/* MOBILE COMPACT TOPBAR (ICON ONLY FOR HOME & ACCOUNT) */
+@media (max-width: 767px) {
+  #tkb-admin {
+    --wp-topbar-h: 54px;
+  }
+
+  #tkb-admin .tkb-topbar {
+    min-height: 54px !important;
+    padding: 6px 10px !important;
+    gap: 8px !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+  }
+
+  #tkb-admin .tkb-topbar-left {
+    gap: 8px !important;
+    min-width: 0 !important;
+    flex: 1 1 auto !important;
+  }
+
+  #tkb-admin .tkb-mobile-toggle {
+    width: 36px !important;
+    height: 36px !important;
+    min-width: 36px !important;
+    min-height: 36px !important;
+    flex: 0 0 36px !important;
+    font-size: 16px !important;
+    border-radius: 9px !important;
+  }
+
+  #tkb-admin .tkb-topbar-title {
+    font-size: 12.5px !important;
+    font-weight: 800 !important;
+    letter-spacing: -0.01em !important;
+    line-height: 1.2 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+
+  #tkb-admin .tkb-head-actions {
+    gap: 6px !important;
+    flex-wrap: nowrap !important;
+    flex: 0 0 auto !important;
+    margin-left: 0 !important;
+  }
+
+  #tkb-admin .tkb-auth-top-status {
+    display: none !important;
+  }
+
+  /* Nút Trang chủ: chỉ hiện icon */
+  #tkb-admin .tkb-head-actions > a.tkb-home-tab-link {
+    width: 36px !important;
+    height: 36px !important;
+    min-width: 36px !important;
+    min-height: 36px !important;
+    max-height: 36px !important;
+    padding: 0 !important;
+    border-radius: 10px !important;
+    gap: 0 !important;
+  }
+
+  #tkb-admin .tkb-head-actions > a.tkb-home-tab-link > span,
+  #tkb-admin .tkb-head-actions > a.tkb-home-tab-link .tkb-home-text {
+    display: none !important;
+  }
+
+  #tkb-admin .tkb-head-actions > a.tkb-home-tab-link svg {
+    width: 17px !important;
+    height: 17px !important;
+    flex: 0 0 17px !important;
+  }
+
+  /* Nút Tài khoản: chỉ hiện icon/avatar */
+  #tkb-admin .tkb-user-dropdown .tkb-user-top {
+    width: 36px !important;
+    height: 36px !important;
+    min-width: 36px !important;
+    min-height: 36px !important;
+    padding: 0 !important;
+    gap: 0 !important;
+    border-radius: 10px !important;
+    justify-content: center !important;
+  }
+
+  #tkb-admin .tkb-user-dropdown .tkb-user-top img {
+    width: 28px !important;
+    height: 28px !important;
+    flex: 0 0 28px !important;
+    border-width: 1.5px !important;
+  }
+
+  #tkb-admin .tkb-user-dropdown .tkb-user-meta,
+  #tkb-admin .tkb-user-dropdown .tkb-user-arrow,
+  #tkb-admin .tkb-user-dropdown .tkb-role-pill {
+    display: none !important;
   }
 }
 
@@ -1956,6 +2061,7 @@ html.tkb-admin-lock .Blog .widget {
 }
 
 @media (max-width: 380px) {
+  #tkb-admin .tkb-topbar-title { font-size: 11.5px !important; }
   #tkb-admin .tkb-pager-controls { gap: 6px; }
   #tkb-admin .tkb-pager-controls > button { padding-left: 9px !important; padding-right: 9px !important; }
 }
@@ -2028,4 +2134,3 @@ html.tkb-admin-lock .Blog .widget {
 #tkb-admin .tkb-nav-external:hover { text-decoration: none !important; }
 #tkb-admin .tkb-nav-external-icon { margin-left: auto; font-size: 15px; opacity: .65; flex-shrink: 0; }
 #tkb-admin .tkb-nav-external:hover .tkb-nav-external-icon { opacity: 1; }
-```[cite: 2]
