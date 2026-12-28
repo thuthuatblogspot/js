@@ -281,20 +281,7 @@
         '#tkb-edit-order-modal .tkb-em-cus-grid { display:grid; grid-template-columns:repeat(3,minmax(180px,1fr)); gap:12px; margin-bottom:12px; }' +
         '#tkb-edit-order-modal .tkb-em-pay-grid { display:grid; grid-template-columns:repeat(2,minmax(220px,1fr)) repeat(2,minmax(150px,1fr)); gap:12px; margin-bottom:12px; }' +
         '#tkb-edit-order-modal .tkb-em-notes-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }' +
-                '#tkb-edit-order-modal #tkb-em-pay-method, #tkb-edit-order-modal #tkb-em-pay-status, #tkb-edit-order-modal select {' +
-          'appearance:none !important; -webkit-appearance:none !important; -moz-appearance:none !important;' +
-          'display:block !important; width:100% !important; height:40px !important; min-height:40px !important;' +
-          'padding:0 36px 0 12px !important; line-height:38px !important; font-size:13.5px !important; font-weight:600 !important;' +
-          'color:#0f172a !important; background-color:#ffffff !important;' +
-          'background-image:url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'16\' height=\'16\' viewBox=\'0 0 24 24\' fill=\'none\' stroke=\'%23334155\' stroke-width=\'2.2\' stroke-linecap=\'round\' stroke-linejoin=\'round\'%3E%3Cpolyline points=\'6 9 12 15 18 9\'/%3E%3C/svg%3E") !important;' +
-          'background-repeat:no-repeat !important; background-position:right 11px center !important; background-size:16px 16px !important;' +
-          'border:1px solid #cbd5e1 !important; border-radius:8px !important; box-sizing:border-box !important;' +
-          'cursor:pointer !important; overflow:visible !important; text-overflow:ellipsis !important; white-space:nowrap !important;' +
-        '}' +
-        '#tkb-edit-order-modal #tkb-em-pay-method:focus, #tkb-edit-order-modal #tkb-em-pay-status:focus, #tkb-edit-order-modal select:focus {' +
-          'outline:none !important; border-color:#1a73e8 !important; box-shadow:0 0 0 3px rgba(26,115,232,.2) !important;' +
-        '}' +
-        '#tkb-edit-order-modal .tkb-em-item-row {' +
+        '#tkb-edit-order-modal [data-em-line-total] { color:#dc2626 !important; background:transparent !important; border:0 !important; padding:0 !important; }' +'#tkb-edit-order-modal [data-em-remove] { background:transparent !important; border:0 !important; box-shadow:none !important; }' +'#tkb-edit-order-modal .tkb-em-item-row {' +
           'display:grid; grid-template-columns:minmax(220px,3fr) 118px 72px minmax(170px,1.4fr) 156px 40px;' +
           'column-gap:12px; row-gap:8px; align-items:center; padding:12px 14px; background:#fff; border:1px solid #e2e8f0; border-radius:10px;' +
         '}' +
@@ -1988,31 +1975,6 @@
 
     document.body.appendChild(wrap);
     editModalEl = wrap;
-    ['tkb-em-pay-method', 'tkb-em-pay-status'].forEach(function (selId) {
-      var selEl = wrap.querySelector('#' + selId);
-      if (!selEl) return;
-      selEl.style.setProperty('appearance', 'none', 'important');
-      selEl.style.setProperty('-webkit-appearance', 'none', 'important');
-      selEl.style.setProperty('display', 'block', 'important');
-      selEl.style.setProperty('width', '100%', 'important');
-      selEl.style.setProperty('height', '40px', 'important');
-      selEl.style.setProperty('min-height', '40px', 'important');
-      selEl.style.setProperty('padding', '0 36px 0 12px', 'important');
-      selEl.style.setProperty('line-height', '38px', 'important');
-      selEl.style.setProperty('font-size', '13.5px', 'important');
-      selEl.style.setProperty('font-weight', '600', 'important');
-      selEl.style.setProperty('color', '#0f172a', 'important');
-      selEl.style.setProperty('background-color', '#ffffff', 'important');
-      selEl.style.setProperty('background-image', 'url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'16\' height=\'16\' viewBox=\'0 0 24 24\' fill=\'none\' stroke=\'%23334155\' stroke-width=\'2.2\' stroke-linecap=\'round\' stroke-linejoin=\'round\'%3E%3Cpolyline points=\'6 9 12 15 18 9\'/%3E%3C/svg%3E")', 'important');
-      selEl.style.setProperty('background-repeat', 'no-repeat', 'important');
-      selEl.style.setProperty('background-position', 'right 11px center', 'important');
-      selEl.style.setProperty('background-size', '16px 16px', 'important');
-      selEl.style.setProperty('border', '1px solid #cbd5e1', 'important');
-      selEl.style.setProperty('border-radius', '8px', 'important');
-      selEl.style.setProperty('box-sizing', 'border-box', 'important');
-      selEl.style.setProperty('cursor', 'pointer', 'important');
-      selEl.style.setProperty('overflow', 'visible', 'important');
-    });
     function closeModal() { wrap.style.setProperty('display', 'none', 'important'); }
     wrap.querySelector('#tkb-em-close').addEventListener('click', closeModal);
     wrap.querySelector('#tkb-em-cancel').addEventListener('click', closeModal);
@@ -2050,12 +2012,12 @@
     row.dataset.image = item.image || '';
     var inputStyle = 'width:100%;min-width:0;padding:8px 10px;border:1px solid #cbd5e1;border-radius:7px;font-size:13.5px;color:#0f172a;box-sizing:border-box;';
     row.innerHTML =
-      '<label style="display:flex;flex-direction:column;gap:4px;font-size:11.5px;font-weight:700;color:#64748b;min-width:0;">Tên sản phẩm<input data-f="title" type="text" value="' + esc(item.title || item.name || '') + '" style="' + inputStyle + '" /></label>' +
-      '<label style="display:flex;flex-direction:column;gap:4px;font-size:11.5px;font-weight:700;color:#64748b;min-width:0;">Đơn giá<input data-f="price" type="number" min="0" step="1000" value="' + price + '" style="' + inputStyle + '" /></label>' +
-      '<label style="display:flex;flex-direction:column;gap:4px;font-size:11.5px;font-weight:700;color:#64748b;min-width:0;">SL<input data-f="quantity" type="number" min="1" step="1" value="' + qty + '" style="' + inputStyle + '" /></label>' +
-      '<label style="display:flex;flex-direction:column;gap:4px;font-size:11.5px;font-weight:700;color:#64748b;min-width:0;">Link SP<input data-f="url" type="text" value="' + esc(item.url || item.link || '') + '" style="' + inputStyle + '" /></label>' +
-      '<div style="display:flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:2px;padding:6px 10px;border-radius:8px;background:#f8fafc;border:1px solid #e2e8f0;white-space:nowrap;"><span style="font-size:10.5px;color:#64748b;font-weight:700;text-transform:uppercase;letter-spacing:.03em;">Thành tiền</span><span data-em-line-total="1" style="font-size:13.5px;font-weight:800;color:#185c98;font-variant-numeric:tabular-nums;">' + esc(money(price * qty)) + '</span></div>' +
-      '<button type="button" data-em-remove="1" title="Xóa dòng" style="height:34px;width:34px;justify-self:center;border:1px solid #fecaca;background:#fff5f5;color:#dc2626;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;">✕</button>';
+      '<label style="display:flex;flex-direction:column;gap:5px;font-size:11.5px;font-weight:700;color:#64748b;min-width:0;">Tên sản phẩm<input data-f="title" type="text" value="' + esc(item.title || item.name || '') + '" style="' + inputStyle + '" /></label>' +
+      '<label style="display:flex;flex-direction:column;gap:5px;font-size:11.5px;font-weight:700;color:#64748b;min-width:0;">Đơn giá<input data-f="price" type="number" min="0" step="1000" value="' + price + '" style="' + inputStyle + '" /></label>' +
+      '<label style="display:flex;flex-direction:column;gap:5px;font-size:11.5px;font-weight:700;color:#64748b;min-width:0;">SL<input data-f="quantity" type="number" min="1" step="1" value="' + qty + '" style="' + inputStyle + '" /></label>' +
+      '<label style="display:flex;flex-direction:column;gap:5px;font-size:11.5px;font-weight:700;color:#64748b;min-width:0;">Link SP<input data-f="url" type="text" value="' + esc(item.url || item.link || '') + '" style="' + inputStyle + '" /></label>' +
+      '<div style="display:flex;flex-direction:column;gap:5px;min-width:0;align-items:flex-end;"><span style="font-size:11.5px;color:#64748b;font-weight:700;white-space:nowrap;">Thành tiền</span><span data-em-line-total="1" style="height:38px;display:inline-flex;align-items:center;justify-content:flex-end;font-size:13.5px;font-weight:700;color:#dc2626;font-variant-numeric:tabular-nums;white-space:nowrap;">' + esc(money(price * qty)) + '</span></div>' +
+      '<div style="display:flex;flex-direction:column;gap:5px;align-items:center;"><span style="font-size:11.5px;visibility:hidden;user-select:none;">Xóa</span><button type="button" data-em-remove="1" title="Xóa dòng" style="height:38px;width:32px;display:inline-flex;align-items:center;justify-content:center;border:0;background:transparent;color:#64748b;font-size:15px;font-weight:700;cursor:pointer;padding:0;" onmouseover="this.style.color='#dc2626'" onmouseout="this.style.color='#64748b'">✕</button></div>';
     box.appendChild(row);
   }
 
