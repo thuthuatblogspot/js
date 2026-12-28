@@ -1554,6 +1554,32 @@
 
     section.appendChild(wrap);
     unifiedFormEl = wrap;
+
+    // Luôn hiển thị thao tác ngay trong form chi tiết (không phụ thuộc header HTML).
+    var detailNav = document.createElement('div');
+    detailNav.style.cssText = 'display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px;';
+    var backButton = document.createElement('button');
+    backButton.type = 'button';
+    backButton.textContent = '← Quay lại danh sách';
+    styleDetailButton(backButton, { bg: '#f8fafc', color: '#334155', border: '#cbd5e1' });
+    backButton.addEventListener('click', function () {
+      if (isEditingOrderForm && !window.confirm('Bạn muốn thoát và bỏ các thay đổi chưa lưu?')) return;
+      isEditingOrderForm = false;
+      syncOrdersHash();
+      emitShowSection('orders', 'orders', true, 'orders');
+    });
+    var printButton = document.createElement('button');
+    printButton.type = 'button';
+    printButton.textContent = 'In đơn hàng';
+    styleDetailButton(printButton, { bg: '#ecfeff', color: '#0e7490', border: '#67e8f9' });
+    printButton.addEventListener('click', function () {
+      if (isEditingOrderForm && !window.confirm('In dữ liệu đã lưu? Các thay đổi chưa lưu sẽ không có trên bản in.')) return;
+      openPrintOrderModal(activeOrderCode);
+    });
+    detailNav.appendChild(backButton);
+    detailNav.appendChild(printButton);
+    wrap.insertBefore(detailNav, wrap.firstChild);
+
     hideDuplicateDetailCards();
 
     wrap.querySelector('#tkb-od-status-grid').addEventListener('change', function (event) {
