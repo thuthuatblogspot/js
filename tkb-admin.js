@@ -356,6 +356,53 @@
     if (cur && set[cur]) elPostLabel.value = cur;
   }
 
+  function getPostLabelsData(options) {
+    var opts = options || {};
+    var counts = Object.create(null);
+    var items = (feedState.posts && feedState.posts.items) || [];
+
+    items.forEach(function (it) {
+      var seen = Object.create(null);
+      (it.labels || []).forEach(function (lbl) {
+        var clean = decodeEntities(lbl || '').trim();
+        if (!clean || seen[clean]) return;
+        seen[clean] = true;
+        counts[clean] = (counts[clean] || 0) + 1;
+      });
+    });
+
+    var list = Object.keys(counts).map(function (label) {
+      return { label: label, count: counts[label] };
+    });
+
+    if (opts.sort !== false) {
+      list.sort(function (a, b) {
+        return a.label.localeCompare(b.label, 'vi');
+      });
+    }
+
+    return {
+      labels: list.map(function (x) { return x.label; }),
+      counts: list,
+      loadedPosts: items.length,
+      totalPosts: feedState.posts.total || items.length,
+      hasMore: Boolean(feedState.posts.hasMore)
+    };
+  }
+
+  function loadAllPostLabels(forceReload) {
+    if (!requireAdmin()) return Promise.resolve(getPostLabelsData());
+    var start = forceReload
+      ? fetchFeedBatch('posts', true)
+      : ensureFeedLoaded('posts', false);
+
+    return start.then(function step() {
+      if (!isAuthorized()) return getPostLabelsData();
+      if (!feedState.posts.hasMore) return getPostLabelsData();
+      return fetchFeedBatch('posts', false).then(step);
+    });
+  }
+
   function getFilteredFeedItems(key) {
     var st = feedState[key];
     var q = ((document.getElementById(st.searchId) || {}).value || '').trim().toLowerCase();
@@ -947,6 +994,12 @@
       showSectionView(sec, navKey, updateHash, hashValue);
     },
     ensureFeedLoaded: ensureFeedLoaded,
+    getLabels: function (options) {
+      return getPostLabelsData(options);
+    },
+    loadAllLabels: function (forceReload) {
+      return loadAllPostLabels(Boolean(forceReload));
+    },
     syncBlogInfo: syncBlogInfoUI,
     reloadBlogInfo: function () {
       return loadSharedBlogInfoForAdmin(true).then(function (info) {
