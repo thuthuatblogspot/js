@@ -2134,3 +2134,62 @@ html.tkb-admin-lock .Blog .widget {
 #tkb-admin .tkb-nav-external:hover { text-decoration: none !important; }
 #tkb-admin .tkb-nav-external-icon { margin-left: auto; font-size: 15px; opacity: .65; flex-shrink: 0; }
 #tkb-admin .tkb-nav-external:hover .tkb-nav-external-icon { opacity: 1; }
+
+/* ==========================================
+   FIX SELECT TRONG MODAL CHỈNH SỬA ĐƠN HÀNG
+   (Hình thức TT, Trạng thái TT - đủ chữ + icon mũi tên)
+========================================== */
+#tkb-admin .tkb-edit-modal select,
+#tkb-admin .tkb-modal select,
+#tkb-admin #tkb-edit-modal select,
+#tkb-admin #tkb-ed-payment,
+#tkb-admin #tkb-ed-paystatus,
+#tkb-admin select[name="payment"],
+#tkb-admin select[name="payStatus"],
+#tkb-admin select[name="paymentMethod"],
+#tkb-admin select[name="paymentStatus"] {
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  -moz-appearance: none !important;
+  display: block !important;
+  width: 100% !important;
+  height: 42px !important;
+  min-height: 42px !important;
+  max-height: none !important;
+  padding: 0 36px 0 12px !important;
+  font-family: inherit !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  line-height: 40px !important;
+  color: var(--wp-text) !important;
+  background-color: #ffffff !important;
+  background-repeat: no-repeat !important;
+  background-position: right 12px center !important;
+  background-size: 16px 16px !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 20 20' fill='%23334155'%3E%3Cpath fill-rule='evenodd' d='M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z' clip-rule='evenodd'/%3E%3C/svg%3E") !important;
+  border: 1px solid var(--wp-border-strong) !important;
+  border-radius: 10px !important;
+  box-sizing: border-box !important;
+  cursor: pointer !important;
+  overflow: visible !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+
+#tkb-admin .tkb-edit-modal select:hover,
+#tkb-admin .tkb-modal select:hover,
+#tkb-admin #tkb-edit-modal select:hover,
+#tkb-admin #tkb-ed-payment:hover,
+#tkb-admin #tkb-ed-paystatus:hover {
+  border-color: #94a3b8 !important;
+}
+
+#tkb-admin .tkb-edit-modal select:focus,
+#tkb-admin .tkb-modal select:focus,
+#tkb-admin #tkb-edit-modal select:focus,
+#tkb-admin #tkb-ed-payment:focus,
+#tkb-admin #tkb-ed-paystatus:focus {
+  outline: none !important;
+  border-color: var(--wp-blue) !important;
+  box-shadow: 0 0 0 3px var(--wp-ring) !important;
+}
