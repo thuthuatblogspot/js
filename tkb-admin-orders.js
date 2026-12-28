@@ -281,7 +281,9 @@
         '#tkb-edit-order-modal .tkb-em-cus-grid { display:grid; grid-template-columns:repeat(3,minmax(180px,1fr)); gap:12px; margin-bottom:12px; }' +
         '#tkb-edit-order-modal .tkb-em-pay-grid { display:grid; grid-template-columns:repeat(2,minmax(220px,1fr)) repeat(2,minmax(150px,1fr)); gap:12px; margin-bottom:12px; }' +
         '#tkb-edit-order-modal .tkb-em-notes-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }' +
-        '#tkb-edit-order-modal [data-em-line-total] { color:#dc2626 !important; background:transparent !important; border:0 !important; padding:0 !important; }' +'#tkb-edit-order-modal [data-em-remove] { background:transparent !important; border:0 !important; box-shadow:none !important; }' +'#tkb-edit-order-modal .tkb-em-item-row {' +
+        '#tkb-edit-order-modal [data-em-line-total] { color:#dc2626 !important; background:transparent !important; border:0 !important; padding:0 !important; }' +
+        '#tkb-edit-order-modal [data-em-remove] { background:transparent !important; border:0 !important; box-shadow:none !important; }' +
+        '#tkb-edit-order-modal .tkb-em-item-row {' +
           'display:grid; grid-template-columns:minmax(220px,3fr) 118px 72px minmax(170px,1.4fr) 156px 40px;' +
           'column-gap:12px; row-gap:8px; align-items:center; padding:12px 14px; background:#fff; border:1px solid #e2e8f0; border-radius:10px;' +
         '}' +
@@ -2017,7 +2019,7 @@
       '<label style="display:flex;flex-direction:column;gap:5px;font-size:11.5px;font-weight:700;color:#64748b;min-width:0;">SL<input data-f="quantity" type="number" min="1" step="1" value="' + qty + '" style="' + inputStyle + '" /></label>' +
       '<label style="display:flex;flex-direction:column;gap:5px;font-size:11.5px;font-weight:700;color:#64748b;min-width:0;">Link SP<input data-f="url" type="text" value="' + esc(item.url || item.link || '') + '" style="' + inputStyle + '" /></label>' +
       '<div style="display:flex;flex-direction:column;gap:5px;min-width:0;align-items:flex-end;"><span style="font-size:11.5px;color:#64748b;font-weight:700;white-space:nowrap;">Thành tiền</span><span data-em-line-total="1" style="height:38px;display:inline-flex;align-items:center;justify-content:flex-end;font-size:13.5px;font-weight:700;color:#dc2626;font-variant-numeric:tabular-nums;white-space:nowrap;">' + esc(money(price * qty)) + '</span></div>' +
-      '<div style="display:flex;flex-direction:column;gap:5px;align-items:center;"><span style="font-size:11.5px;visibility:hidden;user-select:none;">Xóa</span><button type="button" data-em-remove="1" title="Xóa dòng" style="height:38px;width:32px;display:inline-flex;align-items:center;justify-content:center;border:0;background:transparent;color:#64748b;font-size:15px;font-weight:700;cursor:pointer;padding:0;" onmouseover="this.style.color='#dc2626'" onmouseout="this.style.color='#64748b'">✕</button></div>';
+      '<div style="display:flex;flex-direction:column;gap:5px;align-items:center;"><span style="font-size:11.5px;visibility:hidden;user-select:none;">Xóa</span><button type="button" data-em-remove="1" title="Xóa dòng" style="height:38px;width:32px;display:inline-flex;align-items:center;justify-content:center;border:0;background:transparent;color:#64748b;font-size:15px;font-weight:700;cursor:pointer;padding:0;" onmouseover="this.style.color=\'#dc2626\'" onmouseout="this.style.color=\'#64748b\'">✕</button></div>';
     box.appendChild(row);
   }
 
