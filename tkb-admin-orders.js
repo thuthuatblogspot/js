@@ -281,6 +281,19 @@
         '#tkb-edit-order-modal .tkb-em-cus-grid { display:grid; grid-template-columns:repeat(3,minmax(180px,1fr)); gap:12px; margin-bottom:12px; }' +
         '#tkb-edit-order-modal .tkb-em-pay-grid { display:grid; grid-template-columns:repeat(2,minmax(220px,1fr)) repeat(2,minmax(150px,1fr)); gap:12px; margin-bottom:12px; }' +
         '#tkb-edit-order-modal .tkb-em-notes-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }' +
+                '#tkb-edit-order-modal #tkb-em-pay-method, #tkb-edit-order-modal #tkb-em-pay-status, #tkb-edit-order-modal select {' +
+          'appearance:none !important; -webkit-appearance:none !important; -moz-appearance:none !important;' +
+          'display:block !important; width:100% !important; height:40px !important; min-height:40px !important;' +
+          'padding:0 36px 0 12px !important; line-height:38px !important; font-size:13.5px !important; font-weight:600 !important;' +
+          'color:#0f172a !important; background-color:#ffffff !important;' +
+          'background-image:url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'16\' height=\'16\' viewBox=\'0 0 24 24\' fill=\'none\' stroke=\'%23334155\' stroke-width=\'2.2\' stroke-linecap=\'round\' stroke-linejoin=\'round\'%3E%3Cpolyline points=\'6 9 12 15 18 9\'/%3E%3C/svg%3E") !important;' +
+          'background-repeat:no-repeat !important; background-position:right 11px center !important; background-size:16px 16px !important;' +
+          'border:1px solid #cbd5e1 !important; border-radius:8px !important; box-sizing:border-box !important;' +
+          'cursor:pointer !important; overflow:visible !important; text-overflow:ellipsis !important; white-space:nowrap !important;' +
+        '}' +
+        '#tkb-edit-order-modal #tkb-em-pay-method:focus, #tkb-edit-order-modal #tkb-em-pay-status:focus, #tkb-edit-order-modal select:focus {' +
+          'outline:none !important; border-color:#1a73e8 !important; box-shadow:0 0 0 3px rgba(26,115,232,.2) !important;' +
+        '}' +
         '#tkb-edit-order-modal .tkb-em-item-row {' +
           'display:grid; grid-template-columns:minmax(220px,3fr) 118px 72px minmax(170px,1.4fr) 156px 40px;' +
           'column-gap:12px; row-gap:8px; align-items:center; padding:12px 14px; background:#fff; border:1px solid #e2e8f0; border-radius:10px;' +
@@ -1975,6 +1988,31 @@
 
     document.body.appendChild(wrap);
     editModalEl = wrap;
+    ['tkb-em-pay-method', 'tkb-em-pay-status'].forEach(function (selId) {
+      var selEl = wrap.querySelector('#' + selId);
+      if (!selEl) return;
+      selEl.style.setProperty('appearance', 'none', 'important');
+      selEl.style.setProperty('-webkit-appearance', 'none', 'important');
+      selEl.style.setProperty('display', 'block', 'important');
+      selEl.style.setProperty('width', '100%', 'important');
+      selEl.style.setProperty('height', '40px', 'important');
+      selEl.style.setProperty('min-height', '40px', 'important');
+      selEl.style.setProperty('padding', '0 36px 0 12px', 'important');
+      selEl.style.setProperty('line-height', '38px', 'important');
+      selEl.style.setProperty('font-size', '13.5px', 'important');
+      selEl.style.setProperty('font-weight', '600', 'important');
+      selEl.style.setProperty('color', '#0f172a', 'important');
+      selEl.style.setProperty('background-color', '#ffffff', 'important');
+      selEl.style.setProperty('background-image', 'url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'16\' height=\'16\' viewBox=\'0 0 24 24\' fill=\'none\' stroke=\'%23334155\' stroke-width=\'2.2\' stroke-linecap=\'round\' stroke-linejoin=\'round\'%3E%3Cpolyline points=\'6 9 12 15 18 9\'/%3E%3C/svg%3E")', 'important');
+      selEl.style.setProperty('background-repeat', 'no-repeat', 'important');
+      selEl.style.setProperty('background-position', 'right 11px center', 'important');
+      selEl.style.setProperty('background-size', '16px 16px', 'important');
+      selEl.style.setProperty('border', '1px solid #cbd5e1', 'important');
+      selEl.style.setProperty('border-radius', '8px', 'important');
+      selEl.style.setProperty('box-sizing', 'border-box', 'important');
+      selEl.style.setProperty('cursor', 'pointer', 'important');
+      selEl.style.setProperty('overflow', 'visible', 'important');
+    });
     function closeModal() { wrap.style.setProperty('display', 'none', 'important'); }
     wrap.querySelector('#tkb-em-close').addEventListener('click', closeModal);
     wrap.querySelector('#tkb-em-cancel').addEventListener('click', closeModal);
