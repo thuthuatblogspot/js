@@ -631,14 +631,8 @@
   }
 
   function requireAdmin() {
-    var auth = window.tkbAdminAuth;
-    if (!auth) {
-      setMsg('error', 'Không tìm thấy hệ thống xác thực Admin.');
-      return false;
-    }
-    if (typeof auth.requireAdmin === 'function') return Boolean(auth.requireAdmin());
-    if (typeof auth.isAuthorized === 'function' && auth.isAuthorized()) return true;
-    setMsg('error', 'Phiên đăng nhập Admin chưa hợp lệ.');
+    if (isAuthorized()) return true;
+    setMsg('error', 'Phiên đăng nhập Admin chưa hợp lệ. Vui lòng đăng nhập lại.');
     return false;
   }
 
@@ -2800,6 +2794,44 @@
     }
     draw();
   }
+  /* V4.4: compact status tabs and actions, keep filters below. */
+  function compactOrdersHeader() {
+    var tabs = byId('tkb-adm-tabs');
+    var actions = byId('tkb-adm-actions');
+    if (!tabs || !actions || !tabs.parentNode) return;
+    var head = byId('tkb-orders-head-v44');
+    if (!head) {
+      head = document.createElement('div');
+      head.id = 'tkb-orders-head-v44';
+      tabs.parentNode.insertBefore(head, tabs);
+    }
+    head.appendChild(tabs);
+    head.appendChild(actions);
+    var style = document.createElement('style');
+    style.id = 'tkb-orders-compact-v44';
+    style.textContent = `
+      #tkb-admin #tkb-orders-head-v44 {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+      #tkb-admin #tkb-orders-head-v44 #tkb-adm-tabs {display:flex;flex-wrap:wrap;gap:4px;margin:0;flex:1 1 auto}
+      #tkb-admin #tkb-adm-tabs .tkb-tab {padding:4px 8px;gap:4px;font-size:11px;min-height:26px;white-space:nowrap}
+      #tkb-admin #tkb-adm-tabs .tkb-count {padding:1px 5px;font-size:10px}
+      #tkb-admin #tkb-orders-head-v44 #tkb-adm-actions {display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-left:auto}
+      #tkb-admin #tkb-adm-actions button {white-space:nowrap}
+      #tkb-admin #tkb-adm-toolbar {padding:8px;gap:6px}
+      @media(max-width:700px){#tkb-admin #tkb-orders-head-v44 #tkb-adm-actions {margin-left:0;width:100%}}
+    `;
+    document.head.appendChild(style);
+    var btn = actions.querySelector('.tkb-manual-trigger');
+    if (btn) {
+      btn.type = 'button';
+      btn.textContent = '+ Tạo đơn';
+      btn.onclick = function(e) {
+        e.preventDefault();
+        if (!requireAdmin()) return;
+        try { openManualOrder(); }
+        catch (err) { setMsg('error', 'Không mở được form tạo đơn: ' + err.message); }
+      };
+    }
+  }
   window.tkbAdminOrders = {
     loadOrders: loadOrders,
     refreshOrders: refreshOrdersAtCurrentUrl,
@@ -2819,6 +2851,7 @@
   ensureUnifiedOrderForm();
   organizeOrdersToolbar();
   installManualUI();
+  compactOrdersHeader();
   renderTabCounts();
   syncOverview();
   if (isAuthorized()) loadOrders(false);
