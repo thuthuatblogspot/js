@@ -159,7 +159,7 @@
         '}' +
         '.tkb-export-item:hover { background:#f1f5f9; }' +
         '.tkb-export-item svg { width:15px; height:15px; color:#047857; flex-shrink:0; }' +
-        '#tkb-adm-refresh svg, #tkb-adm-export svg, #tkb-bulk-bar button svg { width:15px; height:15px; flex-shrink:0; display:block; }' +
+        '#tkb-adm-refresh svg, #tkb-adm-export svg, #tkb-bulk-bar button svg, #tkb-cus-ext-delete svg, #tkb-cus-bulk-delete-btn svg { width:15px !important; height:15px !important; max-width:15px !important; max-height:15px !important; flex-shrink:0; display:block; }' +
         '.tkb-ico-spin { animation:tkbSpin .75s linear infinite; }' +
 
         '#tkb-bulk-bar {' +
@@ -2432,7 +2432,10 @@
     setTextClean(elCdUserEmail, customer.userEmail || '--');
 
     var history = allOrders.filter(function (order) { return getOrderCustomerKey(order) === customer.key; });
-    setTextClean(elCdHistoryCount, history.length);
+    if (elCdHistoryCount) {
+      elCdHistoryCount.style.cssText = 'display:inline-flex;align-items:center;justify-content:center;margin-left:8px;padding:2px 9px;border-radius:999px;background:#e0f2fe;color:#0369a1;font-size:12px;font-weight:700;vertical-align:middle;';
+      setTextClean(elCdHistoryCount, history.length + ' đơn');
+    }
     if (elCdHistoryTbody) {
       elCdHistoryTbody.innerHTML = history.length
         ? history.map(function (order) {
