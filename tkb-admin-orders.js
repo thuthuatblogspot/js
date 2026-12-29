@@ -1947,49 +1947,163 @@
         var sortSel = pickBox.querySelector('#tkb-od-pick-customer-sort');
         var sel = pickBox.querySelector('#tkb-od-pick-customer');
 
+        pickBox.style.position = 'relative';
+        var suggestBox = pickBox.querySelector('#tkb-od-customer-suggest');
+        if (!suggestBox) {
+          suggestBox = document.createElement('div');
+          suggestBox.id = 'tkb-od-customer-suggest';
+          suggestBox.style.cssText =
+            'display:none;position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:60;' +
+            'max-height:260px;overflow-y:auto;background:#fff;border:1.5px solid #2563eb;' +
+            'border-radius:10px;box-shadow:0 12px 28px rgba(15,23,42,.18);padding:4px;';
+          pickBox.appendChild(suggestBox);
+        }
+
+        var activeSuggestIdx = -1;
+        var currentSuggestMatches = [];
+
+        function applyPickedCustomer(found) {
+          if (!found) return;
+          if (sel) sel.value = String(found._pickKey);
+          byId('tkb-od-edit-name').value = decodeEntities(found.name || '');
+          byId('tkb-od-edit-phone').value = formatPhone(found.phone || '');
+          byId('tkb-od-edit-email').value = decodeEntities(found.email || '');
+          byId('tkb-od-edit-note').value = decodeEntities(found.address || found.note || '');
+          hideCustomerSuggest();
+        }
+
+        function hideCustomerSuggest() {
+          activeSuggestIdx = -1;
+          currentSuggestMatches = [];
+          if (suggestBox) {
+            suggestBox.style.display = 'none';
+            suggestBox.innerHTML = '';
+          }
+        }
+
+        function renderCustomerSuggest(matches, rawQuery) {
+          if (!suggestBox) return;
+          var q = String(rawQuery || '').trim();
+          var digits = q.replace(/\D/g, '');
+          var shouldShow = q.length >= 3 || digits.length >= 3;
+          if (!shouldShow) {
+            hideCustomerSuggest();
+            return;
+          }
+          currentSuggestMatches = matches.slice(0, 12);
+          activeSuggestIdx = currentSuggestMatches.length ? 0 : -1;
+
+          if (!currentSuggestMatches.length) {
+            suggestBox.innerHTML = '<div style="padding:10px 12px;font-size:12.5px;color:#64748b;">Không tìm thấy khách hàng khớp "' + esc(q) + '".</div>';
+            suggestBox.style.display = 'block';
+            return;
+          }
+
+          suggestBox.innerHTML = currentSuggestMatches.map(function (c, idx) {
+            var tag = c.isSaved ? 'Danh bạ' : 'Đơn cũ';
+            var sub = [formatPhone(c.phone), c.email].filter(Boolean).join(' · ') || 'Không có SĐT';
+            var activeBg = idx === activeSuggestIdx ? 'background:#eff6ff;border-color:#93c5fd;' : 'background:#fff;border-color:transparent;';
+            return '<button type="button" data-suggest-idx="' + idx + '" style="' + activeBg + 'display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;text-align:left;padding:8px 10px;border:1px solid transparent;border-radius:8px;cursor:pointer;">' +
+              '<span style="display:flex;flex-direction:column;min-width:0;">' +
+                '<strong style="font-size:13px;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(c.name || 'Khách lẻ') + '</strong>' +
+                '<span style="font-size:11.5px;color:#475569;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(sub) + '</span>' +
+              '</span>' +
+              '<span style="flex-shrink:0;font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:999px;background:' + (c.isSaved ? '#dbeafe;color:#1d4ed8' : '#f1f5f9;color:#475569') + ';">' + tag + '</span>' +
+            '</button>';
+          }).join('');
+          suggestBox.style.display = 'block';
+        }
+
         function rebuildCustomerPickerOptions() {
           if (!sel) return;
           var pool = pickBox._pool || pickerPool;
           var currentVal = sel.value;
-          var q = (searchInp && searchInp.value || '').trim().toLowerCase();
+          var rawQ = (searchInp && searchInp.value || '').trim();
+          var q = rawQ.toLowerCase();
+          var qDigits = rawQ.replace(/\D/g, '');
           var mode = sortSel ? sortSel.value : 'name_asc';
-          var list = pool.slice().filter(function (c) {
+
+          var matches = pool.slice().filter(function (c) {
             if (!q) return true;
             var hay = [c.name, c.phone, c.email, c.id].join(' ').toLowerCase();
-            return hay.indexOf(q) !== -1 || String(c._pickKey) === String(currentVal);
+            var phoneDigits = String(c.phone || '').replace(/\D/g, '');
+            var textHit = hay.indexOf(q) !== -1;
+            var digitHit = qDigits.length >= 1 && phoneDigits.indexOf(qDigits) !== -1;
+            return textHit || digitHit;
           });
-          list.sort(function (a, b) {
+
+          matches.sort(function (a, b) {
             if (mode === 'name_desc') return String(b.name || '').localeCompare(String(a.name || ''), 'vi');
             if (mode === 'recent') return String(b._pickKey || '').localeCompare(String(a._pickKey || ''));
             return String(a.name || '').localeCompare(String(b.name || ''), 'vi');
           });
-          sel.innerHTML = '<option value="">-- Khách mới (nhập bên dưới) hoặc chọn khách cũ (' + list.length + ') --</option>' +
+
+          var list = matches.slice();
+          if (currentVal && !list.some(function (c) { return String(c._pickKey) === String(currentVal); })) {
+            var selectedObj = pool.find(function (c) { return String(c._pickKey) === String(currentVal); });
+            if (selectedObj) list.unshift(selectedObj);
+          }
+
+          sel.innerHTML = '<option value="">-- Khách mới (nhập bên dưới) hoặc chọn khách cũ (' + matches.length + ') --</option>' +
             list.map(function (c) {
               var tag = c.isSaved ? '' : ' [từ đơn cũ]';
               return '<option value="' + esc(c._pickKey) + '">' + esc((c.name || '') + (c.phone ? ' · ' + c.phone : '') + tag) + '</option>';
             }).join('');
           if (currentVal) sel.value = currentVal;
+
+          renderCustomerSuggest(matches, rawQ);
         }
 
-        if (searchInp) searchInp.addEventListener('input', rebuildCustomerPickerOptions);
+        if (searchInp) {
+          searchInp.addEventListener('input', rebuildCustomerPickerOptions);
+          searchInp.addEventListener('focus', function () {
+            var rawQ = (searchInp.value || '').trim();
+            if (rawQ.length >= 3 || rawQ.replace(/\D/g, '').length >= 3) rebuildCustomerPickerOptions();
+          });
+          searchInp.addEventListener('keydown', function (e) {
+            if (!suggestBox || suggestBox.style.display === 'none' || !currentSuggestMatches.length) return;
+            if (e.key === 'ArrowDown') {
+              e.preventDefault();
+              activeSuggestIdx = (activeSuggestIdx + 1) % currentSuggestMatches.length;
+              renderCustomerSuggest(currentSuggestMatches, searchInp.value);
+            } else if (e.key === 'ArrowUp') {
+              e.preventDefault();
+              activeSuggestIdx = (activeSuggestIdx - 1 + currentSuggestMatches.length) % currentSuggestMatches.length;
+              renderCustomerSuggest(currentSuggestMatches, searchInp.value);
+            } else if (e.key === 'Enter' && activeSuggestIdx >= 0) {
+              e.preventDefault();
+              applyPickedCustomer(currentSuggestMatches[activeSuggestIdx]);
+            } else if (e.key === 'Escape') {
+              hideCustomerSuggest();
+            }
+          });
+        }
+        suggestBox.addEventListener('mousedown', function (e) {
+          var btn = e.target.closest('[data-suggest-idx]');
+          if (!btn) return;
+          e.preventDefault();
+          var idx = parseInt(btn.getAttribute('data-suggest-idx'), 10);
+          if (currentSuggestMatches[idx]) applyPickedCustomer(currentSuggestMatches[idx]);
+        });
+        document.addEventListener('click', function (e) {
+          if (!pickBox.contains(e.target)) hideCustomerSuggest();
+        });
         if (sortSel) sortSel.addEventListener('change', rebuildCustomerPickerOptions);
         if (sel) {
           sel.addEventListener('change', function () {
             var pool = pickBox._pool || pickerPool;
             var found = pool.find(function (c) { return String(c._pickKey) === String(sel.value); });
-            if (!found) return;
-            byId('tkb-od-edit-name').value = decodeEntities(found.name || '');
-            byId('tkb-od-edit-phone').value = formatPhone(found.phone || '');
-            byId('tkb-od-edit-email').value = decodeEntities(found.email || '');
-            byId('tkb-od-edit-note').value = decodeEntities(found.address || found.note || '');
+            if (found) applyPickedCustomer(found);
           });
         }
         pickBox._rebuild = rebuildCustomerPickerOptions;
+        pickBox._hideSuggest = hideCustomerSuggest;
       }
     }
     if (pickBox) {
       pickBox._pool = pickerPool;
-      pickBox.style.display = 'flex';
+      pickBox.style.display = 'grid';
+      if (typeof pickBox._hideSuggest === 'function') pickBox._hideSuggest();
       if (typeof pickBox._rebuild === 'function') pickBox._rebuild();
     }
 
