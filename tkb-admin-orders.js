@@ -1436,7 +1436,8 @@
 
       topBar.querySelector('#tkb-cus-ext-add').addEventListener('click', function (e) {
         e.preventDefault();
-        try { openCustomerEditor(null, null); }
+        if (!requireAdmin()) return;
+        try { openCreateCustomerForm(); }
         catch (err) { setMsg('error', 'Không mở được form thêm khách hàng: ' + (err && err.message || err)); }
       });
       topBar.querySelector('#tkb-cus-ext-delete').addEventListener('click', function () {
@@ -3389,16 +3390,24 @@
     if(host){var btn=document.createElement('button');btn.type='button';btn.className='tkb-manual-trigger';btn.textContent='+ Tạo đơn';btn.onclick=function(){openCreateOrderForm();};host.appendChild(btn);}
     if(elCusSearch && elCusSearch.parentElement){ensureCustomerActionsAndBulkBar();}
   }
-  function closeManual(){ if(manualModal){manualModal.style.display='none';manualModal.innerHTML='';} }
+  function closeManual(){ if(manualModal){manualModal.style.setProperty('display','none','important');manualModal.innerHTML='';} }
   function modalShell(title,html){
     manualModal.innerHTML='<div class="tm-panel"><h2>'+esc(title)+'</h2>'+html+'<p class="tm-error" role="alert"></p></div>';
-    manualModal.style.display='flex';
+    manualModal.style.setProperty('display','flex','important');
+    manualModal.style.setProperty('z-index','2147483647','important');
+    manualModal.style.setProperty('visibility','visible','important');
+    manualModal.style.setProperty('opacity','1','important');
   }
   function modalError(e){var el=manualModal.querySelector('.tm-error');if(el)el.textContent=e.message||String(e);}
   function field(label,name,value,type){return '<label>'+esc(label)+'<input name="'+name+'" type="'+(type||'text')+'" value="'+esc(value||'')+'"></label>';}
   function ensureManualModal() {
+    if (!manualModal) {
+      manualModal = byId('tkb-manual-modal');
+    }
     if (!manualModal || !manualModal.parentNode) {
       installManualUI();
+    } else if (manualModal.parentNode !== document.body) {
+      document.body.appendChild(manualModal);
     }
     return manualModal;
   }
@@ -3410,6 +3419,7 @@
     modalShell(c.id?'Sửa khách hàng':'Thêm khách hàng',
       field('Họ tên *','name',c.name)+field('Số điện thoại *','phone',c.phone,'tel')+field('Email','email',c.email,'email')+field('Địa chỉ','address',c.address)+field('Ghi chú','note',c.note)+
       '<div class="tm-actions"><button type="button" class="tm-primary" data-save>Lưu khách hàng</button><button type="button" data-close>Hủy</button></div>');
+    try { var firstInp = manualModal.querySelector('[name="name"]'); if (firstInp) firstInp.focus(); } catch (e) {}
     manualModal.querySelector('[data-close]').onclick=function(){if(done)done(null);else closeManual();};
     manualModal.querySelector('[data-save]').onclick=function(){
       var btn=this, data={id:c.id||''};
@@ -3595,10 +3605,11 @@
       else sec.insertBefore(box, sec.firstChild);
     }
 
-    var isEdit = Boolean(editable);
+    var isCreate = Boolean(customer._isCreate);
+    var isEdit = Boolean(editable) || isCreate;
     var inpStyle = 'width:100%;padding:9px 11px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;font-size:13.5px;box-sizing:border-box;';
     var roStyle = 'background:#f1f5f9 !important;border-color:#e2e8f0 !important;color:#0f172a;';
-    var canDelete = Boolean(customer.id || customer.uid || customer.phone);
+    var canDelete = !isCreate && Boolean(customer.id || customer.uid || customer.phone);
 
     box.style.borderColor = isEdit ? '#93c5fd' : '#cbd5e1';
     box.style.background = isEdit ? '#f0f7ff' : '#f8fafc';
@@ -3607,8 +3618,8 @@
       '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;border-bottom:1px solid #cbd5e1;padding-bottom:12px;margin-bottom:14px;">' +
         '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">' +
           '<button type="button" id="tkb-cd-back-btn" style="padding:7px 12px;border:1px solid #cbd5e1;background:#fff;color:#334155;border-radius:8px;font-weight:700;cursor:pointer;">← Danh sách</button>' +
-          '<strong style="font-size:16px;color:#0f172a;">' + esc(customer.name || 'Khách lẻ') + '</strong>' +
-          '<span style="padding:3px 10px;border-radius:999px;font-size:11.5px;font-weight:700;background:' + (isEdit ? '#dbeafe;color:#1d4ed8' : '#e2e8f0;color:#475569') + ';">' + (isEdit ? 'Đang sửa' : 'Chi tiết khách hàng') + '</span>' +
+          '<strong style="font-size:16px;color:#0f172a;">' + esc(isCreate ? 'Thêm khách hàng mới' : (customer.name || 'Khách lẻ')) + '</strong>' +
+          '<span style="padding:3px 10px;border-radius:999px;font-size:11.5px;font-weight:700;background:' + (isEdit ? '#dbeafe;color:#1d4ed8' : '#e2e8f0;color:#475569') + ';">' + (isCreate ? 'Tạo mới' : (isEdit ? 'Đang sửa' : 'Chi tiết khách hàng')) + '</span>' +
         '</div>' +
         '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
           '<span id="tkb-cd-form-msg" style="font-size:12.5px;font-weight:700;"></span>' +
@@ -3659,7 +3670,10 @@
     }
     var cancelEditBtn = byId('tkb-cd-cancel-edit');
     if (cancelEditBtn) {
-      cancelEditBtn.onclick = function () { renderCustomerUnifiedForm(customer, false); };
+      cancelEditBtn.onclick = function () {
+        if (isCreate) emitShowSection('customers', 'customers', true, 'customers');
+        else renderCustomerUnifiedForm(customer, false);
+      };
     }
     var delBtn = byId('tkb-cd-delete-btn');
     if (delBtn) {
@@ -3742,6 +3756,44 @@
     hideDuplicateCustomerDetailCards();
   }
 
+  function openCreateCustomerForm() {
+    if (!requireAdmin()) return;
+    var draft = {
+      id: '',
+      key: '',
+      name: '',
+      phone: '',
+      email: '',
+      uid: '',
+      userEmail: '',
+      address: '',
+      note: '',
+      orderCount: 0,
+      spent: 0,
+      _isCreate: true
+    };
+    activeCustomerKey = '';
+    setTextClean(elCdName, 'Thêm khách hàng mới');
+    if (elCdRank) elCdRank.innerHTML = '';
+    setTextClean(elCdOrders, '0');
+    setTextClean(elCdSpent, money(0));
+    setTextClean(elCdPhone, '--');
+    setTextClean(elCdEmail, '--');
+    setTextClean(elCdUid, '--');
+    setTextClean(elCdUserEmail, '--');
+    if (elCdHistoryCount) setTextClean(elCdHistoryCount, '0 đơn');
+    if (elCdHistoryTbody) elCdHistoryTbody.innerHTML = '<tr><td colspan="5">Khách hàng mới chưa có lịch sử đơn hàng.</td></tr>';
+
+    renderCustomerUnifiedForm(draft, true);
+    emitShowSection('customer-detail', 'customers', false, 'customers');
+    var box = byId('tkb-cd-unified-form');
+    if (box) {
+      try { box.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) {}
+      var nameInp = byId('tkb-cd-edit-name');
+      if (nameInp) { try { nameInp.focus(); } catch (e) {} }
+    }
+  }
+
   function openCustomerInlineEditor(customer) {
     renderCustomerUnifiedForm(customer, true);
     var box = byId('tkb-cd-unified-form');
@@ -3762,6 +3814,8 @@
     editOrder: function (code) { renderOrderDetail(code, true, true); },
     deleteOrder: function (code) { deleteOrderByCode(code); },
     openCustomer: function (key, updateHash) { renderCustomerDetail(key, updateHash); },
+    openCustomerEditor: function (customer, done) { openCustomerEditor(customer, done); },
+    createCustomer: openCreateCustomerForm,
     hasOrders: function () { return allOrders.length > 0; },
     syncOverview: syncOverview
   };
