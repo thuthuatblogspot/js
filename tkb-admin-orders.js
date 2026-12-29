@@ -1870,29 +1870,53 @@
     saveBtns.forEach(function (btn) { btn.disabled = true; btn.textContent = 'Đang tạo...'; });
     if (msgEl) { msgEl.style.color = '#1d4ed8'; setTextClean(msgEl, 'Đang tạo đơn hàng...'); }
 
-    var payload = {
-      action: 'createManualOrder',
-      order: {
-        customerId: customerId,
-        customerName: customerName,
-        phone: phone,
-        email: email,
-        note: note,
-        internalNote: internalNote,
-        paymentMethod: paymentMethod,
-        paymentStatus: paymentStatus,
-        shippingFee: calc.ship,
-        discount: calc.discount,
-        status: status,
-        subtotal: calc.subtotal,
-        total: calc.total,
-        totalQuantity: calc.totalQty,
-        items: items,
-        customer: { name: customerName, phone: phone, email: email, note: note }
-      }
-    };
+    var customerPromise = customerId
+      ? Promise.resolve(customerId)
+      : callOrderApi({
+          action: 'saveCustomer',
+          customer: {
+            name: customerName,
+            phone: phone,
+            email: email,
+            address: note,
+            note: internalNote || note
+          }
+        }).then(function (cusRes) {
+          var createdId = (cusRes && (cusRes.customerId || cusRes.id || (cusRes.customer && cusRes.customer.id))) || '';
+          if (!createdId) {
+            throw new Error('Không tạo được hồ sơ khách hàng mới.');
+          }
+          return loadSavedCustomers().then(function () {
+            var sel = byId('tkb-od-pick-customer');
+            if (sel) sel.value = createdId;
+            return createdId;
+          });
+        });
 
-    callOrderApi(payload).then(function (res) {
+    customerPromise.then(function (resolvedCustomerId) {
+      var payload = {
+        action: 'createManualOrder',
+        order: {
+          customerId: resolvedCustomerId,
+          customerName: customerName,
+          phone: phone,
+          email: email,
+          note: note,
+          internalNote: internalNote,
+          paymentMethod: paymentMethod,
+          paymentStatus: paymentStatus,
+          shippingFee: calc.ship,
+          discount: calc.discount,
+          status: status,
+          subtotal: calc.subtotal,
+          total: calc.total,
+          totalQuantity: calc.totalQty,
+          items: items,
+          customer: { id: resolvedCustomerId, name: customerName, phone: phone, email: email, note: note }
+        }
+      };
+      return callOrderApi(payload);
+    }).then(function (res) {
       if (!isAuthorized()) return;
       saveBtns.forEach(function (btn) { btn.disabled = false; btn.textContent = 'Tạo đơn'; });
       isCreatingOrderForm = false;
