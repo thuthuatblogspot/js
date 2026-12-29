@@ -15,10 +15,16 @@
   var COLLAPSE_KEY = 'tkb_adm_sidebar_collapsed_' + BLOG_ID;
   var LABEL_VI_KEY = 'tkb_adm_label_vi_' + BLOG_ID;
   var DRAFT_LABELS_KEY = 'tkb_adm_draft_labels_' + BLOG_ID;
+  var BLOG_SETTINGS_KEY = 'tkb_adm_blog_settings_' + BLOG_ID;
 
   var SHARED_BLOG_INFO_KEY = 'tkb_shared_blog_info_' + BLOG_ID;
   var SHARED_BLOG_INFO_TTL = 5 * 60 * 1000;
   var DEFAULT_BLOG_DESC = 'Thiết kế Blogspot - Chia sẻ giao diện, thủ thuật và giải pháp web';
+  var DEFAULT_ROBOTS_TXT =
+    'User-agent: *\n' +
+    'Disallow: /search\n' +
+    'Allow: /\n\n' +
+    'Sitemap: ' + BLOG_BASE_URL + '/sitemap.xml';
 
   var COPY_DEFAULT_HTML = '&#128203; Sao chép UID';
   var COPY_DONE_HTML = '&#10003; Đã sao chép UID';
@@ -169,6 +175,15 @@
       .replace(/"/g, '&quot;');
   }
 
+  function escXml(v) {
+    return decodeEntities(v == null ? '' : String(v))
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&apos;');
+  }
+
   function setTextClean(node, text) {
     if (node) node.textContent = decodeEntities(text).replace(/&amp;#8363;|&#8363;/gi, '\u20ab');
   }
@@ -239,6 +254,63 @@
       if (ok) return true;
     } catch (e) {}
     return Boolean(window.prompt('Sao chép giá trị:', text));
+  }
+
+  /* Blog Settings (Pagination, Language, Description, Robots) */
+  function loadBlogSettings() {
+    var defaults = {
+      pageSize: FEED_PAGE_SIZE,
+      locale: blogMeta.locale || 'vi',
+      description: blogMeta.description || DEFAULT_BLOG_DESC,
+      robotsMeta: 'index, follow',
+      robotsTxt: DEFAULT_ROBOTS_TXT
+    };
+    try {
+      var raw = localStorage.getItem(BLOG_SETTINGS_KEY);
+      if (!raw) return defaults;
+      var parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object') return defaults;
+      var ps = parseInt(parsed.pageSize, 10);
+      return {
+        pageSize: isFinite(ps) && ps >= 5 && ps <= 100 ? ps : defaults.pageSize,
+        locale: String(parsed.locale || defaults.locale).trim() || 'vi',
+        description: String(parsed.description != null ? parsed.description : defaults.description).trim(),
+        robotsMeta: String(parsed.robotsMeta || defaults.robotsMeta).trim() || 'index, follow',
+        robotsTxt: String(parsed.robotsTxt != null ? parsed.robotsTxt : defaults.robotsTxt)
+      };
+    } catch (e) {
+      return defaults;
+    }
+  }
+
+  function saveBlogSettings(settings) {
+    var ps = parseInt(settings && settings.pageSize, 10);
+    var clean = {
+      pageSize: isFinite(ps) && ps >= 5 && ps <= 100 ? ps : 20,
+      locale: String((settings && settings.locale) || 'vi').trim() || 'vi',
+      description: String((settings && settings.description) != null ? settings.description : '').trim() || DEFAULT_BLOG_DESC,
+      robotsMeta: String((settings && settings.robotsMeta) || 'index, follow').trim() || 'index, follow',
+      robotsTxt: String((settings && settings.robotsTxt) != null ? settings.robotsTxt : DEFAULT_ROBOTS_TXT)
+    };
+    try { localStorage.setItem(BLOG_SETTINGS_KEY, JSON.stringify(clean)); } catch (e) {}
+    return clean;
+  }
+
+  function applyBlogSettings(settings) {
+    var s = settings || loadBlogSettings();
+    FEED_PAGE_SIZE = s.pageSize;
+    Object.keys(feedState).forEach(function (key) {
+      feedState[key].pageSize = s.pageSize;
+      var sizeSel = document.getElementById(feedState[key].sizeId);
+      if (sizeSel) sizeSel.value = String(s.pageSize);
+    });
+    labelState.pageSize = s.pageSize;
+    var lblSizeSel = document.getElementById(labelState.sizeId);
+    if (lblSizeSel) lblSizeSel.value = String(s.pageSize);
+
+    if (s.locale) blogMeta.locale = s.locale;
+    if (s.description) blogMeta.description = s.description;
+    renderBlogFields();
   }
 
   /* Vietnamese translation map */
@@ -332,12 +404,18 @@
     var fallbackDesc = (metaDesc && metaDesc.getAttribute('content')) || DEFAULT_BLOG_DESC;
     var desc = rawDesc || (blogMeta.description && blogMeta.description !== DEFAULT_BLOG_DESC ? blogMeta.description : fallbackDesc);
 
+    var savedSettings = null;
+    try {
+      var sRaw = localStorage.getItem(BLOG_SETTINGS_KEY);
+      if (sRaw) savedSettings = JSON.parse(sRaw);
+    } catch (e) {}
+
     blogMeta = {
       id: info.id || BLOG_ID,
       title: info.name || info.title || blogMeta.title,
-      description: desc,
+      description: (savedSettings && savedSettings.description) ? savedSettings.description : desc,
       url: info.url || blogMeta.url,
-      locale: info.locale || blogMeta.locale,
+      locale: (savedSettings && savedSettings.locale) ? savedSettings.locale : (info.locale || blogMeta.locale),
       published: info.published ? fmtDate(info.published) : blogMeta.published,
       updated: info.updated || blogMeta.updated
     };
@@ -408,9 +486,10 @@
     }
   }
 
-  /* Blog Data Export & Action Bar */
+  /* Blog Data Export (JSON & XML) + Settings Panel */
   function buildBlogExportPayload() {
     var labelsData = getPostLabelsData({ sort: true });
+    var settings = loadBlogSettings();
     return {
       exportedAt: new Date().toISOString(),
       blogId: BLOG_ID,
@@ -423,6 +502,7 @@
         published: blogMeta.published,
         updated: blogMeta.updated
       },
+      settings: settings,
       totals: {
         posts: feedState.posts.total || feedState.posts.items.length,
         pages: feedState.pages.total || feedState.pages.items.length,
@@ -439,81 +519,294 @@
     };
   }
 
-  function downloadBlogDataJson() {
-    if (!requireAdmin(true)) return;
-    var payload = buildBlogExportPayload();
-    var jsonStr = JSON.stringify(payload, null, 2);
-    var blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
+  function buildBlogExportXml(payload) {
+    var p = payload || buildBlogExportPayload();
+    var lines = [];
+    lines.push('<?xml version="1.0" encoding="UTF-8"?>');
+    lines.push('<blogExport exportedAt="' + escXml(p.exportedAt) + '" blogId="' + escXml(p.blogId) + '">');
+
+    lines.push('  <blogMeta>');
+    lines.push('    <id>' + escXml(p.blogMeta.id) + '</id>');
+    lines.push('    <title>' + escXml(p.blogMeta.title) + '</title>');
+    lines.push('    <description>' + escXml(p.blogMeta.description) + '</description>');
+    lines.push('    <url>' + escXml(p.blogMeta.url) + '</url>');
+    lines.push('    <locale>' + escXml(p.blogMeta.locale) + '</locale>');
+    lines.push('    <published>' + escXml(p.blogMeta.published) + '</published>');
+    lines.push('    <updated>' + escXml(p.blogMeta.updated) + '</updated>');
+    lines.push('  </blogMeta>');
+
+    lines.push('  <settings>');
+    lines.push('    <pageSize>' + escXml(p.settings.pageSize) + '</pageSize>');
+    lines.push('    <locale>' + escXml(p.settings.locale) + '</locale>');
+    lines.push('    <description>' + escXml(p.settings.description) + '</description>');
+    lines.push('    <robotsMeta>' + escXml(p.settings.robotsMeta) + '</robotsMeta>');
+    lines.push('    <robotsTxt>' + escXml(p.settings.robotsTxt) + '</robotsTxt>');
+    lines.push('  </settings>');
+
+    lines.push('  <totals>');
+    lines.push('    <posts>' + escXml(p.totals.posts) + '</posts>');
+    lines.push('    <pages>' + escXml(p.totals.pages) + '</pages>');
+    lines.push('    <comments>' + escXml(p.totals.comments) + '</comments>');
+    lines.push('    <labels>' + escXml(p.totals.labels) + '</labels>');
+    lines.push('  </totals>');
+
+    lines.push('  <labels>');
+    (p.labels || []).forEach(function (lbl) {
+      var vi = (p.labelTranslationsVi && p.labelTranslationsVi[lbl.label]) || '';
+      lines.push('    <label count="' + escXml(lbl.count) + '" draft="' + (lbl.isDraft ? 'true' : 'false') + '">');
+      lines.push('      <name>' + escXml(lbl.label) + '</name>');
+      lines.push('      <vi>' + escXml(vi) + '</vi>');
+      lines.push('      <url>' + escXml(lbl.url) + '</url>');
+      lines.push('      <latestPublished>' + escXml(lbl.latestPublished || '') + '</latestPublished>');
+      lines.push('    </label>');
+    });
+    lines.push('  </labels>');
+
+    lines.push('  <posts>');
+    (p.feeds.posts || []).forEach(function (it) {
+      lines.push('    <post id="' + escXml(it.id) + '">');
+      lines.push('      <title>' + escXml(it.title) + '</title>');
+      lines.push('      <author>' + escXml(it.author) + '</author>');
+      lines.push('      <url>' + escXml(it.url) + '</url>');
+      lines.push('      <published>' + escXml(it.published) + '</published>');
+      lines.push('      <thumb>' + escXml(it.thumb || '') + '</thumb>');
+      lines.push('      <summary>' + escXml(it.summary || '') + '</summary>');
+      lines.push('      <categories>');
+      (it.labels || []).forEach(function (c) {
+        lines.push('        <category>' + escXml(c) + '</category>');
+      });
+      lines.push('      </categories>');
+      lines.push('    </post>');
+    });
+    lines.push('  </posts>');
+
+    lines.push('  <pages>');
+    (p.feeds.pages || []).forEach(function (it) {
+      lines.push('    <page id="' + escXml(it.id) + '">');
+      lines.push('      <title>' + escXml(it.title) + '</title>');
+      lines.push('      <url>' + escXml(it.url) + '</url>');
+      lines.push('      <published>' + escXml(it.published) + '</published>');
+      lines.push('      <summary>' + escXml(it.summary || '') + '</summary>');
+      lines.push('    </page>');
+    });
+    lines.push('  </pages>');
+
+    lines.push('  <comments>');
+    (p.feeds.comments || []).forEach(function (it) {
+      lines.push('    <comment id="' + escXml(it.id) + '">');
+      lines.push('      <author>' + escXml(it.author) + '</author>');
+      lines.push('      <url>' + escXml(it.url) + '</url>');
+      lines.push('      <published>' + escXml(it.published) + '</published>');
+      lines.push('      <summary>' + escXml(it.summary || '') + '</summary>');
+      lines.push('    </comment>');
+    });
+    lines.push('  </comments>');
+
+    lines.push('</blogExport>');
+    return lines.join('\n');
+  }
+
+  function triggerFileDownload(content, filename, mimeType) {
+    var blob = new Blob([content], { type: mimeType });
     var url = URL.createObjectURL(blob);
-    var stamp = new Date().toISOString().slice(0, 10);
     var a = document.createElement('a');
     a.href = url;
-    a.download = 'tkb-blog-data-' + BLOG_ID + '-' + stamp + '.json';
+    a.download = filename;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
     setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
-    setMsg('success', 'Đã tải file dữ liệu blog (JSON).');
+  }
+
+  function downloadBlogDataJson() {
+    if (!requireAdmin(true)) return;
+    var payload = buildBlogExportPayload();
+    var stamp = new Date().toISOString().slice(0, 10);
+    triggerFileDownload(
+      JSON.stringify(payload, null, 2),
+      'tkb-blog-data-' + BLOG_ID + '-' + stamp + '.json',
+      'application/json;charset=utf-8'
+    );
+    setMsg('success', 'Đã tải file dữ liệu blog (.json).');
+  }
+
+  function downloadBlogDataXml() {
+    if (!requireAdmin(true)) return;
+    var payload = buildBlogExportPayload();
+    var stamp = new Date().toISOString().slice(0, 10);
+    triggerFileDownload(
+      buildBlogExportXml(payload),
+      'tkb-blog-data-' + BLOG_ID + '-' + stamp + '.xml',
+      'application/xml;charset=utf-8'
+    );
+    setMsg('success', 'Đã tải file dữ liệu blog (.xml).');
   }
 
   function injectBlogActionBar() {
     var sec = sections.blog;
-    if (!sec || document.getElementById('tkb-blog-action-bar')) return;
+    if (!sec) return;
     var card = sec.querySelector('.tkb-card') || sec;
 
-    var bar = document.createElement('div');
-    bar.id = 'tkb-blog-action-bar';
-    bar.className = 'tkb-filters';
-    bar.style.cssText = 'margin-bottom:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;';
-    bar.innerHTML =
-      '<button type="button" id="tkb-blog-reload-btn" class="tkb-btn tkb-btn-sm">Tải lại thông tin</button>' +
-      '<button type="button" id="tkb-blog-load-feeds-btn" class="tkb-btn tkb-btn-sm">Tải đủ feed</button>' +
-      '<button type="button" id="tkb-blog-download-btn" class="tkb-btn tkb-btn-primary tkb-btn-sm">Tải dữ liệu blog (JSON)</button>';
+    if (!document.getElementById('tkb-blog-action-bar')) {
+      var bar = document.createElement('div');
+      bar.id = 'tkb-blog-action-bar';
+      bar.className = 'tkb-filters';
+      bar.style.cssText = 'margin-bottom:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;';
+      bar.innerHTML =
+        '<button type="button" id="tkb-blog-reload-btn" class="tkb-btn tkb-btn-sm">Tải lại thông tin</button>' +
+        '<button type="button" id="tkb-blog-load-feeds-btn" class="tkb-btn tkb-btn-sm">Tải đủ feed</button>' +
+        '<button type="button" id="tkb-blog-download-btn" class="tkb-btn tkb-btn-primary tkb-btn-sm">Tải JSON (.json)</button>' +
+        '<button type="button" id="tkb-blog-download-xml-btn" class="tkb-btn tkb-btn-primary tkb-btn-sm">Tải XML (.xml)</button>';
 
-    card.insertBefore(bar, card.firstChild);
+      card.insertBefore(bar, card.firstChild);
 
-    var reloadBtn = document.getElementById('tkb-blog-reload-btn');
-    var loadFeedsBtn = document.getElementById('tkb-blog-load-feeds-btn');
-    var downloadBtn = document.getElementById('tkb-blog-download-btn');
+      var reloadBtn = document.getElementById('tkb-blog-reload-btn');
+      var loadFeedsBtn = document.getElementById('tkb-blog-load-feeds-btn');
+      var downloadBtn = document.getElementById('tkb-blog-download-btn');
+      var downloadXmlBtn = document.getElementById('tkb-blog-download-xml-btn');
 
-    if (reloadBtn) {
-      reloadBtn.addEventListener('click', function () {
-        if (!requireAdmin(true)) return;
-        reloadBtn.disabled = true;
-        reloadBtn.textContent = 'Đang tải...';
-        loadSharedBlogInfoForAdmin(true).then(function () {
-          if (isAuthorized()) renderBlogFields();
-          setMsg('success', 'Đã cập nhật thông tin blog.');
-        }).finally(function () {
-          reloadBtn.disabled = false;
-          reloadBtn.textContent = 'Tải lại thông tin';
+      if (reloadBtn) {
+        reloadBtn.addEventListener('click', function () {
+          if (!requireAdmin(true)) return;
+          reloadBtn.disabled = true;
+          reloadBtn.textContent = 'Đang tải...';
+          loadSharedBlogInfoForAdmin(true).then(function () {
+            if (isAuthorized()) renderBlogFields();
+            setMsg('success', 'Đã cập nhật thông tin blog.');
+          }).finally(function () {
+            reloadBtn.disabled = false;
+            reloadBtn.textContent = 'Tải lại thông tin';
+          });
         });
-      });
+      }
+
+      if (loadFeedsBtn) {
+        loadFeedsBtn.addEventListener('click', function () {
+          if (!requireAdmin(true)) return;
+          loadFeedsBtn.disabled = true;
+          loadFeedsBtn.textContent = 'Đang tải feed...';
+          Promise.all([
+            fetchFeedBatch('posts', true),
+            fetchFeedBatch('pages', true),
+            fetchFeedBatch('comments', true)
+          ]).then(function () {
+            renderBlogFields();
+            setMsg('success', 'Đã tải xong dữ liệu bài viết, trang và bình luận.');
+          }).finally(function () {
+            loadFeedsBtn.disabled = false;
+            loadFeedsBtn.textContent = 'Tải đủ feed';
+          });
+        });
+      }
+
+      if (downloadBtn) {
+        downloadBtn.addEventListener('click', function () {
+          downloadBlogDataJson();
+        });
+      }
+      if (downloadXmlBtn) {
+        downloadXmlBtn.addEventListener('click', function () {
+          downloadBlogDataXml();
+        });
+      }
     }
 
-    if (loadFeedsBtn) {
-      loadFeedsBtn.addEventListener('click', function () {
-        if (!requireAdmin(true)) return;
-        loadFeedsBtn.disabled = true;
-        loadFeedsBtn.textContent = 'Đang tải feed...';
-        Promise.all([
-          fetchFeedBatch('posts', true),
-          fetchFeedBatch('pages', true),
-          fetchFeedBatch('comments', true)
-        ]).then(function () {
-          renderBlogFields();
-          setMsg('success', 'Đã tải xong dữ liệu bài viết, trang và bình luận.');
-        }).finally(function () {
-          loadFeedsBtn.disabled = false;
-          loadFeedsBtn.textContent = 'Tải đủ feed';
-        });
-      });
-    }
+    if (!document.getElementById('tkb-blog-settings-card')) {
+      var s = loadBlogSettings();
+      var settingsCard = document.createElement('div');
+      settingsCard.id = 'tkb-blog-settings-card';
+      settingsCard.className = 'tkb-card';
+      settingsCard.style.cssText = 'margin-top:14px;';
+      settingsCard.innerHTML =
+        '<h3 style="margin:0 0 12px;font-size:16px;">Cài đặt blog</h3>' +
+        '<form id="tkb-blog-settings-form" style="display:flex;flex-direction:column;gap:12px;">' +
+          '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;">' +
+            '<label style="display:flex;flex-direction:column;gap:4px;font-size:13px;">' +
+              '<span>Phân trang mặc định (mục / trang)</span>' +
+              '<select id="tkb-set-pagesize">' +
+                '<option value="10">10</option>' +
+                '<option value="20">20</option>' +
+                '<option value="30">30</option>' +
+                '<option value="50">50</option>' +
+                '<option value="100">100</option>' +
+              '</select>' +
+            '</label>' +
+            '<label style="display:flex;flex-direction:column;gap:4px;font-size:13px;">' +
+              '<span>Ngôn ngữ (Locale)</span>' +
+              '<select id="tkb-set-locale">' +
+                '<option value="vi">Tiếng Việt (vi)</option>' +
+                '<option value="vi-VN">Tiếng Việt - VN (vi-VN)</option>' +
+                '<option value="en">English (en)</option>' +
+                '<option value="en-US">English - US (en-US)</option>' +
+              '</select>' +
+            '</label>' +
+            '<label style="display:flex;flex-direction:column;gap:4px;font-size:13px;">' +
+              '<span>Meta Robots</span>' +
+              '<select id="tkb-set-robots-meta">' +
+                '<option value="index, follow">index, follow</option>' +
+                '<option value="noindex, follow">noindex, follow</option>' +
+                '<option value="index, nofollow">index, nofollow</option>' +
+                '<option value="noindex, nofollow">noindex, nofollow</option>' +
+              '</select>' +
+            '</label>' +
+          '</div>' +
+          '<label style="display:flex;flex-direction:column;gap:4px;font-size:13px;">' +
+            '<span>Mô tả blog (Meta Description)</span>' +
+            '<textarea id="tkb-set-desc" rows="2" placeholder="Nhập mô tả blog..." style="resize:vertical;"></textarea>' +
+          '</label>' +
+          '<label style="display:flex;flex-direction:column;gap:4px;font-size:13px;">' +
+            '<span>Robots.txt tùy chỉnh</span>' +
+            '<textarea id="tkb-set-robots-txt" rows="4" style="font-family:monospace;font-size:12px;resize:vertical;"></textarea>' +
+          '</label>' +
+          '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">' +
+            '<button type="submit" class="tkb-btn tkb-btn-primary tkb-btn-sm">Lưu cài đặt</button>' +
+            '<button type="button" id="tkb-set-reset-btn" class="tkb-btn tkb-btn-sm">Khôi phục mặc định</button>' +
+          '</div>' +
+        '</form>';
+      sec.appendChild(settingsCard);
 
-    if (downloadBtn) {
-      downloadBtn.addEventListener('click', function () {
-        downloadBlogDataJson();
-      });
+      var fillForm = function (cfg) {
+        var psEl = document.getElementById('tkb-set-pagesize');
+        var locEl = document.getElementById('tkb-set-locale');
+        var rmEl = document.getElementById('tkb-set-robots-meta');
+        var descEl = document.getElementById('tkb-set-desc');
+        var rtEl = document.getElementById('tkb-set-robots-txt');
+        if (psEl) psEl.value = String(cfg.pageSize || 20);
+        if (locEl) locEl.value = cfg.locale || 'vi';
+        if (rmEl) rmEl.value = cfg.robotsMeta || 'index, follow';
+        if (descEl) descEl.value = cfg.description || DEFAULT_BLOG_DESC;
+        if (rtEl) rtEl.value = cfg.robotsTxt || DEFAULT_ROBOTS_TXT;
+      };
+      fillForm(s);
+
+      var form = document.getElementById('tkb-blog-settings-form');
+      if (form) {
+        form.addEventListener('submit', function (e) {
+          e.preventDefault();
+          if (!requireAdmin(true)) return;
+          var saved = saveBlogSettings({
+            pageSize: (document.getElementById('tkb-set-pagesize') || {}).value,
+            locale: (document.getElementById('tkb-set-locale') || {}).value,
+            robotsMeta: (document.getElementById('tkb-set-robots-meta') || {}).value,
+            description: (document.getElementById('tkb-set-desc') || {}).value,
+            robotsTxt: (document.getElementById('tkb-set-robots-txt') || {}).value
+          });
+          applyBlogSettings(saved);
+          setMsg('success', 'Đã lưu cài đặt blog (phân trang, ngôn ngữ, mô tả, robots).');
+        });
+      }
+
+      var resetBtn = document.getElementById('tkb-set-reset-btn');
+      if (resetBtn) {
+        resetBtn.addEventListener('click', function () {
+          if (!requireAdmin(true)) return;
+          try { localStorage.removeItem(BLOG_SETTINGS_KEY); } catch (e) {}
+          var defaults = loadBlogSettings();
+          fillForm(defaults);
+          applyBlogSettings(defaults);
+          setMsg('info', 'Đã khôi phục cài đặt blog mặc định.');
+        });
+      }
     }
   }
 
@@ -608,7 +901,6 @@
       if (!map[k]) {
         map[k] = Object.assign({ isDraft: true, count: 0 }, drafts[k]);
       } else if (map[k].count > 0) {
-        // Already attached to live posts, remove from draft storage
         removeDraftLabel(k);
       }
     });
@@ -902,7 +1194,6 @@
     if (!targetOld) return Promise.reject(new Error('Thiếu tên nhãn cần xử lý.'));
     if (targetNew !== null && !targetNew) return Promise.reject(new Error('Tên nhãn mới không được để trống.'));
 
-    // Handle pure draft label locally without needing OAuth token
     var drafts = loadDraftLabels();
     var liveMatch = (feedState.posts.items || []).some(function (p) {
       return Array.isArray(p.labels) && p.labels.indexOf(targetOld) !== -1;
@@ -2435,7 +2726,15 @@
         return info;
       });
     },
+    getBlogSettings: loadBlogSettings,
+    saveBlogSettings: function (cfg) {
+      var saved = saveBlogSettings(cfg);
+      applyBlogSettings(saved);
+      return saved;
+    },
     downloadBlogData: downloadBlogDataJson,
+    downloadBlogDataJson: downloadBlogDataJson,
+    downloadBlogDataXml: downloadBlogDataXml,
     setMsg: setMsg,
     destroy: function () {
       observers.forEach(function (obs) { obs.disconnect(); });
@@ -2445,6 +2744,7 @@
   };
 
   pendingDeepLink = parseHashTarget(location.hash);
+  applyBlogSettings(loadBlogSettings());
   renderBlogFields();
   initUserDropdown();
   normalizeToolbarButtons();
