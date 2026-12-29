@@ -610,6 +610,8 @@
   var updatingOrderMap = {};
   var expandedItemsMap = {};
   var selectedMap = {};
+  var cusSelectedMap = {};
+  var cusBulkBusy = false;
   var bulkBusy = false;
   var currentPage = 1;
   var pageSize = 20;
@@ -1314,8 +1316,126 @@
   /* =========================================
      CUSTOMER TABLE
   ========================================= */
+  function ensureCustomerActionsAndBulkBar() {
+    if (!elCusTbody) return;
+    var table = elCusTbody.closest('table');
+    var wrap = table && table.parentElement;
+    if (!wrap || !wrap.parentElement) return;
+    var sec = byId('tkb-sec-customers') || wrap.parentElement;
+
+    var tr = table.querySelector('thead tr');
+    if (tr && !tr.querySelector('[data-cus-check-all-th="1"]')) {
+      var th = document.createElement('th');
+      th.setAttribute('data-cus-check-all-th', '1');
+      th.style.cssText = 'width:42px;text-align:center;';
+      th.innerHTML = '<input type="checkbox" id="tkb-cus-check-all" title="Chọn tất cả khách hàng" style="width:17px;height:17px;cursor:pointer;accent-color:#185c98;" />';
+      tr.insertBefore(th, tr.firstChild);
+    }
+
+    var topBar = byId('tkb-customers-external-actions');
+    if (!topBar) {
+      topBar = document.createElement('div');
+      topBar.id = 'tkb-customers-external-actions';
+      topBar.style.cssText = 'display:flex;justify-content:flex-end;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px auto;';
+      topBar.innerHTML =
+        '<button type="button" id="tkb-cus-ext-delete" style="display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 13px;border-radius:8px;border:1.5px solid #fca5a5;background:#fef2f2;color:#dc2626;font-size:12.5px;font-weight:700;cursor:pointer;">' + SVG_ICONS.del + '<span>Xóa khách hàng</span></button>' +
+        '<button type="button" id="tkb-cus-ext-add" class="tkb-manual-trigger" style="display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 13px;border-radius:8px;">+ Thêm khách hàng</button>';
+      sec.insertBefore(topBar, sec.firstChild);
+
+      topBar.querySelector('#tkb-cus-ext-add').addEventListener('click', function () {
+        openCustomerEditor(null, null);
+      });
+      topBar.querySelector('#tkb-cus-ext-delete').addEventListener('click', function () {
+        applyBulkDeleteCustomers();
+      });
+    }
+
+    var bulkBar = byId('tkb-cus-bulk-bar');
+    if (!bulkBar) {
+      bulkBar = document.createElement('div');
+      bulkBar.id = 'tkb-cus-bulk-bar';
+      bulkBar.style.cssText = 'display:none;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin:8px 0 10px;padding:10px 14px;border-radius:10px;background:#fef2f2;border:1.5px solid #fca5a5;color:#991b1b;font-size:13px;font-weight:700;';
+      bulkBar.innerHTML =
+        '<span>Đã chọn <strong id="tkb-cus-bulk-count">0</strong> khách hàng</span>' +
+        '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
+          '<button type="button" id="tkb-cus-bulk-delete-btn" style="display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 14px;border-radius:8px;border:1.5px solid #b91c1c;background:#dc2626;color:#fff;font-weight:700;cursor:pointer;">' + SVG_ICONS.del + '<span>Xóa đã chọn</span></button>' +
+          '<button type="button" id="tkb-cus-bulk-clear-btn" style="height:34px;padding:0 12px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;color:#334155;font-weight:700;cursor:pointer;">Bỏ chọn</button>' +
+        '</div>';
+      wrap.parentElement.insertBefore(bulkBar, wrap);
+    }
+  }
+
+  function getSelectedCustomerKeys() {
+    return Object.keys(cusSelectedMap).filter(function (k) { return cusSelectedMap[k] && findCustomer(k); });
+  }
+
+  function syncCustomerBulkBar(list) {
+    var keys = getSelectedCustomerKeys();
+    var bar = byId('tkb-cus-bulk-bar');
+    var cnt = byId('tkb-cus-bulk-count');
+    if (cnt) cnt.textContent = keys.length;
+    if (bar) bar.style.display = keys.length ? 'flex' : 'none';
+
+    var extDel = byId('tkb-cus-ext-delete');
+    if (extDel) {
+      extDel.disabled = cusBulkBusy;
+      extDel.style.opacity = cusBulkBusy ? '0.6' : '1';
+      extDel.title = keys.length ? ('Xóa ' + keys.length + ' khách hàng đã chọn') : 'Chọn khách hàng để xóa hàng loạt';
+    }
+
+    var chkAll = byId('tkb-cus-check-all');
+    if (chkAll && Array.isArray(list)) {
+      chkAll.checked = list.length > 0 && list.every(function (c) { return Boolean(cusSelectedMap[c.key]); });
+    }
+  }
+
+  function applyBulkDeleteCustomers() {
+    if (!requireAdmin() || cusBulkBusy) return;
+    var keys = getSelectedCustomerKeys();
+    if (!keys.length) {
+      setMsg('info', 'Vui lòng tick chọn ít nhất 1 khách hàng để xóa.');
+      return;
+    }
+    var targets = keys.map(findCustomer).filter(Boolean);
+    if (!window.confirm('Xóa ' + targets.length + ' khách hàng đã chọn khỏi danh bạ?')) return;
+
+    cusBulkBusy = true;
+    syncCustomerBulkBar([]);
+    setMsg('info', 'Đang xóa ' + targets.length + ' khách hàng...', 0);
+
+    var deleted = 0;
+    var failed = [];
+    var chain = Promise.resolve();
+    targets.forEach(function (c) {
+      chain = chain.then(function () {
+        return deleteCustomerApi(c).then(function () {
+          deleted++;
+          delete cusSelectedMap[c.key];
+          if (c.id) {
+            savedCustomers = savedCustomers.filter(function (sc) { return String(sc.id) !== String(c.id); });
+          }
+        }).catch(function () {
+          failed.push(c.name || c.id || c.key);
+        });
+      });
+    });
+
+    chain.finally(function () {
+      cusBulkBusy = false;
+      clearOrdersCache();
+      loadOrders(true).then(function () {
+        if (failed.length) {
+          setMsg('error', 'Đã xóa ' + deleted + ' khách hàng. Lỗi tại: ' + failed.join(', '), 6000);
+        } else {
+          setMsg('success', 'Đã xóa ' + deleted + ' khách hàng.', 3500);
+        }
+      });
+    });
+  }
+
   function renderCustomers() {
     if (!isAuthorized() || !elCusTbody) return;
+    ensureCustomerActionsAndBulkBar();
     var q = elCusSearch ? elCusSearch.value.trim().toLowerCase() : '';
     var sort = elCusSort ? elCusSort.value : 'spent_desc';
 
@@ -1337,12 +1457,17 @@
             : customer.orderCount > 1
               ? '<span class="tkb-badge tkb-badge--repeat">Quay lại</span>'
               : '<span class="tkb-badge tkb-badge--new">Mới</span>';
-          return '<tr><td><button type="button" class="tkb-code-link" data-open-customer="' + esc(customer.key) + '">' + esc(customer.name) +
+          var checked = cusSelectedMap[customer.key] ? ' checked' : '';
+          return '<tr>' +
+            '<td style="text-align:center;"><input type="checkbox" data-cus-check="' + esc(customer.key) + '"' + checked + ' style="width:17px;height:17px;cursor:pointer;accent-color:#185c98;" /></td>' +
+            '<td><button type="button" class="tkb-code-link" data-open-customer="' + esc(customer.key) + '">' + esc(customer.name) +
             '</button></td><td>' + esc([customer.phone, customer.email].filter(Boolean).join(' · ') || '--') +
             '</td><td>' + badge + '</td><td>' + customer.orderCount +
             '</td><td><span class="tkb-money">' + esc(money(customer.spent)) + '</span></td></tr>';
         }).join('')
-      : '<tr><td colspan="5">Không có khách hàng phù hợp.</td></tr>';
+      : '<tr><td colspan="6">Không có khách hàng phù hợp.</td></tr>';
+
+    syncCustomerBulkBar(list);
   }
 
   /* =========================================
@@ -2406,6 +2531,8 @@
     updatingOrderMap = {};
     expandedItemsMap = {};
     selectedMap = {};
+    cusSelectedMap = {};
+    cusBulkBusy = false;
     bulkBusy = false;
     cachedToken = '';
     cachedTokenAt = 0;
@@ -2754,6 +2881,30 @@
       return;
     }
 
+    if (event.target && event.target.id === 'tkb-cus-check-all') {
+      var cAll = event.target.checked;
+      var qC = elCusSearch ? elCusSearch.value.trim().toLowerCase() : '';
+      var curCus = allCustomers.filter(function (c) {
+        var t = [c.name, c.phone, c.email, c.uid, c.userEmail].join(' ').toLowerCase();
+        return !qC || t.indexOf(qC) !== -1;
+      });
+      curCus.forEach(function (c) {
+        if (cAll) cusSelectedMap[c.key] = true;
+        else delete cusSelectedMap[c.key];
+      });
+      renderCustomers();
+      return;
+    }
+
+    var cusChk = event.target && event.target.closest('[data-cus-check]');
+    if (cusChk) {
+      var ck = cusChk.getAttribute('data-cus-check');
+      if (cusChk.checked) cusSelectedMap[ck] = true;
+      else delete cusSelectedMap[ck];
+      syncCustomerBulkBar(allCustomers);
+      return;
+    }
+
     var rowChk = event.target && event.target.closest('[data-row-check]');
     if (rowChk) {
       var k = normalizeCode(rowChk.getAttribute('data-row-check'));
@@ -2782,6 +2933,8 @@
     if (event.target.closest('#tkb-bulk-apply-btn')) { applyBulkStatus(); return; }
     if (event.target.closest('#tkb-bulk-export-btn')) { exportCsv(true); return; }
     if (event.target.closest('#tkb-bulk-json-btn')) { exportJson(true); return; }
+    if (event.target.closest('#tkb-cus-bulk-delete-btn')) { applyBulkDeleteCustomers(); return; }
+    if (event.target.closest('#tkb-cus-bulk-clear-btn')) { cusSelectedMap = {}; renderCustomers(); return; }
     if (event.target.closest('#tkb-bulk-delete-btn')) { applyBulkDelete(); return; }
     if (event.target.closest('#tkb-bulk-clear-btn')) { selectedMap = {}; renderTable(); return; }
 
@@ -2982,7 +3135,7 @@
     document.addEventListener('keydown',function(e){if(e.key==='Escape' && manualModal.style.display==='flex') closeManual();});
     var host=byId('tkb-adm-actions');
     if(host){var btn=document.createElement('button');btn.type='button';btn.className='tkb-manual-trigger';btn.textContent='+ Tạo đơn';btn.onclick=function(){openCreateOrderForm();};host.appendChild(btn);}
-    if(elCusSearch && elCusSearch.parentElement){var b=document.createElement('button');b.type='button';b.className='tkb-manual-trigger';b.textContent='+ Khách hàng';b.onclick=function(){openCustomerEditor(null,null);};elCusSearch.parentElement.appendChild(b);}
+    if(elCusSearch && elCusSearch.parentElement){ensureCustomerActionsAndBulkBar();}
   }
   function closeManual(){ if(manualModal){manualModal.style.display='none';manualModal.innerHTML='';} }
   function modalShell(title,html){
