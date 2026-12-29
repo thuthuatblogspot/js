@@ -14,6 +14,7 @@
   var MSG_AUTO_HIDE_MS = 3500;
   var COLLAPSE_KEY = 'tkb_adm_sidebar_collapsed_' + BLOG_ID;
   var LABEL_VI_KEY = 'tkb_adm_label_vi_' + BLOG_ID;
+  var DRAFT_LABELS_KEY = 'tkb_adm_draft_labels_' + BLOG_ID;
 
   var SHARED_BLOG_INFO_KEY = 'tkb_shared_blog_info_' + BLOG_ID;
   var SHARED_BLOG_INFO_TTL = 5 * 60 * 1000;
@@ -269,6 +270,43 @@
     saveLabelViMap(map);
   }
 
+  /* Persistent draft labels (so new labels survive reload & cache resets) */
+  function loadDraftLabels() {
+    try {
+      var raw = localStorage.getItem(DRAFT_LABELS_KEY);
+      var parsed = raw ? JSON.parse(raw) : {};
+      return (parsed && typeof parsed === 'object') ? parsed : {};
+    } catch (e) { return {}; }
+  }
+
+  function saveDraftLabels(map) {
+    try { localStorage.setItem(DRAFT_LABELS_KEY, JSON.stringify(map || {})); } catch (e) {}
+  }
+
+  function addDraftLabel(labelName) {
+    var clean = decodeEntities(labelName || '').trim();
+    if (!clean) return;
+    var drafts = loadDraftLabels();
+    drafts[clean] = {
+      label: clean,
+      count: 0,
+      latestPublished: new Date().toISOString(),
+      url: BLOG_BASE_URL + '/search/label/' + encodeURIComponent(clean),
+      isDraft: true
+    };
+    saveDraftLabels(drafts);
+  }
+
+  function removeDraftLabel(labelName) {
+    var clean = decodeEntities(labelName || '').trim();
+    if (!clean) return;
+    var drafts = loadDraftLabels();
+    if (drafts[clean]) {
+      delete drafts[clean];
+      saveDraftLabels(drafts);
+    }
+  }
+
   /* Shared blog info */
   function readSharedBlogInfoFromStorage() {
     try {
@@ -370,6 +408,115 @@
     }
   }
 
+  /* Blog Data Export & Action Bar */
+  function buildBlogExportPayload() {
+    var labelsData = getPostLabelsData({ sort: true });
+    return {
+      exportedAt: new Date().toISOString(),
+      blogId: BLOG_ID,
+      blogMeta: {
+        id: blogMeta.id,
+        title: blogMeta.title,
+        description: blogMeta.description,
+        url: blogMeta.url,
+        locale: blogMeta.locale,
+        published: blogMeta.published,
+        updated: blogMeta.updated
+      },
+      totals: {
+        posts: feedState.posts.total || feedState.posts.items.length,
+        pages: feedState.pages.total || feedState.pages.items.length,
+        comments: feedState.comments.total || feedState.comments.items.length,
+        labels: labelsData.counts.length
+      },
+      feeds: {
+        posts: feedState.posts.items.slice(),
+        pages: feedState.pages.items.slice(),
+        comments: feedState.comments.items.slice()
+      },
+      labels: labelsData.counts,
+      labelTranslationsVi: loadLabelViMap()
+    };
+  }
+
+  function downloadBlogDataJson() {
+    if (!requireAdmin(true)) return;
+    var payload = buildBlogExportPayload();
+    var jsonStr = JSON.stringify(payload, null, 2);
+    var blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var stamp = new Date().toISOString().slice(0, 10);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'tkb-blog-data-' + BLOG_ID + '-' + stamp + '.json';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    setMsg('success', 'Đã tải file dữ liệu blog (JSON).');
+  }
+
+  function injectBlogActionBar() {
+    var sec = sections.blog;
+    if (!sec || document.getElementById('tkb-blog-action-bar')) return;
+    var card = sec.querySelector('.tkb-card') || sec;
+
+    var bar = document.createElement('div');
+    bar.id = 'tkb-blog-action-bar';
+    bar.className = 'tkb-filters';
+    bar.style.cssText = 'margin-bottom:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;';
+    bar.innerHTML =
+      '<button type="button" id="tkb-blog-reload-btn" class="tkb-btn tkb-btn-sm">Tải lại thông tin</button>' +
+      '<button type="button" id="tkb-blog-load-feeds-btn" class="tkb-btn tkb-btn-sm">Tải đủ feed</button>' +
+      '<button type="button" id="tkb-blog-download-btn" class="tkb-btn tkb-btn-primary tkb-btn-sm">Tải dữ liệu blog (JSON)</button>';
+
+    card.insertBefore(bar, card.firstChild);
+
+    var reloadBtn = document.getElementById('tkb-blog-reload-btn');
+    var loadFeedsBtn = document.getElementById('tkb-blog-load-feeds-btn');
+    var downloadBtn = document.getElementById('tkb-blog-download-btn');
+
+    if (reloadBtn) {
+      reloadBtn.addEventListener('click', function () {
+        if (!requireAdmin(true)) return;
+        reloadBtn.disabled = true;
+        reloadBtn.textContent = 'Đang tải...';
+        loadSharedBlogInfoForAdmin(true).then(function () {
+          if (isAuthorized()) renderBlogFields();
+          setMsg('success', 'Đã cập nhật thông tin blog.');
+        }).finally(function () {
+          reloadBtn.disabled = false;
+          reloadBtn.textContent = 'Tải lại thông tin';
+        });
+      });
+    }
+
+    if (loadFeedsBtn) {
+      loadFeedsBtn.addEventListener('click', function () {
+        if (!requireAdmin(true)) return;
+        loadFeedsBtn.disabled = true;
+        loadFeedsBtn.textContent = 'Đang tải feed...';
+        Promise.all([
+          fetchFeedBatch('posts', true),
+          fetchFeedBatch('pages', true),
+          fetchFeedBatch('comments', true)
+        ]).then(function () {
+          renderBlogFields();
+          setMsg('success', 'Đã tải xong dữ liệu bài viết, trang và bình luận.');
+        }).finally(function () {
+          loadFeedsBtn.disabled = false;
+          loadFeedsBtn.textContent = 'Tải đủ feed';
+        });
+      });
+    }
+
+    if (downloadBtn) {
+      downloadBtn.addEventListener('click', function () {
+        downloadBlogDataJson();
+      });
+    }
+  }
+
   function clearProtectedBlogData() {
     apiLabelsCache = null;
     Object.keys(feedState).forEach(function (key) {
@@ -422,7 +569,7 @@
     }
   }
 
-  /* Labels aggregation (Feed + Blogger API v3 fallback) */
+  /* Labels aggregation (Feed + Blogger API v3 + Persistent Drafts) */
   function getPostLabelsData(options) {
     var opts = options || {};
     var map = Object.create(null);
@@ -439,7 +586,8 @@
             label: clean,
             count: 0,
             latestPublished: it.published || '',
-            url: BLOG_BASE_URL + '/search/label/' + encodeURIComponent(clean)
+            url: BLOG_BASE_URL + '/search/label/' + encodeURIComponent(clean),
+            isDraft: false
           };
         }
         map[clean].count += 1;
@@ -451,9 +599,19 @@
 
     if (apiLabelsCache && typeof apiLabelsCache === 'object') {
       Object.keys(apiLabelsCache).forEach(function (k) {
-        if (!map[k]) map[k] = apiLabelsCache[k];
+        if (!map[k]) map[k] = Object.assign({ isDraft: false }, apiLabelsCache[k]);
       });
     }
+
+    var drafts = loadDraftLabels();
+    Object.keys(drafts).forEach(function (k) {
+      if (!map[k]) {
+        map[k] = Object.assign({ isDraft: true, count: 0 }, drafts[k]);
+      } else if (map[k].count > 0) {
+        // Already attached to live posts, remove from draft storage
+        removeDraftLabel(k);
+      }
+    });
 
     var list = Object.keys(map).map(function (k) { return map[k]; });
     if (opts.sort !== false) {
@@ -504,7 +662,8 @@
                 label: clean,
                 count: 0,
                 latestPublished: post.published || '',
-                url: BLOG_BASE_URL + '/search/label/' + encodeURIComponent(clean)
+                url: BLOG_BASE_URL + '/search/label/' + encodeURIComponent(clean),
+                isDraft: false
               };
             }
             map[clean].count += 1;
@@ -662,20 +821,18 @@
     if (!requireAdmin(true)) return Promise.reject(new Error('Không có quyền Admin.'));
     var clean = decodeEntities(labelName || '').trim();
     if (!clean) return Promise.reject(new Error('Vui lòng nhập tên nhãn.'));
-    if (!apiLabelsCache || typeof apiLabelsCache !== 'object') apiLabelsCache = Object.create(null);
-    if (!apiLabelsCache[clean]) {
-      apiLabelsCache[clean] = {
-        label: clean,
-        count: 0,
-        latestPublished: new Date().toISOString(),
-        url: BLOG_BASE_URL + '/search/label/' + encodeURIComponent(clean)
-      };
-    }
+    addDraftLabel(clean);
     if (viName) setLabelVi(clean, String(viName).trim());
+    labelState.page = 1;
     collectPostLabels();
     renderLabelsPage();
     document.dispatchEvent(new CustomEvent('tkb:feeds-updated'));
-    return Promise.resolve(apiLabelsCache[clean]);
+    return Promise.resolve({
+      label: clean,
+      count: 0,
+      isDraft: true,
+      url: BLOG_BASE_URL + '/search/label/' + encodeURIComponent(clean)
+    });
   }
 
   function addLabelToPost(postId, labelName) {
@@ -684,7 +841,8 @@
     var cleanId = extractFeedId(postId);
     if (!cleanId || !cleanLabel) return Promise.reject(new Error('Vui lòng nhập đủ ID bài viết và tên nhãn.'));
 
-    return getBloggerTokenForWrite().then(function (token) {
+    return getBloggerTokenForWrite(true).then(function (token) {
+      if (!token) throw new Error('Không lấy được OAuth token Blogger.');
       return bloggerUpdatePostLabels(cleanId, token, function (labels) {
         if (labels.indexOf(cleanLabel) === -1) labels.push(cleanLabel);
         return labels;
@@ -692,6 +850,7 @@
     }).then(function (updated) {
       var local = feedState.posts.items.find(function (it) { return it.id === cleanId; });
       if (local && Array.isArray(updated.labels)) local.labels = updated.labels.slice();
+      removeDraftLabel(cleanLabel);
       apiLabelsCache = null;
       collectPostLabels();
       renderLabelsPage();
@@ -743,6 +902,27 @@
     if (!targetOld) return Promise.reject(new Error('Thiếu tên nhãn cần xử lý.'));
     if (targetNew !== null && !targetNew) return Promise.reject(new Error('Tên nhãn mới không được để trống.'));
 
+    // Handle pure draft label locally without needing OAuth token
+    var drafts = loadDraftLabels();
+    var liveMatch = (feedState.posts.items || []).some(function (p) {
+      return Array.isArray(p.labels) && p.labels.indexOf(targetOld) !== -1;
+    });
+    if (drafts[targetOld] && !liveMatch) {
+      if (targetNew === null) {
+        if (!confirmDeleteLabelOnce(targetOld)) {
+          return Promise.resolve({ count: 0, affected: [], cancelled: true });
+        }
+        removeDraftLabel(targetOld);
+      } else {
+        removeDraftLabel(targetOld);
+        addDraftLabel(targetNew);
+      }
+      collectPostLabels();
+      renderLabelsPage();
+      document.dispatchEvent(new CustomEvent('tkb:feeds-updated'));
+      return Promise.resolve({ count: 0, affected: [], draftOnly: true });
+    }
+
     if (targetNew === null && !confirmDeleteLabelOnce(targetOld)) {
       setMsg('info', 'Đã hủy xóa nhãn "' + targetOld + '".');
       return Promise.resolve({ count: 0, affected: [], cancelled: true });
@@ -760,6 +940,7 @@
             return !(rawLbl === targetOld || decLbl === targetOld || rawLbl.trim() === targetOld);
           });
         });
+        removeDraftLabel(targetOld);
         if (apiLabelsCache && apiLabelsCache[targetOld]) delete apiLabelsCache[targetOld];
         collectPostLabels();
         renderLabelsPage();
@@ -772,6 +953,7 @@
           return Array.isArray(p.labels) && p.labels.indexOf(targetOld) !== -1;
         });
         if (!affected.length) {
+          if (targetNew === null) removeDraftLabel(targetOld);
           setMsg('info', 'Không tìm thấy bài viết nào gắn nhãn "' + targetOld + '".');
           return { count: 0, affected: [] };
         }
@@ -802,6 +984,7 @@
           });
         });
         return chain.then(function () {
+          removeDraftLabel(targetOld);
           apiLabelsCache = null;
           return fetchLabelsViaBloggerApi().then(function () {
             collectPostLabels();
@@ -867,7 +1050,9 @@
           if (!keepVi) setLabelVi(clean, '');
           renderLabelsPage();
           bar.hidden = true;
-          setMsg('success', 'Đã xóa nhãn "' + clean + '" khỏi ' + res.count + ' bài viết.');
+          setMsg('success', res.draftOnly
+            ? 'Đã xóa nhãn nháp "' + clean + '".'
+            : 'Đã xóa nhãn "' + clean + '" khỏi ' + res.count + ' bài viết.');
         }).catch(function (err) {
           setMsg('error', err && err.message ? err.message : 'Xóa nhãn thất bại.');
         }).finally(function () { labelBusy = false; });
@@ -875,7 +1060,7 @@
     }
   }
 
-  /* Modal Form CRUD for Labels (matches Customer CRUD UX) */
+  /* Modal Form CRUD for Labels */
   function ensureLabelModal() {
     var modal = document.getElementById('tkb-label-modal');
     if (modal) return modal;
@@ -914,7 +1099,10 @@
               '<span>Tên nhãn gốc</span>' +
               '<input id="tkb-lbl-m-orig" type="text" readonly style="background:#f1f5f9;" />' +
             '</label>' +
-
+            '<label style="display:flex;flex-direction:column;gap:4px;font-size:13px;">' +
+              '<span>Tên nhãn mới (để đổi tên hàng loạt)</span>' +
+              '<input id="tkb-lbl-m-new" type="text" placeholder="Giữ nguyên nếu chỉ sửa Việt hóa" />' +
+            '</label>' +
             '<label style="display:flex;flex-direction:column;gap:4px;font-size:13px;">' +
               '<span>Việt hóa (hiển thị nội bộ)</span>' +
               '<input id="tkb-lbl-m-vi-edit" type="text" placeholder="Ví dụ: Giao diện, Thủ thuật..." />' +
@@ -989,7 +1177,7 @@
           return;
         }
         createLabel(cName, cVi).then(function () {
-          setMsg('success', 'Đã tạo nhãn "' + cName + '".');
+          setMsg('success', 'Đã tạo nhãn nháp "' + cName + '" (đã lưu trên trình duyệt).');
           modal.hidden = true;
         }).catch(function (err) {
           showErr(err && err.message ? err.message : 'Tạo nhãn thất bại.');
@@ -1028,7 +1216,8 @@
       }
 
       if (mode === 'edit') {
-        var newLbl = (modal.querySelector('#tkb-lbl-m-new').value || '').trim();
+        var newEl = modal.querySelector('#tkb-lbl-m-new');
+        var newLbl = ((newEl && newEl.value) ? newEl.value : origLabel).trim();
         var viEdit = (modal.querySelector('#tkb-lbl-m-vi-edit').value || '').trim();
         if (!newLbl) {
           labelBusy = false;
@@ -1058,7 +1247,9 @@
           }
           setMsg('success', newLbl === origLabel
             ? 'Đã cập nhật Việt hóa cho nhãn "' + origLabel + '".'
-            : 'Đã đổi nhãn "' + origLabel + '" → "' + newLbl + '" trên ' + res.count + ' bài viết.');
+            : (res.draftOnly
+              ? 'Đã đổi tên nhãn nháp "' + origLabel + '" → "' + newLbl + '".'
+              : 'Đã đổi nhãn "' + origLabel + '" → "' + newLbl + '" trên ' + res.count + ' bài viết.'));
           modal.hidden = true;
         }).catch(function (err) {
           showErr(err && err.message ? err.message : 'Cập nhật nhãn thất bại.');
@@ -1075,7 +1266,9 @@
         submitBtn.textContent = 'Đang xóa...';
         batchUpdateLabel(origLabel, null).then(function (res) {
           if (!keepVi) setLabelVi(origLabel, '');
-          setMsg('success', 'Đã xóa nhãn "' + origLabel + '" khỏi ' + res.count + ' bài viết.');
+          setMsg('success', res.draftOnly
+            ? 'Đã xóa nhãn nháp "' + origLabel + '".'
+            : 'Đã xóa nhãn "' + origLabel + '" khỏi ' + res.count + ' bài viết.');
           modal.hidden = true;
           if (activeSection === 'label-detail' && currentDetailLabel === origLabel) {
             showSectionView('labels', 'labels', true, 'labels');
@@ -1156,7 +1349,7 @@
       titleEl.textContent = 'Chi tiết nhãn';
       viewEl.style.display = 'block';
       viewEl.innerHTML =
-        '<div><strong>Tên nhãn:</strong> ' + esc(clean) + '</div>' +
+        '<div><strong>Tên nhãn:</strong> ' + esc(clean) + (found.isDraft ? ' <span class="tkb-badge">Nháp</span>' : '') + '</div>' +
         '<div><strong>Việt hóa:</strong> ' + (esc(getLabelVi(clean)) || 'Chưa đặt') + '</div>' +
         '<div><strong>Số bài đã khớp:</strong> ' + found.count + ' bài</div>' +
         '<div><strong>Cập nhật mới nhất:</strong> ' + esc(fmtDate(found.latestPublished) || '--') + '</div>' +
@@ -1352,7 +1545,6 @@
           setMsg('info', 'Tên nhãn mới chưa thay đổi.');
           return;
         }
-        
         var oldLbl = currentDetailLabel;
         var oldVi = getLabelVi(oldLbl);
         labelBusy = true;
@@ -1361,7 +1553,9 @@
           if (oldVi && !getLabelVi(newLbl)) setLabelVi(newLbl, oldVi);
           currentDetailLabel = newLbl;
           renderLabelDetail(newLbl);
-          setMsg('success', 'Đã đổi nhãn "' + oldLbl + '" → "' + newLbl + '" trên ' + res.count + ' bài viết.');
+          setMsg('success', res.draftOnly
+            ? 'Đã đổi tên nhãn nháp "' + oldLbl + '" → "' + newLbl + '".'
+            : 'Đã đổi nhãn "' + oldLbl + '" → "' + newLbl + '" trên ' + res.count + ' bài viết.');
         }).catch(function (err) {
           setMsg('error', err && err.message ? err.message : 'Đổi tên nhãn thất bại.');
         }).finally(function () {
@@ -1412,13 +1606,14 @@
       delBtn.addEventListener('click', function () {
         if (labelBusy || !requireAdmin(true) || !currentDetailLabel) return;
         var delLbl = currentDetailLabel;
-        
         var keepVi = Boolean((sec.querySelector('#tkb-lbl-keep-vi') || {}).checked);
         labelBusy = true;
         delBtn.disabled = true;
         batchUpdateLabel(delLbl, null).then(function (res) {
           if (!keepVi) setLabelVi(delLbl, '');
-          setMsg('success', 'Đã xóa nhãn "' + delLbl + '" khỏi ' + res.count + ' bài viết.');
+          setMsg('success', res.draftOnly
+            ? 'Đã xóa nhãn nháp "' + delLbl + '".'
+            : 'Đã xóa nhãn "' + delLbl + '" khỏi ' + res.count + ' bài viết.');
           showSectionView('labels', 'labels', true, 'labels');
           renderLabelsPage();
         }).catch(function (err) {
@@ -1440,7 +1635,6 @@
     var bar = document.createElement('div');
     bar.id = 'tkb-label-write-bar';
     bar.className = 'tkb-filters';
-    bar.style.marginBottom = '10px';
     bar.style.cssText = 'margin-bottom:10px;display:grid;grid-template-columns:repeat(3,minmax(140px,1fr));gap:8px;max-width:560px;';
     bar.innerHTML =
       '<button type="button" id="tkb-label-open-create-modal" class="tkb-btn tkb-btn-primary" style="width:100%;min-height:36px;display:inline-flex;align-items:center;justify-content:center;">+ Tạo nhãn</button>' +
@@ -1472,7 +1666,7 @@
           setMsg('success', 'Đã tải ' + data.counts.length + ' nhãn.');
         }).finally(function () {
           scanApiBtn.disabled = false;
-          scanApiBtn.textContent = 'Quét nhãn qua API';
+          scanApiBtn.textContent = 'Quét nhãn API';
         });
       });
     }
@@ -1504,13 +1698,15 @@
     var slice = list.slice((labelState.page - 1) * size, labelState.page * size);
 
     if (!slice.length) {
-      tb.innerHTML = '<tr><td colspan="' + labelState.colspan + '">Chưa có nhãn nào (thử bấm "Quét nhãn qua API" hoặc "+ Thêm nhãn (Form)").</td></tr>';
+      tb.innerHTML = '<tr><td colspan="' + labelState.colspan + '">Chưa có nhãn nào (thử bấm "Quét nhãn API" hoặc "+ Tạo nhãn").</td></tr>';
     } else {
       tb.innerHTML = slice.map(function (row) {
         var vi = getLabelVi(row.label);
+        var draftBadge = row.isDraft ? ' <span class="tkb-badge" style="margin-left:4px;">Nháp</span>' : '';
         return '<tr>' +
           '<td>' +
             '<button type="button" class="tkb-id-pill" data-copy="' + esc(row.label) + '">' + esc(row.label) + '</button>' +
+            draftBadge +
             (vi ? '<div class="tkb-detail" style="margin-top:4px;">VI: <strong>' + esc(vi) + '</strong></div>' : '<div class="tkb-detail" style="margin-top:4px;opacity:.7;">Chưa Việt hóa</div>') +
           '</td>' +
           '<td><strong>' + row.count + ' bài viết</strong></td>' +
@@ -1518,8 +1714,9 @@
           '<td>' +
             '<div style="display:flex;flex-direction:column;gap:6px;align-items:flex-start;">' +
               '<span class="tkb-detail">' + esc(fmtDate(row.latestPublished) || '--') + '</span>' +
-              '<div style="display:grid;grid-template-columns:repeat(3,minmax(72px,1fr));gap:6px;width:100%;max-width:250px;">' +
+              '<div style="display:grid;grid-template-columns:repeat(4,minmax(62px,1fr));gap:6px;width:100%;max-width:300px;">' +
                 '<button type="button" class="tkb-btn tkb-btn-sm" data-label-view="' + esc(row.label) + '" style="width:100%;min-height:30px;display:inline-flex;align-items:center;justify-content:center;">Xem</button>' +
+                '<button type="button" class="tkb-btn tkb-btn-sm" data-label-edit="' + esc(row.label) + '" style="width:100%;min-height:30px;display:inline-flex;align-items:center;justify-content:center;">Sửa</button>' +
                 '<button type="button" class="tkb-btn tkb-btn-sm" data-label-detail="' + esc(row.label) + '" style="width:100%;min-height:30px;display:inline-flex;align-items:center;justify-content:center;">Chi tiết</button>' +
                 '<button type="button" class="tkb-btn tkb-btn-danger tkb-btn-sm" data-label-delete="' + esc(row.label) + '" style="width:100%;min-height:30px;display:inline-flex;align-items:center;justify-content:center;">Xóa</button>' +
               '</div>' +
@@ -1778,6 +1975,7 @@
     var sec = sections[target.section] ? target.section : 'overview';
     showSectionView(sec, sec, false, sec);
     if (sec === 'blog') {
+      injectBlogActionBar();
       loadSharedBlogInfoForAdmin(true).then(function () {
         if (isAuthorized()) renderBlogFields();
       });
@@ -2054,6 +2252,7 @@
       var sec = btn.getAttribute('data-section');
       showSectionView(sec, sec, true, sec);
       if (sec === 'blog') {
+        injectBlogActionBar();
         syncBlogInfoUI();
         loadSharedBlogInfoForAdmin(true).then(function () {
           if (isAuthorized()) renderBlogFields();
@@ -2087,7 +2286,7 @@
     var editBtn = e.target.closest('[data-label-edit]');
     if (editBtn) {
       e.preventDefault();
-      showInlineLabelActionBar('edit', editBtn.getAttribute('data-label-edit') || '');
+      openLabelFormModal('edit', editBtn.getAttribute('data-label-edit') || '');
       return;
     }
 
@@ -2196,6 +2395,7 @@
     initUserDropdown();
     normalizeToolbarButtons();
     if (e.detail && e.detail.authorized) {
+      injectBlogActionBar();
       injectLabelQuickBar();
       syncBlogInfoUI();
       ensureFeedLoaded('posts', false);
@@ -2235,6 +2435,7 @@
         return info;
       });
     },
+    downloadBlogData: downloadBlogDataJson,
     setMsg: setMsg,
     destroy: function () {
       observers.forEach(function (obs) { obs.disconnect(); });
@@ -2247,6 +2448,7 @@
   renderBlogFields();
   initUserDropdown();
   normalizeToolbarButtons();
+  injectBlogActionBar();
   injectLabelQuickBar();
   if (isAuthorized()) {
     syncBlogInfoUI();
@@ -2260,6 +2462,7 @@
   window.addEventListener('load', function () {
     initUserDropdown();
     normalizeToolbarButtons();
+    injectBlogActionBar();
     injectLabelQuickBar();
   });
 })();
