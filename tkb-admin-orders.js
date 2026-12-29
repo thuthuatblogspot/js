@@ -82,7 +82,7 @@
       style.id = 'tkb-orders-ui-css';
       style.textContent =
         '@keyframes tkbSpin { to { transform: rotate(360deg); } }' +
-        '#tkb-adm-tabs { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px; }' +
+        '#tkb-adm-tabs { display:none !important; }' +
         '#tkb-adm-tabs .tkb-tab {' +
           'display:inline-flex; align-items:center; gap:7px; padding:7px 13px;' +
           'border-radius:999px; font-size:12.5px; font-weight:700; cursor:pointer;' +
@@ -1035,6 +1035,10 @@
     ];
 
     if (elTabs) {
+      elTabs.style.display = 'none';
+      elTabs.innerHTML = '';
+    }
+    if (false && elTabs) {
       elTabs.innerHTML = defs.map(function (item) {
         return '<button type="button" class="tkb-tab' + (activeTab === item[0] ? ' is-active' : '') +
           '" data-status="' + item[0] + '">' +
@@ -1801,16 +1805,16 @@
       if (cusSection) {
         pickBox = document.createElement('div');
         pickBox.id = 'tkb-od-create-customer-picker';
-        pickBox.style.cssText = 'display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;padding:8px 10px;border-radius:8px;background:#f8fafc;border:1px dashed #cbd5e1;';
+        pickBox.style.cssText = 'display:grid;grid-template-columns:auto minmax(140px,180px) 118px minmax(190px,1fr);align-items:center;gap:8px;margin-bottom:10px;padding:7px 10px;border-radius:8px;background:#f8fafc;border:1px dashed #cbd5e1;';
         pickBox.innerHTML =
-          '<span style="font-size:12px;font-weight:700;color:#334155;">Chọn nhanh khách cũ:</span>' +
-          '<input id="tkb-od-pick-customer-search" type="search" placeholder="Lọc tên / SĐT / email..." style="flex:0 1 200px;height:34px;border:1px solid #cbd5e1;border-radius:7px;padding:0 10px;background:#fff;font-size:12.5px;" />' +
-          '<select id="tkb-od-pick-customer-sort" style="width:140px;height:34px;border:1px solid #cbd5e1;border-radius:7px;padding:0 8px;background:#fff;font-size:12px;">' +
-            '<option value="name_asc">Tên A → Z</option>' +
-            '<option value="name_desc">Tên Z → A</option>' +
+          '<span style="font-size:12px;font-weight:700;color:#334155;white-space:nowrap;">Khách cũ:</span>' +
+          '<input id="tkb-od-pick-customer-search" type="search" placeholder="Lọc tên / SĐT / email..." style="width:100%;height:34px;border:1px solid #cbd5e1;border-radius:7px;padding:0 9px;background:#fff;font-size:12.5px;box-sizing:border-box;" />' +
+          '<select id="tkb-od-pick-customer-sort" style="width:100%;height:34px;border:1px solid #cbd5e1;border-radius:7px;padding:0 6px;background:#fff;font-size:12px;box-sizing:border-box;">' +
+            '<option value="name_asc">A → Z</option>' +
+            '<option value="name_desc">Z → A</option>' +
             '<option value="recent">Mới lưu</option>' +
           '</select>' +
-          '<select id="tkb-od-pick-customer" style="flex:1 1 260px;height:34px;border:1px solid #cbd5e1;border-radius:7px;padding:0 10px;background:#fff;font-size:12.5px;"></select>';
+          '<select id="tkb-od-pick-customer" style="width:100%;height:34px;border:1px solid #cbd5e1;border-radius:7px;padding:0 9px;background:#fff;font-size:12.5px;box-sizing:border-box;"></select>';
         var grid = cusSection.querySelector('.tkb-em-cus-grid');
         if (grid) cusSection.insertBefore(pickBox, grid);
 
@@ -3071,7 +3075,7 @@
     style.id = 'tkb-orders-compact-v44';
     style.textContent = `
       #tkb-admin #tkb-orders-head-v44 {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:8px}
-      #tkb-admin #tkb-orders-head-v44 #tkb-adm-tabs {display:flex;flex-wrap:wrap;gap:5px;margin:0;flex:1 1 auto}
+      #tkb-admin #tkb-orders-head-v44 #tkb-adm-tabs {display:none !important;}
       #tkb-admin #tkb-orders-head-v44 #tkb-adm-tabs .tkb-tab {padding:5px 10px;gap:5px;font-size:12px;min-height:30px;white-space:nowrap}
       #tkb-admin #tkb-orders-head-v44 #tkb-adm-tabs .tkb-count {padding:1px 6px;font-size:10.5px}
       #tkb-admin #tkb-adm-toolbar {padding:8px 10px;gap:6px}
