@@ -1525,6 +1525,29 @@
     });
   }
 
+  function getCustomerRankMeta(customer) {
+    var orderCount = parseInt((customer && customer.orderCount) || 0, 10) || 0;
+    var spent = parseMoney((customer && customer.spent) || 0);
+    if (orderCount >= 10 || spent >= 10000000) {
+      return { key: 'vip', label: 'VIP', badgeClass: 'tkb-badge--vip', desc: '10+ đơn hoặc ≥ 10M₫' };
+    }
+    if (orderCount >= 5 || spent >= 5000000) {
+      return { key: 'pro', label: 'Pro', badgeClass: 'tkb-badge--pro', desc: '5+ đơn hoặc ≥ 5M₫' };
+    }
+    if (orderCount > 1) {
+      return { key: 'repeat', label: 'Quay lại', badgeClass: 'tkb-badge--repeat', desc: 'Từ 2 đơn trở lên' };
+    }
+    return { key: 'new', label: 'Mới', badgeClass: 'tkb-badge--new', desc: '0–1 đơn' };
+  }
+
+  function renderCustomerRankBadge(customer) {
+    var meta = getCustomerRankMeta(customer);
+    var extraStyle = meta.key === 'pro'
+      ? ' style="background:#eef2ff;color:#4338ca;border:1px solid #a5b4fc;"'
+      : '';
+    return '<span class="tkb-badge ' + meta.badgeClass + '"' + extraStyle + ' title="' + esc(meta.desc) + '">' + esc(meta.label) + '</span>';
+  }
+
   function renderCustomers() {
     if (!isAuthorized() || !elCusTbody) return;
     ensureCustomerActionsAndBulkBar();
@@ -1544,11 +1567,7 @@
 
     elCusTbody.innerHTML = list.length
       ? list.map(function (customer) {
-          var badge = customer.spent >= 5000000
-            ? '<span class="tkb-badge tkb-badge--vip">VIP</span>'
-            : customer.orderCount > 1
-              ? '<span class="tkb-badge tkb-badge--repeat">Quay lại</span>'
-              : '<span class="tkb-badge tkb-badge--new">Mới</span>';
+          var badge = renderCustomerRankBadge(customer);
           var checked = cusSelectedMap[customer.key] ? ' checked' : '';
           return '<tr>' +
             '<td style="text-align:center;"><input type="checkbox" data-cus-check="' + esc(customer.key) + '"' + checked + ' style="width:17px;height:17px;cursor:pointer;accent-color:#185c98;" /></td>' +
@@ -2427,8 +2446,14 @@
       targetOrder.customer = { name: customerName, phone: phone, email: email, note: note };
 
       isEditingOrderForm = false;
-      refreshDerivedOrderViews();
-      if (normalizeCode(activeOrderCode) === key) renderOrderDetail(targetOrder.code, false, false);
+      allCustomers = buildCustomers(allOrders);
+      writeOrdersToStorage(allOrders);
+      renderTabCounts();
+      renderTable();
+      renderCustomers();
+      if (unifiedFormEl && unifiedFormEl.dataset) unifiedFormEl.dataset.code = targetOrder.code;
+      populateUnifiedForm(targetOrder, false);
+      emitShowSection('order-detail', 'orders', false, 'order?code=' + encodeURIComponent(targetOrder.code));
       setOdSaveMsg('✓ Đã lưu chỉnh sửa đơn ' + targetOrder.code, 'success', 3500);
       setMsg('success', 'Đã cập nhật đơn hàng ' + targetOrder.code + '.', 3500);
     }).catch(function (error) {
@@ -2624,11 +2649,7 @@
     if (oldForm) oldForm.remove();
     renderCustomerUnifiedForm(customer, false);
     if (elCdRank) {
-      elCdRank.innerHTML = customer.spent >= 5000000
-        ? '<span class="tkb-badge tkb-badge--vip">VIP</span>'
-        : customer.orderCount > 1
-          ? '<span class="tkb-badge tkb-badge--repeat">Quay lại</span>'
-          : '<span class="tkb-badge tkb-badge--new">Mới</span>';
+      elCdRank.innerHTML = renderCustomerRankBadge(customer);
     }
     setTextClean(elCdOrders, customer.orderCount);
     setTextClean(elCdSpent, money(customer.spent));
@@ -3572,7 +3593,7 @@
         '</div>' +
       '</div>' +
       '<div style="display:grid;grid-template-columns:repeat(3,minmax(120px,1fr));gap:10px;margin-bottom:14px;">' +
-        '<div style="background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;"><div style="font-size:11px;color:#64748b;font-weight:700;">Hạng</div><div style="font-size:14px;font-weight:800;margin-top:2px;">' + (customer.spent >= 5000000 ? 'VIP' : (customer.orderCount > 1 ? 'Quay lại' : 'Mới')) + '</div></div>' +
+        '<div style="background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;"><div style="font-size:11px;color:#64748b;font-weight:700;">Hạng</div><div style="font-size:14px;font-weight:800;margin-top:2px;">' + esc(getCustomerRankMeta(customer).label) + '</div></div>' +
         '<div style="background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;"><div style="font-size:11px;color:#64748b;font-weight:700;">Số đơn</div><div style="font-size:14px;font-weight:800;margin-top:2px;">' + (customer.orderCount || 0) + '</div></div>' +
         '<div style="background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;"><div style="font-size:11px;color:#64748b;font-weight:700;">Tổng chi tiêu</div><div style="font-size:14px;font-weight:800;color:#dc2626;margin-top:2px;">' + esc(money(customer.spent || 0)) + '</div></div>' +
       '</div>' +
