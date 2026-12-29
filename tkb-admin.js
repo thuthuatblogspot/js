@@ -784,36 +784,18 @@
     var clean = decodeEntities(labelName || '').trim();
     if (mode === 'edit') {
       bar.innerHTML =
-        '<span style="font-size:13px;font-weight:600;">Đổi tên "' + esc(clean) + '":</span>' +
-        '<input id="tkb-inline-rename-input" type="text" value="' + esc(clean) + '" placeholder="Tên nhãn mới..." style="min-width:180px;" />' +
-        '<input id="tkb-inline-vi-input" type="text" value="' + esc(getLabelVi(clean)) + '" placeholder="Việt hóa (tùy chọn)..." style="min-width:160px;" />' +
-        '<button type="button" id="tkb-inline-rename-confirm" class="tkb-btn tkb-btn-primary tkb-btn-sm">Cập nhật</button>' +
+        '<span style="font-size:13px;font-weight:600;">Việt hóa "' + esc(clean) + '":</span>' +
+        '<input id="tkb-inline-vi-input" type="text" value="' + esc(getLabelVi(clean)) + '" placeholder="Việt hóa (tùy chọn)..." style="min-width:200px;" />' +
+        '<button type="button" id="tkb-inline-vi-confirm" class="tkb-btn tkb-btn-primary tkb-btn-sm">Lưu Việt hóa</button>' +
         '<button type="button" id="tkb-inline-cancel" class="tkb-btn tkb-btn-sm">Hủy</button>';
       bar.hidden = false;
       bar.querySelector('#tkb-inline-cancel').onclick = function () { bar.hidden = true; };
-      bar.querySelector('#tkb-inline-rename-confirm').onclick = function () {
-        if (labelBusy) return;
-        var newLbl = (bar.querySelector('#tkb-inline-rename-input').value || '').trim();
+      bar.querySelector('#tkb-inline-vi-confirm').onclick = function () {
         var viVal = (bar.querySelector('#tkb-inline-vi-input').value || '').trim();
-        if (!newLbl) { setMsg('error', 'Tên nhãn mới không được để trống.'); return; }
-        var oldVi = getLabelVi(clean);
-        labelBusy = true;
-        var task = (newLbl === clean) ? Promise.resolve({ count: 0 }) : batchUpdateLabel(clean, newLbl);
-        task.then(function (res) {
-          if (newLbl !== clean) {
-            setLabelVi(newLbl, viVal || oldVi || '');
-            setLabelVi(clean, '');
-          } else {
-            setLabelVi(clean, viVal);
-          }
-          renderLabelsPage();
-          bar.hidden = true;
-          setMsg('success', newLbl === clean
-            ? 'Đã cập nhật Việt hóa cho "' + clean + '".'
-            : 'Đã đổi nhãn "' + clean + '" → "' + newLbl + '" (' + res.count + ' bài).');
-        }).catch(function (err) {
-          setMsg('error', err && err.message ? err.message : 'Đổi tên nhãn thất bại.');
-        }).finally(function () { labelBusy = false; });
+        setLabelVi(clean, viVal);
+        renderLabelsPage();
+        bar.hidden = true;
+        setMsg('success', viVal ? 'Đã cập nhật Việt hóa cho "' + clean + '".' : 'Đã xóa Việt hóa của "' + clean + '".');
       };
     } else if (mode === 'delete') {
       bar.innerHTML =
@@ -878,10 +860,7 @@
               '<span>Tên nhãn gốc</span>' +
               '<input id="tkb-lbl-m-orig" type="text" readonly style="background:#f1f5f9;" />' +
             '</label>' +
-            '<label style="display:flex;flex-direction:column;gap:4px;font-size:13px;">' +
-              '<span>Tên nhãn mới (đổi hàng loạt trên Blogger) *</span>' +
-              '<input id="tkb-lbl-m-new" type="text" />' +
-            '</label>' +
+
             '<label style="display:flex;flex-direction:column;gap:4px;font-size:13px;">' +
               '<span>Việt hóa (hiển thị nội bộ)</span>' +
               '<input id="tkb-lbl-m-vi-edit" type="text" placeholder="Ví dụ: Giao diện, Thủ thuật..." />' +
@@ -1445,7 +1424,7 @@
             '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">' +
               '<span>' + esc(fmtDate(row.latestPublished) || '--') + '</span>' +
               '<button type="button" class="tkb-btn tkb-btn-sm" data-label-view="' + esc(row.label) + '">Xem</button>' +
-              '<button type="button" class="tkb-btn tkb-btn-sm" data-label-edit="' + esc(row.label) + '">Sửa</button>' +
+
               '<button type="button" class="tkb-btn tkb-btn-sm" data-label-detail="' + esc(row.label) + '">Chi tiết</button>' +
               '<button type="button" class="tkb-btn tkb-btn-danger tkb-btn-sm" data-label-delete="' + esc(row.label) + '">Xóa</button>' +
             '</div>' +
