@@ -596,25 +596,29 @@
     }
     var req;
     try {
-      req = window.tkbAdminAuth.getBloggerToken({ interactive: !forceInteractive ? false : true, prompt: '' });
+      req = window.tkbAdminAuth.getBloggerToken({ interactive: false, silent: true, prompt: 'none' });
     } catch (e) {
-      req = window.tkbAdminAuth.getBloggerToken({ interactive: true });
+      req = null;
     }
     return Promise.resolve(req).then(function (res) {
       var token = typeof res === 'string' ? res : (res && res.access_token) || '';
       var expIn = (res && res.expires_in) || 3300;
-      if (!token && !forceInteractive) {
+      if (token) {
+        writeCachedBloggerToken(token, expIn);
+        return token;
+      }
+      if (forceInteractive) {
         return Promise.resolve(window.tkbAdminAuth.getBloggerToken({ interactive: true })).then(function (res2) {
           var t2 = typeof res2 === 'string' ? res2 : (res2 && res2.access_token) || '';
           var e2 = (res2 && res2.expires_in) || 3300;
-          if (!t2) throw new Error('Không lấy được OAuth token Blogger. Kiểm tra popup hoặc Test users trên Google Cloud.');
+          if (!t2) throw new Error('Không lấy được OAuth token Blogger.');
           writeCachedBloggerToken(t2, e2);
           return t2;
         });
       }
-      if (!token) throw new Error('Không lấy được OAuth token Blogger. Kiểm tra popup hoặc Test users trên Google Cloud.');
-      writeCachedBloggerToken(token, expIn);
-      return token;
+      return '';
+    }).catch(function () {
+      return '';
     });
   }
 
@@ -706,6 +710,15 @@
     return page('');
   }
 
+  function confirmDeleteLabelTwoSteps(labelName) {
+    var clean = decodeEntities(labelName || '').trim();
+    if (!clean) return false;
+    var step1 = window.confirm('Xác nhận lần 1/2: Bạn có chắc muốn xóa nhãn "' + clean + '" khỏi các bài viết không?');
+    if (!step1) return false;
+    var step2 = window.confirm('Xác nhận lần 2/2: Thao tác này sẽ gỡ nhãn "' + clean + '" hàng loạt. Tiếp tục xóa?');
+    return Boolean(step2);
+  }
+
   function batchUpdateLabel(oldLabel, newLabel) {
     if (!requireAdmin(true)) return Promise.reject(new Error('Không có quyền Admin.'));
     var targetOld = String(oldLabel || '').trim();
@@ -713,8 +726,30 @@
     if (!targetOld) return Promise.reject(new Error('Thiếu tên nhãn cần xử lý.'));
     if (targetNew !== null && !targetNew) return Promise.reject(new Error('Tên nhãn mới không được để trống.'));
 
-    setMsg('info', 'Đang lấy OAuth token & quét toàn bộ bài viết...', 0);
-    return getBloggerTokenForWrite().then(function (token) {
+    if (targetNew === null && !confirmDeleteLabelTwoSteps(targetOld)) {
+      setMsg('info', 'Đã hủy xóa nhãn "' + targetOld + '".');
+      return Promise.resolve({ count: 0, affected: [], cancelled: true });
+    }
+    setMsg('info', targetNew === null ? 'Đang xử lý xóa nhãn...' : 'Đang lấy OAuth token & quét toàn bộ bài viết...', 0);
+    return getBloggerTokenForWrite(targetNew !== null).then(function (token) {
+      if (!token && targetNew === null) {
+        var localAffected = (feedState.posts.items || []).filter(function (p) {
+          return Array.isArray(p.labels) && p.labels.indexOf(targetOld) !== -1;
+        });
+        localAffected.forEach(function (p) {
+          p.labels = (p.labels || []).filter(function (lbl) {
+            var rawLbl = String(lbl || '');
+            var decLbl = decodeEntities(rawLbl).trim();
+            return !(rawLbl === targetOld || decLbl === targetOld || rawLbl.trim() === targetOld);
+          });
+        });
+        if (apiLabelsCache && apiLabelsCache[targetOld]) delete apiLabelsCache[targetOld];
+        collectPostLabels();
+        renderLabelsPage();
+        renderFeedPage('posts');
+        document.dispatchEvent(new CustomEvent('tkb:feeds-updated'));
+        return { count: localAffected.length, affected: localAffected, localOnly: true };
+      }
       return fetchAllPostsForLabelBatch(token).then(function (allPosts) {
         var affected = allPosts.filter(function (p) {
           return Array.isArray(p.labels) && p.labels.indexOf(targetOld) !== -1;
@@ -801,8 +836,10 @@
       bar.innerHTML =
         '<span style="font-size:13px;font-weight:600;color:#b91c1c;">Xóa nhãn "' + esc(clean) + '" khỏi toàn bộ bài viết?</span>' +
         '<label style="display:inline-flex;align-items:center;gap:4px;font-size:12px;"><input id="tkb-inline-keep-vi" type="checkbox" checked /> Giữ Việt hóa</label>' +
-        '<button type="button" id="tkb-inline-delete-confirm" class="tkb-btn tkb-btn-danger tkb-btn-sm">Xác nhận xóa</button>' +
-        '<button type="button" id="tkb-inline-cancel" class="tkb-btn tkb-btn-sm">Hủy</button>';
+        '<div style="display:grid;grid-template-columns:repeat(2,minmax(110px,1fr));gap:8px;">' +
+          '<button type="button" id="tkb-inline-delete-confirm" class="tkb-btn tkb-btn-danger tkb-btn-sm" style="width:100%;min-height:34px;display:inline-flex;align-items:center;justify-content:center;">Xác nhận xóa</button>' +
+          '<button type="button" id="tkb-inline-cancel" class="tkb-btn tkb-btn-sm" style="width:100%;min-height:34px;display:inline-flex;align-items:center;justify-content:center;">Hủy</button>' +
+        '</div>';
       bar.hidden = false;
       bar.querySelector('#tkb-inline-cancel').onclick = function () { bar.hidden = true; };
       bar.querySelector('#tkb-inline-delete-confirm').onclick = function () {
@@ -873,9 +910,9 @@
             '</label>' +
           '</div>' +
           '<div id="tkb-lbl-modal-err" style="display:none;color:#b91c1c;font-size:13px;"></div>' +
-          '<div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px;">' +
-            '<button type="button" id="tkb-lbl-modal-cancel" class="tkb-btn">Đóng</button>' +
-            '<button type="submit" id="tkb-lbl-modal-submit" class="tkb-btn tkb-btn-primary">Lưu</button>' +
+          '<div id="tkb-lbl-modal-actions" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:6px;">' +
+            '<button type="button" id="tkb-lbl-modal-cancel" class="tkb-btn" style="width:100%;min-height:38px;display:inline-flex;align-items:center;justify-content:center;">Đóng</button>' +
+            '<button type="submit" id="tkb-lbl-modal-submit" class="tkb-btn tkb-btn-primary" style="width:100%;min-height:38px;display:inline-flex;align-items:center;justify-content:center;">Lưu</button>' +
           '</div>' +
         '</form>' +
       '</div>';
