@@ -1772,6 +1772,9 @@
     var cusSelectHtml = '';
     if (savedCustomers && savedCustomers.length) {
       var pickBox = byId('tkb-od-create-customer-picker');
+      var sortedCustomers = savedCustomers.slice().sort(function (a, b) {
+        return String(a.name || '').localeCompare(String(b.name || ''), 'vi');
+      });
       if (!pickBox) {
         var cusSection = wrap.querySelector('section:nth-of-type(2)');
         if (cusSection) {
@@ -1780,15 +1783,44 @@
           pickBox.style.cssText = 'display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;padding:8px 10px;border-radius:8px;background:#f8fafc;border:1px dashed #cbd5e1;';
           pickBox.innerHTML =
             '<span style="font-size:12px;font-weight:700;color:#334155;">Chọn nhanh từ danh bạ:</span>' +
-            '<select id="tkb-od-pick-customer" style="flex:1 1 240px;height:34px;border:1px solid #cbd5e1;border-radius:7px;padding:0 10px;background:#fff;font-size:12.5px;">' +
-              '<option value="">-- Nhập khách mới hoặc chọn khách có sẵn --</option>' +
-              savedCustomers.map(function (c) {
-                return '<option value="' + esc(c.id || '') + '">' + esc((c.name || '') + (c.phone ? ' · ' + formatPhone(c.phone) : '')) + '</option>';
-              }).join('') +
-            '</select>';
+            '<input id="tkb-od-pick-customer-search" type="search" placeholder="Lọc tên / SĐT / email..." style="flex:0 1 200px;height:34px;border:1px solid #cbd5e1;border-radius:7px;padding:0 10px;background:#fff;font-size:12.5px;" />' +
+            '<select id="tkb-od-pick-customer-sort" style="width:140px;height:34px;border:1px solid #cbd5e1;border-radius:7px;padding:0 8px;background:#fff;font-size:12px;">' +
+              '<option value="name_asc">Tên A → Z</option>' +
+              '<option value="name_desc">Tên Z → A</option>' +
+              '<option value="recent">Mới lưu</option>' +
+            '</select>' +
+            '<select id="tkb-od-pick-customer" style="flex:1 1 240px;height:34px;border:1px solid #cbd5e1;border-radius:7px;padding:0 10px;background:#fff;font-size:12.5px;"></select>';
           var grid = cusSection.querySelector('.tkb-em-cus-grid');
           if (grid) cusSection.insertBefore(pickBox, grid);
+
+          var searchInp = pickBox.querySelector('#tkb-od-pick-customer-search');
+          var sortSel = pickBox.querySelector('#tkb-od-pick-customer-sort');
           var sel = pickBox.querySelector('#tkb-od-pick-customer');
+
+          function rebuildCustomerPickerOptions() {
+            if (!sel) return;
+            var currentVal = sel.value;
+            var q = (searchInp && searchInp.value || '').trim().toLowerCase();
+            var mode = sortSel ? sortSel.value : 'name_asc';
+            var list = savedCustomers.slice().filter(function (c) {
+              if (!q) return true;
+              var hay = [c.name, c.phone, formatPhone(c.phone), c.email, c.id].join(' ').toLowerCase();
+              return hay.indexOf(q) !== -1 || String(c.id) === String(currentVal);
+            });
+            list.sort(function (a, b) {
+              if (mode === 'name_desc') return String(b.name || '').localeCompare(String(a.name || ''), 'vi');
+              if (mode === 'recent') return String(b.id || '').localeCompare(String(a.id || ''));
+              return String(a.name || '').localeCompare(String(b.name || ''), 'vi');
+            });
+            sel.innerHTML = '<option value="">-- Nhập khách mới hoặc chọn khách có sẵn (' + list.length + ') --</option>' +
+              list.map(function (c) {
+                return '<option value="' + esc(c.id || '') + '">' + esc((c.name || '') + (c.phone ? ' · ' + formatPhone(c.phone) : '')) + '</option>';
+              }).join('');
+            if (currentVal) sel.value = currentVal;
+          }
+
+          if (searchInp) searchInp.addEventListener('input', rebuildCustomerPickerOptions);
+          if (sortSel) sortSel.addEventListener('change', rebuildCustomerPickerOptions);
           if (sel) {
             sel.addEventListener('change', function () {
               var found = savedCustomers.find(function (c) { return String(c.id) === String(sel.value); });
@@ -1799,9 +1831,22 @@
               byId('tkb-od-edit-note').value = decodeEntities(found.address || found.note || '');
             });
           }
+          pickBox._rebuild = rebuildCustomerPickerOptions;
         }
       }
-      if (pickBox) pickBox.style.display = 'flex';
+      if (pickBox) {
+        pickBox.style.display = 'flex';
+        if (typeof pickBox._rebuild === 'function') pickBox._rebuild();
+        else {
+          var s = pickBox.querySelector('#tkb-od-pick-customer');
+          if (s) {
+            s.innerHTML = '<option value="">-- Nhập khách mới hoặc chọn khách có sẵn --</option>' +
+              sortedCustomers.map(function (c) {
+                return '<option value="' + esc(c.id || '') + '">' + esc((c.name || '') + (c.phone ? ' · ' + formatPhone(c.phone) : '')) + '</option>';
+              }).join('');
+          }
+        }
+      }
     }
 
     byId('tkb-od-edit-name').value = '';
@@ -2224,23 +2269,42 @@
     var oldTools = byId('tkb-customer-tools');
     if (oldTools) oldTools.remove();
     if (elCdName && elCdName.parentElement) {
-      var tools = document.createElement('div'); tools.id = 'tkb-customer-tools';
-      var edit = document.createElement('button'); edit.type='button'; edit.className='tkb-manual-trigger';
-      edit.textContent = customer.id ? 'Sửa khách hàng' : 'Lưu vào danh bạ';
-      edit.onclick=function(){openCustomerEditor(customer, null);}; tools.appendChild(edit);
+      var tools = document.createElement('div');
+      tools.id = 'tkb-customer-tools';
+      tools.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;';
+
+      var editBtn = document.createElement('button');
+      editBtn.type = 'button';
+      editBtn.className = 'tkb-manual-trigger';
+      editBtn.textContent = customer.id ? 'Sửa khách hàng' : 'Lưu vào danh bạ';
+      editBtn.onclick = function () { openCustomerInlineEditor(customer); };
+      tools.appendChild(editBtn);
+
       if (customer.id) {
-        var link=document.createElement('button'); link.type='button'; link.className='tkb-manual-trigger'; link.textContent='Liên kết UID';
-        link.onclick=function(){
-          if(!requireAdmin())return;
-          var uid=window.prompt('Nhập UID Firebase đã xác minh của khách (để trống để gỡ liên kết):',customer.uid||''); if(uid===null)return;
-          uid=uid.trim(); var email='';
-          if(uid){email=window.prompt('Email tài khoản Firebase đã xác minh (có thể để trống):',customer.userEmail||'');if(email===null)return;}
-          if(!window.confirm('Cập nhật liên kết UID cho khách và các đơn đã gắn với mã khách này?'))return;
-          link.disabled=true;callOrderApi({action:'linkCustomerUid',customerId:customer.id,uid:uid,accountEmail:email.trim()}).then(function(){clearOrdersCache();return loadOrders(true);}).then(function(){setMsg('success','Đã cập nhật UID.');}).catch(function(e){setMsg('error',e.message);}).finally(function(){link.disabled=false;});
-        };tools.appendChild(link);
+        var delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.style.cssText = 'padding:8px 12px;border-radius:8px;border:1.5px solid #fca5a5;background:#fef2f2;color:#dc2626;font-weight:700;cursor:pointer;';
+        delBtn.textContent = 'Xóa khách';
+        delBtn.onclick = function () {
+          if (!requireAdmin()) return;
+          if (!window.confirm('Xóa khách hàng "' + (customer.name || customer.id) + '" khỏi danh bạ?')) return;
+          delBtn.disabled = true;
+          callOrderApi({ action: 'deleteCustomer', customerId: customer.id }).then(function () {
+            clearOrdersCache();
+            return loadOrders(true);
+          }).then(function () {
+            setMsg('success', 'Đã xóa khách hàng.');
+            emitShowSection('customers', 'customers', true, 'customers');
+          }).catch(function (e) {
+            setMsg('error', 'Không thể xóa khách: ' + (e.message || e));
+            delBtn.disabled = false;
+          });
+        };
+        tools.appendChild(delBtn);
       }
       elCdName.parentElement.appendChild(tools);
     }
+    renderCustomerInlineForm(customer);
     if (elCdRank) {
       elCdRank.innerHTML = customer.spent >= 5000000
         ? '<span class="tkb-badge tkb-badge--vip">VIP</span>'
@@ -2999,7 +3063,7 @@
     }
     draw();
   }
-  /* V4.4: compact status tabs and actions, keep filters below. */
+  /* V4.5: place Làm mới / Xuất file / + Tạo đơn outside order list on the far right. */
   function compactOrdersHeader() {
     var tabs = byId('tkb-adm-tabs');
     var actions = byId('tkb-adm-actions');
@@ -3011,7 +3075,15 @@
       tabs.parentNode.insertBefore(head, tabs);
     }
     head.appendChild(tabs);
-    head.appendChild(actions);
+    var ordersSection = byId('tkb-sec-orders') || tabs.closest('section') || head.parentNode;
+    var rightBar = byId('tkb-orders-external-actions');
+    if (!rightBar && ordersSection) {
+      rightBar = document.createElement('div');
+      rightBar.id = 'tkb-orders-external-actions';
+      rightBar.style.cssText = 'display:flex;justify-content:flex-end;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px auto;';
+      ordersSection.insertBefore(rightBar, ordersSection.firstChild);
+    }
+    if (rightBar) rightBar.appendChild(actions);
     var style = document.createElement('style');
     style.id = 'tkb-orders-compact-v44';
     style.textContent = `
@@ -3077,6 +3149,99 @@
       };
     }
   }
+
+  function renderCustomerInlineForm(customer) {
+    var sec = byId('tkb-sec-customer-detail');
+    if (!sec) return;
+    var box = byId('tkb-cd-inline-form');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'tkb-cd-inline-form';
+      box.style.cssText = 'margin-top:14px;padding:16px 18px;border:1.5px solid #93c5fd;border-radius:14px;background:#f0f7ff;display:none;';
+      sec.appendChild(box);
+    }
+    var inpStyle = 'width:100%;padding:9px 11px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;font-size:13.5px;box-sizing:border-box;';
+    box.innerHTML =
+      '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px;">' +
+        '<strong style="font-size:15px;color:#0f172a;">Chỉnh sửa hồ sơ khách hàng & UID</strong>' +
+        '<span id="tkb-cd-form-msg" style="font-size:12.5px;font-weight:700;"></span>' +
+      '</div>' +
+      '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:12px;">' +
+        '<label style="display:flex;flex-direction:column;gap:5px;font-size:12.5px;font-weight:700;color:#334155;">Họ tên *<input id="tkb-cd-edit-name" type="text" style="' + inpStyle + '" /></label>' +
+        '<label style="display:flex;flex-direction:column;gap:5px;font-size:12.5px;font-weight:700;color:#334155;">Số điện thoại *<input id="tkb-cd-edit-phone" type="tel" style="' + inpStyle + '" /></label>' +
+        '<label style="display:flex;flex-direction:column;gap:5px;font-size:12.5px;font-weight:700;color:#334155;">Email liên hệ<input id="tkb-cd-edit-email" type="email" style="' + inpStyle + '" /></label>' +
+      '</div>' +
+      '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-bottom:12px;">' +
+        '<label style="display:flex;flex-direction:column;gap:5px;font-size:12.5px;font-weight:700;color:#334155;">UID Firebase đã xác minh<input id="tkb-cd-edit-uid" type="text" placeholder="Để trống để gỡ liên kết" style="' + inpStyle + '" /></label>' +
+        '<label style="display:flex;flex-direction:column;gap:5px;font-size:12.5px;font-weight:700;color:#334155;">Email tài khoản Firebase<input id="tkb-cd-edit-user-email" type="email" style="' + inpStyle + '" /></label>' +
+      '</div>' +
+      '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-bottom:14px;">' +
+        '<label style="display:flex;flex-direction:column;gap:5px;font-size:12.5px;font-weight:700;color:#334155;">Địa chỉ<input id="tkb-cd-edit-address" type="text" style="' + inpStyle + '" /></label>' +
+        '<label style="display:flex;flex-direction:column;gap:5px;font-size:12.5px;font-weight:700;color:#334155;">Ghi chú<input id="tkb-cd-edit-note" type="text" style="' + inpStyle + '" /></label>' +
+      '</div>' +
+      '<div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end;">' +
+        '<button type="button" id="tkb-cd-edit-cancel" style="padding:8px 14px;border:1px solid #cbd5e1;background:#fff;color:#334155;border-radius:8px;font-weight:700;cursor:pointer;">Đóng</button>' +
+        '<button type="button" id="tkb-cd-edit-save" style="padding:8px 18px;border:0;background:#185c98;color:#fff;border-radius:8px;font-weight:700;cursor:pointer;">Lưu khách hàng & UID</button>' +
+      '</div>';
+
+    byId('tkb-cd-edit-name').value = decodeEntities(customer.name || '');
+    byId('tkb-cd-edit-phone').value = formatPhone(customer.phone || '');
+    byId('tkb-cd-edit-email').value = decodeEntities(customer.email || '');
+    byId('tkb-cd-edit-uid').value = decodeEntities(customer.uid || '');
+    byId('tkb-cd-edit-user-email').value = decodeEntities(customer.userEmail || '');
+    byId('tkb-cd-edit-address').value = decodeEntities(customer.address || '');
+    byId('tkb-cd-edit-note').value = decodeEntities(customer.note || '');
+
+    byId('tkb-cd-edit-cancel').onclick = function () { box.style.display = 'none'; };
+    byId('tkb-cd-edit-save').onclick = function () {
+      if (!requireAdmin()) return;
+      var msgEl = byId('tkb-cd-form-msg');
+      var saveBtn = byId('tkb-cd-edit-save');
+      var payloadCus = {
+        id: customer.id || '',
+        name: (byId('tkb-cd-edit-name').value || '').trim(),
+        phone: (byId('tkb-cd-edit-phone').value || '').trim(),
+        email: (byId('tkb-cd-edit-email').value || '').trim(),
+        address: (byId('tkb-cd-edit-address').value || '').trim(),
+        note: (byId('tkb-cd-edit-note').value || '').trim()
+      };
+      var nextUid = (byId('tkb-cd-edit-uid').value || '').trim();
+      var nextUserEmail = (byId('tkb-cd-edit-user-email').value || '').trim();
+      if (!payloadCus.name || !payloadCus.phone) {
+        if (msgEl) { msgEl.style.color = '#b91c1c'; msgEl.textContent = 'Nhập họ tên và số điện thoại.'; }
+        return;
+      }
+      saveBtn.disabled = true;
+      if (msgEl) { msgEl.style.color = '#1d4ed8'; msgEl.textContent = 'Đang lưu...'; }
+      callOrderApi({ action: 'saveCustomer', customer: payloadCus }).then(function (res) {
+        var cid = payloadCus.id || (res && (res.customerId || res.id)) || '';
+        if (cid && (nextUid !== (customer.uid || '') || nextUserEmail !== (customer.userEmail || ''))) {
+          return callOrderApi({ action: 'linkCustomerUid', customerId: cid, uid: nextUid, accountEmail: nextUserEmail }).then(function () { return cid; });
+        }
+        return cid;
+      }).then(function (cid) {
+        clearOrdersCache();
+        return loadOrders(true).then(function () {
+          setMsg('success', 'Đã lưu khách hàng và cập nhật UID.');
+          box.style.display = 'none';
+          if (cid) renderCustomerDetail('customer:' + cid, false);
+        });
+      }).catch(function (err) {
+        if (msgEl) { msgEl.style.color = '#b91c1c'; msgEl.textContent = 'Lỗi: ' + (err.message || err); }
+        saveBtn.disabled = false;
+      });
+    };
+  }
+
+  function openCustomerInlineEditor(customer) {
+    renderCustomerInlineForm(customer);
+    var box = byId('tkb-cd-inline-form');
+    if (box) {
+      box.style.display = 'block';
+      try { box.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) {}
+    }
+  }
+
   window.tkbAdminOrders = {
     loadOrders: loadOrders,
     refreshOrders: refreshOrdersAtCurrentUrl,
