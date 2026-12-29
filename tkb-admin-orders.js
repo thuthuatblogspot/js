@@ -1430,10 +1430,23 @@
       topBar.id = 'tkb-customers-external-actions';
       topBar.style.cssText = 'display:flex;justify-content:flex-end;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px auto;';
       topBar.innerHTML =
+        '<button type="button" id="tkb-cus-ext-refresh" style="display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 13px;border-radius:8px;border:1.5px solid #93c5fd;background:#eff6ff;color:#1d4ed8;font-size:12.5px;font-weight:700;cursor:pointer;">' + SVG_ICONS.refresh + '<span>Cập nhật danh sách</span></button>' +
         '<button type="button" id="tkb-cus-ext-delete" style="display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 13px;border-radius:8px;border:1.5px solid #fca5a5;background:#fef2f2;color:#dc2626;font-size:12.5px;font-weight:700;cursor:pointer;">' + SVG_ICONS.del + '<span>Xóa khách hàng</span></button>' +
         '<button type="button" id="tkb-cus-ext-add" class="tkb-manual-trigger" style="display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 13px;border-radius:8px;">+ Thêm khách hàng</button>';
       sec.insertBefore(topBar, sec.firstChild);
 
+      topBar.querySelector('#tkb-cus-ext-refresh').addEventListener('click', function (e) {
+        e.preventDefault();
+        if (!requireAdmin()) return;
+        var btn = this;
+        setButtonIconLabel(btn, 'refresh', 'Đang cập nhật...', true);
+        clearOrdersCache();
+        loadOrders(true).then(function () {
+          if (isAuthorized()) setMsg('success', 'Đã cập nhật danh sách khách hàng.', 2500);
+        }).finally(function () {
+          setButtonIconLabel(btn, 'refresh', 'Cập nhật danh sách', false);
+        });
+      });
       topBar.querySelector('#tkb-cus-ext-add').addEventListener('click', function (e) {
         e.preventDefault();
         if (!requireAdmin()) return;
@@ -3727,8 +3740,10 @@
         }
         var payloadWithMeta = Object.assign({}, payloadCus, { uid: nextUid, userEmail: nextUserEmail });
         callOrderApi({ action: 'saveCustomer', customer: payloadWithMeta }).then(function (res) {
-          var cid = payloadCus.id || (res && (res.customerId || res.id || (res.customer && res.customer.id))) || '';
-          if (cid && (nextUid !== (customer.uid || '') || nextUserEmail !== (customer.userEmail || ''))) {
+          var cid = payloadCus.id ||
+            (res && (res.customerId || res.id || (res.customer && (res.customer.id || res.customer.customerId)))) || '';
+          var shouldLinkUid = Boolean(cid) && (nextUid !== (customer.uid || '') || nextUserEmail !== (customer.userEmail || ''));
+          if (shouldLinkUid) {
             return callOrderApi({ action: 'linkCustomerUid', customerId: cid, uid: nextUid, accountEmail: nextUserEmail })
               .then(function () { return { cid: cid, uidWarn: '' }; })
               .catch(function (uidErr) { return { cid: cid, uidWarn: (uidErr && uidErr.message) || 'Chưa cập nhật được UID' }; });
@@ -3738,13 +3753,27 @@
           var cid = info.cid;
           clearOrdersCache();
           return loadOrders(true).then(function () {
-            if (info.uidWarn) {
-              setMsg('info', 'Đã lưu địa chỉ/thông tin khách hàng (' + info.uidWarn + ').');
-            } else {
-              setMsg('success', 'Đã lưu khách hàng và cập nhật UID.');
+            if (!cid && payloadCus.phone) {
+              var matched = savedCustomers.find(function (c) { return formatPhone(c.phone) === formatPhone(payloadCus.phone); });
+              if (matched && matched.id) cid = matched.id;
             }
-            if (cid) renderCustomerDetail('customer:' + cid, false);
-            else renderCustomerUnifiedForm(Object.assign({}, customer, payloadCus, { uid: nextUid, userEmail: nextUserEmail }), false);
+            if (info.uidWarn) {
+              setMsg('info', 'Đã lưu thông tin khách hàng (' + info.uidWarn + ').');
+            } else {
+              setMsg('success', customer._isCreate ? 'Đã thêm khách hàng mới.' : 'Đã lưu khách hàng và cập nhật UID.');
+            }
+            if (cid && findCustomer('customer:' + cid)) {
+              renderCustomerDetail('customer:' + cid, false);
+            } else {
+              var savedObj = Object.assign({}, customer, payloadCus, {
+                id: cid || customer.id || '',
+                key: cid ? ('customer:' + cid) : customer.key,
+                uid: nextUid,
+                userEmail: nextUserEmail,
+                _isCreate: false
+              });
+              renderCustomerUnifiedForm(savedObj, false);
+            }
           });
         }).catch(function (err) {
           if (msgEl) { msgEl.style.color = '#b91c1c'; msgEl.textContent = 'Lỗi: ' + (err.message || err); }
