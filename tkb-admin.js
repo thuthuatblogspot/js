@@ -658,6 +658,26 @@
     });
   }
 
+  function createLabel(labelName, viName) {
+    if (!requireAdmin(true)) return Promise.reject(new Error('Không có quyền Admin.'));
+    var clean = decodeEntities(labelName || '').trim();
+    if (!clean) return Promise.reject(new Error('Vui lòng nhập tên nhãn.'));
+    if (!apiLabelsCache || typeof apiLabelsCache !== 'object') apiLabelsCache = Object.create(null);
+    if (!apiLabelsCache[clean]) {
+      apiLabelsCache[clean] = {
+        label: clean,
+        count: 0,
+        latestPublished: new Date().toISOString(),
+        url: BLOG_BASE_URL + '/search/label/' + encodeURIComponent(clean)
+      };
+    }
+    if (viName) setLabelVi(clean, String(viName).trim());
+    collectPostLabels();
+    renderLabelsPage();
+    document.dispatchEvent(new CustomEvent('tkb:feeds-updated'));
+    return Promise.resolve(apiLabelsCache[clean]);
+  }
+
   function addLabelToPost(postId, labelName) {
     if (!requireAdmin(true)) return Promise.reject(new Error('Không có quyền Admin.'));
     var cleanLabel = String(labelName || '').trim();
@@ -710,13 +730,10 @@
     return page('');
   }
 
-  function confirmDeleteLabelTwoSteps(labelName) {
+  function confirmDeleteLabelOnce(labelName) {
     var clean = decodeEntities(labelName || '').trim();
     if (!clean) return false;
-    var step1 = window.confirm('Xác nhận lần 1/2: Bạn có chắc muốn xóa nhãn "' + clean + '" khỏi các bài viết không?');
-    if (!step1) return false;
-    var step2 = window.confirm('Xác nhận lần 2/2: Thao tác này sẽ gỡ nhãn "' + clean + '" hàng loạt. Tiếp tục xóa?');
-    return Boolean(step2);
+    return Boolean(window.confirm('Xác nhận xóa nhãn "' + clean + '" khỏi các bài viết?'));
   }
 
   function batchUpdateLabel(oldLabel, newLabel) {
@@ -726,7 +743,7 @@
     if (!targetOld) return Promise.reject(new Error('Thiếu tên nhãn cần xử lý.'));
     if (targetNew !== null && !targetNew) return Promise.reject(new Error('Tên nhãn mới không được để trống.'));
 
-    if (targetNew === null && !confirmDeleteLabelTwoSteps(targetOld)) {
+    if (targetNew === null && !confirmDeleteLabelOnce(targetOld)) {
       setMsg('info', 'Đã hủy xóa nhãn "' + targetOld + '".');
       return Promise.resolve({ count: 0, affected: [], cancelled: true });
     }
@@ -962,6 +979,28 @@
       labelBusy = true;
       submitBtn.disabled = true;
 
+      if (mode === 'create') {
+        var cName = (modal.querySelector('#tkb-lbl-m-name').value || '').trim();
+        var cVi = (modal.querySelector('#tkb-lbl-m-vi-add').value || '').trim();
+        if (!cName) {
+          labelBusy = false;
+          submitBtn.disabled = false;
+          showErr('Vui lòng nhập tên nhãn.');
+          return;
+        }
+        createLabel(cName, cVi).then(function () {
+          setMsg('success', 'Đã tạo nhãn "' + cName + '".');
+          modal.hidden = true;
+        }).catch(function (err) {
+          showErr(err && err.message ? err.message : 'Tạo nhãn thất bại.');
+        }).finally(function () {
+          labelBusy = false;
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Lưu';
+        });
+        return;
+      }
+
       if (mode === 'add') {
         var pid = (modal.querySelector('#tkb-lbl-m-postid').value || '').trim();
         var lbl = (modal.querySelector('#tkb-lbl-m-name').value || '').trim();
@@ -1078,13 +1117,24 @@
     submitBtn.className = 'tkb-btn tkb-btn-primary';
     submitBtn.style.display = '';
 
-    if (mode === 'add') {
-      titleEl.textContent = 'Thêm nhãn mới vào bài viết';
+    if (mode === 'create') {
+      titleEl.textContent = 'Tạo nhãn mới';
       addEl.style.display = 'flex';
+      var pidWrap = modal.querySelector('#tkb-lbl-m-postid').closest('label');
+      if (pidWrap) pidWrap.style.display = 'none';
       modal.querySelector('#tkb-lbl-m-postid').value = '';
       modal.querySelector('#tkb-lbl-m-name').value = clean;
       modal.querySelector('#tkb-lbl-m-vi-add').value = '';
-      submitBtn.textContent = 'Thêm nhãn';
+      submitBtn.textContent = 'Tạo nhãn';
+    } else if (mode === 'add') {
+      titleEl.textContent = 'Gắn nhãn vào bài viết';
+      addEl.style.display = 'flex';
+      var pidWrap2 = modal.querySelector('#tkb-lbl-m-postid').closest('label');
+      if (pidWrap2) pidWrap2.style.display = 'flex';
+      modal.querySelector('#tkb-lbl-m-postid').value = '';
+      modal.querySelector('#tkb-lbl-m-name').value = clean;
+      modal.querySelector('#tkb-lbl-m-vi-add').value = '';
+      submitBtn.textContent = 'Gắn nhãn';
     } else if (mode === 'edit') {
       titleEl.textContent = 'Sửa nhãn: ' + clean;
       editEl.style.display = 'flex';
@@ -1391,12 +1441,20 @@
     bar.id = 'tkb-label-write-bar';
     bar.className = 'tkb-filters';
     bar.style.marginBottom = '10px';
+    bar.style.cssText = 'margin-bottom:10px;display:grid;grid-template-columns:repeat(3,minmax(140px,1fr));gap:8px;max-width:560px;';
     bar.innerHTML =
-      '<button type="button" id="tkb-label-open-add-modal" class="tkb-btn tkb-btn-primary">+ Thêm nhãn (Form)</button>' +
-      '<button type="button" id="tkb-label-scan-api-btn" class="tkb-btn">Quét nhãn qua API</button>';
+      '<button type="button" id="tkb-label-open-create-modal" class="tkb-btn tkb-btn-primary" style="width:100%;min-height:36px;display:inline-flex;align-items:center;justify-content:center;">+ Tạo nhãn</button>' +
+      '<button type="button" id="tkb-label-open-add-modal" class="tkb-btn" style="width:100%;min-height:36px;display:inline-flex;align-items:center;justify-content:center;">+ Gắn nhãn bài</button>' +
+      '<button type="button" id="tkb-label-scan-api-btn" class="tkb-btn" style="width:100%;min-height:36px;display:inline-flex;align-items:center;justify-content:center;">Quét nhãn API</button>';
 
     card.insertBefore(bar, card.firstChild);
 
+    var openCreateBtn = document.getElementById('tkb-label-open-create-modal');
+    if (openCreateBtn) {
+      openCreateBtn.addEventListener('click', function () {
+        openLabelFormModal('create', '');
+      });
+    }
     var openAddBtn = document.getElementById('tkb-label-open-add-modal');
     if (openAddBtn) {
       openAddBtn.addEventListener('click', function () {
@@ -1456,14 +1514,15 @@
             (vi ? '<div class="tkb-detail" style="margin-top:4px;">VI: <strong>' + esc(vi) + '</strong></div>' : '<div class="tkb-detail" style="margin-top:4px;opacity:.7;">Chưa Việt hóa</div>') +
           '</td>' +
           '<td><strong>' + row.count + ' bài viết</strong></td>' +
-          '<td><a class="tkb-link-detail" href="' + esc(row.url) + '" target="_blank" rel="noopener noreferrer">' + esc(row.url) + '</a></td>' +
+          '<td><div style="display:flex;flex-direction:column;gap:4px;"><a class="tkb-link-detail" href="' + esc(row.url) + '" target="_blank" rel="noopener noreferrer" style="word-break:break-all;">' + esc(row.url) + '</a><button type="button" class="tkb-id-pill" data-copy="' + esc(row.url) + '" style="width:fit-content;">Copy URL</button></div></td>' +
           '<td>' +
-            '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">' +
-              '<span>' + esc(fmtDate(row.latestPublished) || '--') + '</span>' +
-              '<button type="button" class="tkb-btn tkb-btn-sm" data-label-view="' + esc(row.label) + '">Xem</button>' +
-
-              '<button type="button" class="tkb-btn tkb-btn-sm" data-label-detail="' + esc(row.label) + '">Chi tiết</button>' +
-              '<button type="button" class="tkb-btn tkb-btn-danger tkb-btn-sm" data-label-delete="' + esc(row.label) + '">Xóa</button>' +
+            '<div style="display:flex;flex-direction:column;gap:6px;align-items:flex-start;">' +
+              '<span class="tkb-detail">' + esc(fmtDate(row.latestPublished) || '--') + '</span>' +
+              '<div style="display:grid;grid-template-columns:repeat(3,minmax(72px,1fr));gap:6px;width:100%;max-width:250px;">' +
+                '<button type="button" class="tkb-btn tkb-btn-sm" data-label-view="' + esc(row.label) + '" style="width:100%;min-height:30px;display:inline-flex;align-items:center;justify-content:center;">Xem</button>' +
+                '<button type="button" class="tkb-btn tkb-btn-sm" data-label-detail="' + esc(row.label) + '" style="width:100%;min-height:30px;display:inline-flex;align-items:center;justify-content:center;">Chi tiết</button>' +
+                '<button type="button" class="tkb-btn tkb-btn-danger tkb-btn-sm" data-label-delete="' + esc(row.label) + '" style="width:100%;min-height:30px;display:inline-flex;align-items:center;justify-content:center;">Xóa</button>' +
+              '</div>' +
             '</div>' +
           '</td>' +
           '</tr>';
@@ -2162,6 +2221,7 @@
     ensureFeedLoaded: ensureFeedLoaded,
     getLabels: function (options) { return getPostLabelsData(options); },
     loadAllLabels: function (forceReload) { return loadAllPostLabels(Boolean(forceReload)); },
+    createLabel: createLabel,
     addLabelToPost: addLabelToPost,
     renameLabel: function (oldLabel, newLabel) { return batchUpdateLabel(oldLabel, newLabel); },
     deleteLabel: function (label) { return batchUpdateLabel(label, null); },
