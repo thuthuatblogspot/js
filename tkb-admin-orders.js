@@ -161,7 +161,7 @@
         '}' +
         '.tkb-export-item:hover { background:#f1f5f9; }' +
         '.tkb-export-item svg { width:15px; height:15px; color:#047857; flex-shrink:0; }' +
-        '#tkb-adm-refresh svg, #tkb-adm-export svg, #tkb-bulk-bar button svg, #tkb-cus-ext-delete svg, #tkb-cus-bulk-delete-btn svg { width:15px !important; height:15px !important; max-width:15px !important; max-height:15px !important; flex-shrink:0; display:block; }' +
+        '#tkb-adm-refresh svg, #tkb-adm-export svg, #tkb-bulk-bar button svg, #tkb-cus-ext-refresh svg, #tkb-cus-ext-delete svg, #tkb-cus-bulk-delete-btn svg { width:14px !important; height:14px !important; max-width:14px !important; max-height:14px !important; flex-shrink:0; display:block; }' +
         '.tkb-ico-spin { animation:tkbSpin .75s linear infinite; }' +
 
         '#tkb-bulk-bar {' +
@@ -380,7 +380,8 @@
   function setButtonIconLabel(btn, iconKey, label, spinning, extraSvg) {
     if (!btn) return;
     var svg = SVG_ICONS[iconKey] || '';
-    if (spinning && svg) svg = svg.replace('<svg ', '<svg class="tkb-ico-spin" ');
+    var sizeAttr = (btn && btn.id === 'tkb-cus-ext-refresh') ? ' style="width:14px;height:14px;"' : '';
+    if (svg) svg = svg.replace('<svg ', '<svg' + (spinning ? ' class="tkb-ico-spin"' : '') + sizeAttr + ' ');
     btn.innerHTML = svg + '<span>' + label + '</span>' + (extraSvg || '');
     btn.disabled = Boolean(spinning);
   }
@@ -1430,7 +1431,7 @@
       topBar.id = 'tkb-customers-external-actions';
       topBar.style.cssText = 'display:flex;justify-content:flex-end;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px auto;';
       topBar.innerHTML =
-        '<button type="button" id="tkb-cus-ext-refresh" style="display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 13px;border-radius:8px;border:1.5px solid #93c5fd;background:#eff6ff;color:#1d4ed8;font-size:12.5px;font-weight:700;cursor:pointer;">' + SVG_ICONS.refresh + '<span>Cập nhật danh sách</span></button>' +
+        '<button type="button" id="tkb-cus-ext-refresh" style="display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 13px;border-radius:8px;border:1.5px solid #93c5fd;background:#eff6ff;color:#1d4ed8;font-size:12.5px;font-weight:700;cursor:pointer;">' + SVG_ICONS.refresh.replace('<svg ', '<svg style="width:14px;height:14px;" ') + '<span>Cập nhật danh sách</span></button>' +
         '<button type="button" id="tkb-cus-ext-delete" style="display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 13px;border-radius:8px;border:1.5px solid #fca5a5;background:#fef2f2;color:#dc2626;font-size:12.5px;font-weight:700;cursor:pointer;">' + SVG_ICONS.del + '<span>Xóa khách hàng</span></button>' +
         '<button type="button" id="tkb-cus-ext-add" class="tkb-manual-trigger" style="display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 13px;border-radius:8px;">+ Thêm khách hàng</button>';
       sec.insertBefore(topBar, sec.firstChild);
@@ -3732,9 +3733,49 @@
           if (msgEl) { msgEl.style.color = '#b91c1c'; msgEl.textContent = 'Nhập họ tên và số điện thoại.'; }
           return;
         }
+        var normPhone = formatPhone(payloadCus.phone);
+        var normName = String(payloadCus.name || '').trim().toLowerCase().replace(/\s+/g, ' ');
+        var normEmail = String(payloadCus.email || '').trim().toLowerCase();
+        var normUserEmail = String(nextUserEmail || '').trim().toLowerCase();
+        var currentId = String(customer.id || '').trim();
+        var pool = (savedCustomers || []).concat(allCustomers || []);
+        var dupReasons = [];
+        var seenDup = Object.create(null);
+        pool.forEach(function (c) {
+          if (!c) return;
+          var cid = String(c.id || '').trim();
+          if (currentId && cid && cid === currentId) return;
+          if (!customer._isCreate && customer.key && c.key && String(c.key) === String(customer.key)) return;
+          var cPhone = formatPhone(c.phone || '');
+          var cName = String(c.name || '').trim().toLowerCase().replace(/\s+/g, ' ');
+          var cEmail = String(c.email || '').trim().toLowerCase();
+          var cUserEmail = String(c.userEmail || '').trim().toLowerCase();
+          if (normPhone && cPhone && normPhone === cPhone && !seenDup.phone) {
+            seenDup.phone = true;
+            dupReasons.push('SĐT (' + normPhone + ')');
+          }
+          if (normName && cName && normName === cName && !seenDup.name) {
+            seenDup.name = true;
+            dupReasons.push('tên (' + payloadCus.name + ')');
+          }
+          if (normEmail && ((cEmail && normEmail === cEmail) || (cUserEmail && normEmail === cUserEmail)) && !seenDup.email) {
+            seenDup.email = true;
+            dupReasons.push('email (' + payloadCus.email + ')');
+          }
+          if (normUserEmail && ((cEmail && normUserEmail === cEmail) || (cUserEmail && normUserEmail === cUserEmail)) && !seenDup.userEmail) {
+            seenDup.userEmail = true;
+            dupReasons.push('email tài khoản (' + nextUserEmail + ')');
+          }
+        });
+        if (customer._isCreate && dupReasons.length) {
+          var dupText = 'Không thể thêm mới: trùng ' + dupReasons.join(', ') + ' với khách cũ.';
+          if (msgEl) { msgEl.style.color = '#b91c1c'; msgEl.textContent = dupText; }
+          setMsg('error', dupText, 5000);
+          return;
+        }
         saveBtn.disabled = true;
         if (msgEl) { msgEl.style.color = '#1d4ed8'; msgEl.textContent = 'Đang lưu...'; }
-        if (!payloadCus.id) {
+        if (!payloadCus.id && !customer._isCreate) {
           var existingSaved = findMatchingSavedCustomer(Object.assign({}, customer, payloadCus, { uid: nextUid, userEmail: nextUserEmail }));
           if (existingSaved && existingSaved.id) payloadCus.id = existingSaved.id;
         }
