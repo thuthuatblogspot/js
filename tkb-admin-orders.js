@@ -11,6 +11,8 @@
   var BLOG_ID = (window.tkbAdminAuth && window.tkbAdminAuth.blogId) || '1452417794068999357';
   var BLOG_BASE_URL = 'https://www.thietkeblogspot.com';
   var ADMIN_ORDERS_URL = BLOG_BASE_URL + '/p/admin.html#orders';
+  var ADMIN_EMAILS = ['nguyenthanhdoan1992@gmail.com'];
+  var ADMIN_UIDS = []; // Tùy chọn: thêm UID Firebase Admin nếu muốn siết chặt theo UID
   var SHOP_NAME = 'Thiết Kế Blogspot';
   var SHOP_SUBTITLE = BLOG_BASE_URL;
 
@@ -627,9 +629,30 @@
   /* =========================================
      AUTH
   ========================================= */
+  function getCurrentAdminIdentity() {
+    var auth = window.tkbAdminAuth;
+    if (!auth) return { email: '', uid: '' };
+    var user = (typeof auth.getUser === 'function' ? auth.getUser() : null) || auth.currentUser || {};
+    var email = String(user.email || auth.email || '').trim().toLowerCase();
+    var uid = String(user.uid || auth.uid || '').trim();
+    return { email: email, uid: uid };
+  }
+
+  function isAdminAccount(email, uid) {
+    var em = String(email || '').trim().toLowerCase();
+    var u = String(uid || '').trim();
+    var emailMatch = em && ADMIN_EMAILS.indexOf(em) !== -1;
+    var uidMatch = u && ADMIN_UIDS.indexOf(u) !== -1;
+    if (ADMIN_UIDS.length) return Boolean(emailMatch && uidMatch);
+    return Boolean(emailMatch);
+  }
+
   function isAuthorized() {
     var auth = window.tkbAdminAuth;
-    return Boolean(auth && typeof auth.isAuthorized === 'function' && auth.isAuthorized());
+    if (!auth || typeof auth.isAuthorized !== 'function' || !auth.isAuthorized()) return false;
+    var id = getCurrentAdminIdentity();
+    if (!id.email && !id.uid) return true;
+    return isAdminAccount(id.email, id.uid) || !ADMIN_EMAILS.length;
   }
 
   function requireAdmin() {
@@ -881,32 +904,101 @@
   /* =========================================
      CUSTOMER DATA
   ========================================= */
+  function findMatchingSavedCustomer(order) {
+    if (!order || !Array.isArray(savedCustomers) || !savedCustomers.length) return null;
+    var cid = String(order.customerId || '').trim();
+    var uid = String(order.uid || '').trim();
+    var phone = formatPhone(order.phone);
+    var email = String(order.email || order.userEmail || '').trim().toLowerCase();
+
+    if (cid) {
+      var byId = savedCustomers.find(function (c) { return String(c.id || '').trim() === cid; });
+      if (byId) return byId;
+    }
+    if (uid) {
+      var byUid = savedCustomers.find(function (c) { return String(c.uid || '').trim() === uid; });
+      if (byUid) return byUid;
+    }
+    if (email) {
+      var byEmail = savedCustomers.find(function (c) {
+        var cEm = String(c.email || c.userEmail || '').trim().toLowerCase();
+        return cEm && cEm === email;
+      });
+      if (byEmail) return byEmail;
+    }
+    if (phone) {
+      var byPhone = savedCustomers.find(function (c) { return formatPhone(c.phone) === phone; });
+      if (byPhone) return byPhone;
+    }
+    return null;
+  }
+
   function getOrderCustomerKey(order) {
+    var matched = findMatchingSavedCustomer(order);
+    if (matched && matched.id) return 'customer:' + matched.id;
     var id = String(order.customerId || '').trim();
     if (id) return 'customer:' + id;
     var uid = String(order.uid || '').trim();
     var phone = formatPhone(order.phone);
-    var match = savedCustomers.find(function(c) {
-      return (uid && c.uid === uid) || (!c.uid && !uid && phone && formatPhone(c.phone) === phone);
-    });
-    if (match) return 'customer:' + match.id;
     return uid || String(order.userEmail || '').trim().toLowerCase() || phone ||
       String(order.email || '').trim().toLowerCase() || order.code;
   }
 
   function buildCustomers(orders) {
     var map = Object.create(null);
-    savedCustomers.forEach(function(c) {
+    var emailToKey = Object.create(null);
+    var phoneToKey = Object.create(null);
+    var uidToKey = Object.create(null);
+
+    savedCustomers.forEach(function (c) {
       var key = 'customer:' + c.id;
-      map[key] = Object.assign({}, c, {key:key, orderCount:0, spent:0});
+      map[key] = Object.assign({}, c, { key: key, orderCount: 0, spent: 0 });
+      var em = String(c.email || c.userEmail || '').trim().toLowerCase();
+      var ph = formatPhone(c.phone);
+      var u = String(c.uid || '').trim();
+      if (em && !emailToKey[em]) emailToKey[em] = key;
+      if (ph && !phoneToKey[ph]) phoneToKey[ph] = key;
+      if (u && !uidToKey[u]) uidToKey[u] = key;
     });
-    orders.forEach(function(order) {
+
+    orders.forEach(function (order) {
       var key = getOrderCustomerKey(order);
-      if (!map[key]) map[key] = {key:key, name:order.customerName || 'Khách lẻ', phone:formatPhone(order.phone), email:order.email || '', uid:order.uid || '', userEmail:order.userEmail || '', orderCount:0, spent:0};
+      var em = String(order.email || order.userEmail || '').trim().toLowerCase();
+      var ph = formatPhone(order.phone);
+      var u = String(order.uid || '').trim();
+
+      if (!map[key]) {
+        var existingKey = (u && uidToKey[u]) || (em && emailToKey[em]) || (ph && phoneToKey[ph]);
+        if (existingKey && map[existingKey]) {
+          key = existingKey;
+        }
+      }
+
+      if (!map[key]) {
+        map[key] = {
+          key: key,
+          name: order.customerName || 'Khách lẻ',
+          phone: ph,
+          email: order.email || '',
+          uid: u,
+          userEmail: order.userEmail || '',
+          orderCount: 0,
+          spent: 0
+        };
+        if (em) emailToKey[em] = key;
+        if (ph) phoneToKey[ph] = key;
+        if (u) uidToKey[u] = key;
+      } else {
+        if (!map[key].uid && u) map[key].uid = u;
+        if (!map[key].email && order.email) map[key].email = order.email;
+        if (!map[key].phone && ph) map[key].phone = ph;
+      }
+
       map[key].orderCount++;
       if (normalizeStatus(order.status) !== 'CANCELLED') map[key].spent += parseMoney(order.total);
     });
-    return Object.keys(map).map(function(key) { return map[key]; });
+
+    return Object.keys(map).map(function (key) { return map[key]; });
   }
 
   function loadSavedCustomers() {
@@ -3564,16 +3656,28 @@
         }
         saveBtn.disabled = true;
         if (msgEl) { msgEl.style.color = '#1d4ed8'; msgEl.textContent = 'Đang lưu...'; }
-        callOrderApi({ action: 'saveCustomer', customer: payloadCus }).then(function (res) {
+        if (!payloadCus.id) {
+          var existingSaved = findMatchingSavedCustomer(Object.assign({}, customer, payloadCus, { uid: nextUid, userEmail: nextUserEmail }));
+          if (existingSaved && existingSaved.id) payloadCus.id = existingSaved.id;
+        }
+        var payloadWithMeta = Object.assign({}, payloadCus, { uid: nextUid, userEmail: nextUserEmail });
+        callOrderApi({ action: 'saveCustomer', customer: payloadWithMeta }).then(function (res) {
           var cid = payloadCus.id || (res && (res.customerId || res.id || (res.customer && res.customer.id))) || '';
           if (cid && (nextUid !== (customer.uid || '') || nextUserEmail !== (customer.userEmail || ''))) {
-            return callOrderApi({ action: 'linkCustomerUid', customerId: cid, uid: nextUid, accountEmail: nextUserEmail }).then(function () { return cid; });
+            return callOrderApi({ action: 'linkCustomerUid', customerId: cid, uid: nextUid, accountEmail: nextUserEmail })
+              .then(function () { return { cid: cid, uidWarn: '' }; })
+              .catch(function (uidErr) { return { cid: cid, uidWarn: (uidErr && uidErr.message) || 'Chưa cập nhật được UID' }; });
           }
-          return cid;
-        }).then(function (cid) {
+          return { cid: cid, uidWarn: '' };
+        }).then(function (info) {
+          var cid = info.cid;
           clearOrdersCache();
           return loadOrders(true).then(function () {
-            setMsg('success', 'Đã lưu khách hàng và cập nhật UID.');
+            if (info.uidWarn) {
+              setMsg('info', 'Đã lưu địa chỉ/thông tin khách hàng (' + info.uidWarn + ').');
+            } else {
+              setMsg('success', 'Đã lưu khách hàng và cập nhật UID.');
+            }
             if (cid) renderCustomerDetail('customer:' + cid, false);
             else renderCustomerUnifiedForm(Object.assign({}, customer, payloadCus, { uid: nextUid, userEmail: nextUserEmail }), false);
           });
