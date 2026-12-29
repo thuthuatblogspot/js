@@ -1,3 +1,1095 @@
+/* =====================================
+   PART 1: TKB ADMIN AUTH (from login.txt)
+   ===================================== */
+(function () {
+  'use strict';
+
+  var root = document.getElementById('tkb-admin');
+  if (!root || root.dataset.authInitialized === 'true') return;
+  root.dataset.authInitialized = 'true';
+
+  /* =====================================
+1. CONFIGURATION
+  ===================================== */
+
+  var CONFIG = {
+    blogId: '1452417794068999357',
+    baseUrl: 'https://www.thietkeblogspot.com',
+    loginPath: '/p/login.html',
+    accountPath: '/p/tai-khoan.html',
+    sdkVersion: '10.14.1',
+    sdkTimeout: 15000,
+    redirectDelay: 3500,
+    authTimeout: 20000,
+    hintTtlMs: 900000,
+    googleClientId: '988319737382-ih7mbjp8rh0u12he1saleri2ou8e5pin.apps.googleusercontent.com',
+    bloggerScope: 'https://www.googleapis.com/auth/blogger',
+    gisSrc: 'https://accounts.google.com/gsi/client'
+  };
+
+  var AUTH_NOTICE_TITLE = 'Xác thực quản trị';
+
+  var firebaseConfig = {
+    apiKey: 'AIzaSyC02FR2SONneONqhAr3A2GgE7kDebd8kjc',
+    authDomain: 'thietkeblogspot-1afe8.firebaseapp.com',
+    projectId: 'thietkeblogspot-1afe8',
+    storageBucket: 'thietkeblogspot-1afe8.firebasestorage.app',
+    messagingSenderId: '80386983873',
+    appId: '1:80386983873:web:029c25081b862cdddf1140'
+  };
+
+  var LOGIN_URL = CONFIG.baseUrl + CONFIG.loginPath;
+  var ACCOUNT_URL = CONFIG.baseUrl + CONFIG.accountPath;
+  var HINT_KEY = 'tkb_adm_hint_' + firebaseConfig.projectId;
+
+  var auth = null;
+  var currentUser = null;
+  var authorized = false;
+  var signingOut = false;
+  var redirecting = false;
+  var authVersion = 0;
+  var tokenPromise = null;
+  var bloggerTokenState = { token: '', exp: 0, uid: '' };
+  var bloggerTokenPromise = null;
+  var authTimer = null;
+  var redirectTimer = null;
+  var redirectInterval = null;
+  var observer = null;
+  var unsubscribe = null;
+
+  var byId = function (id) {
+    return document.getElementById(id);
+  };
+
+  var elMsg = byId('tkb-adm-msg');
+  var elLoading = byId('tkb-adm-loading');
+  var elOut = byId('tkb-adm-signed-out');
+  var elIn = byId('tkb-adm-signed-in');
+  var elLogin = byId('tkb-adm-login');
+  var elAccountLink = byId('tkb-adm-account-link');
+  var elLogout = byId('tkb-adm-logout');
+
+  document.documentElement.classList.add('tkb-admin-lock');
+
+  if (root.parentElement !== document.body) {
+    document.body.appendChild(root);
+  }
+
+  function normalizePath(path) {
+    var p = String(path || '/').replace(/\/+$/, '');
+    return p || '/';
+  }
+
+  function clearTimers() {
+    if (authTimer) {
+      clearTimeout(authTimer);
+      authTimer = null;
+    }
+    if (redirectTimer) {
+      clearTimeout(redirectTimer);
+      redirectTimer = null;
+    }
+    if (redirectInterval) {
+      clearInterval(redirectInterval);
+      redirectInterval = null;
+    }
+  }
+
+  function clearBloggerToken() {
+    bloggerTokenState = { token: '', exp: 0, uid: '' };
+    bloggerTokenPromise = null;
+  }
+
+  /* =====================================
+1B. UX HINT (NON-AUTHORITATIVE)
+  ===================================== */
+
+  function readHint() {
+    try {
+      var raw = sessionStorage.getItem(HINT_KEY);
+      if (!raw) return null;
+      var data = JSON.parse(raw);
+      if (!data || !data.exp || Date.now() > data.exp) {
+        sessionStorage.removeItem(HINT_KEY);
+        return null;
+      }
+      return data;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function writeHint(user) {
+    try {
+      if (!user || !user.uid) return;
+      sessionStorage.setItem(HINT_KEY, JSON.stringify({
+        uid: user.uid,
+        exp: Date.now() + CONFIG.hintTtlMs
+      }));
+    } catch (e) {}
+  }
+
+  function clearHint() {
+    try {
+      sessionStorage.removeItem(HINT_KEY);
+    } catch (e) {}
+  }
+
+  var initialHint = readHint();
+
+  /* =====================================
+2. LOCK / UNLOCK
+  ===================================== */
+
+  function lockPage() {
+    root.style.visibility = 'hidden';
+    root.style.pointerEvents = 'none';
+    root.setAttribute('aria-hidden', 'true');
+    root.dataset.tkbAccess = 'locked';
+    root.setAttribute('inert', '');
+  }
+
+  function unlockPage() {
+    if (!currentUser || !authorized || signingOut) return;
+
+    clearTimers();
+
+    root.style.visibility = '';
+    root.style.pointerEvents = '';
+    root.removeAttribute('inert');
+    root.setAttribute('aria-hidden', 'false');
+    root.dataset.tkbAccess = 'authorized';
+
+    hideNotice();
+
+    if (elMsg) elMsg.hidden = true;
+    if (elOut) elOut.hidden = true;
+    if (elLoading) elLoading.hidden = true;
+  }
+
+  lockPage();
+
+  /* =====================================
+3. HIDE BLOGGER THEME
+  ===================================== */
+
+  function hideChromeElement(el) {
+    if (!el || el.nodeType !== 1) return;
+    if (el === root || el.id === 'tkb-adm-notice') return;
+
+    var tag = el.tagName;
+
+    if (
+      tag === 'SCRIPT' ||
+      tag === 'STYLE' ||
+      tag === 'LINK' ||
+      tag === 'IFRAME' ||
+      tag === 'NOSCRIPT'
+    ) return;
+
+    el.classList.add('tkb-hidden-by-admin');
+  }
+
+  function hideChrome() {
+    Array.prototype.forEach.call(
+      document.body.children,
+      hideChromeElement
+    );
+  }
+
+  hideChrome();
+
+  if (typeof MutationObserver !== 'undefined') {
+    observer = new MutationObserver(function (records) {
+      records.forEach(function (record) {
+        Array.prototype.forEach.call(
+          record.addedNodes,
+          hideChromeElement
+        );
+      });
+    });
+
+    observer.observe(document.body, {
+      childList: true
+    });
+  }
+
+  /* =====================================
+4. NOTICE / STATUS UI
+  ===================================== */
+
+  var notice = byId('tkb-adm-notice');
+
+  if (!notice) {
+    notice = document.createElement('div');
+    notice.id = 'tkb-adm-notice';
+    notice.setAttribute('role', 'status');
+    notice.setAttribute('aria-live', 'polite');
+
+    notice.style.cssText =
+      'position:fixed;inset:0;z-index:2147483647;' +
+      'display:none;align-items:center;justify-content:center;' +
+      'padding:24px;background:rgba(15,23,42,.96);' +
+      'color:#f8fafc;font:500 15px/1.5 system-ui,sans-serif;';
+
+    var card = document.createElement('div');
+
+    card.style.cssText =
+      'box-sizing:border-box;max-width:420px;width:100%;' +
+      'background:#1e293b;border:1px solid #334155;' +
+      'border-radius:16px;padding:24px;text-align:center;' +
+      'box-shadow:0 20px 50px rgba(0,0,0,.35);';
+
+    var title = document.createElement('div');
+    title.id = 'tkb-adm-notice-title';
+    title.style.cssText =
+      'font-weight:700;font-size:18px;margin-bottom:8px;text-align:center;';
+
+    var desc = document.createElement('div');
+    desc.id = 'tkb-adm-notice-desc';
+    desc.style.cssText =
+      'color:#cbd5e1;font-size:14px;margin-bottom:16px;white-space:pre-line;text-align:center;';
+
+    var actions = document.createElement('div');
+    actions.id = 'tkb-adm-notice-actions';
+    actions.style.cssText = 'display:flex;gap:10px;flex-wrap:wrap;justify-content:center;';
+
+    card.appendChild(title);
+    card.appendChild(desc);
+    card.appendChild(actions);
+    notice.appendChild(card);
+    document.body.appendChild(notice);
+  }
+
+  var noticeTitle = byId('tkb-adm-notice-title');
+  var noticeDesc = byId('tkb-adm-notice-desc');
+  var noticeActions = byId('tkb-adm-notice-actions');
+
+  function setNotice(desc, buttons) {
+    notice.style.display = 'flex';
+
+    if (noticeTitle) {
+      noticeTitle.style.textAlign = 'center';
+      noticeTitle.textContent = AUTH_NOTICE_TITLE;
+    }
+    if (noticeDesc) {
+      noticeDesc.style.whiteSpace = 'pre-line';
+      noticeDesc.style.textAlign = 'center';
+      noticeDesc.textContent = desc || '';
+    }
+
+    if (!noticeActions) return;
+
+    noticeActions.textContent = '';
+
+    (buttons || []).forEach(function (item) {
+      var btn = document.createElement('button');
+
+      btn.type = 'button';
+      btn.textContent = item.label;
+
+      btn.style.cssText =
+        'padding:10px 16px;border:0;border-radius:8px;' +
+        'cursor:pointer;font-weight:600;font-size:14px;' +
+        (item.primary
+          ? 'background:#2563eb;color:#fff;'
+          : 'background:#334155;color:#fff;');
+
+      btn.addEventListener('click', item.onClick);
+      noticeActions.appendChild(btn);
+    });
+  }
+
+  function hideNotice() {
+    notice.style.display = 'none';
+  }
+
+  function showMsg(message, type) {
+    if (!elMsg) return;
+
+    elMsg.textContent = message;
+    elMsg.className = 'tkb-msg ' + (type || 'info');
+    elMsg.hidden = false;
+  }
+
+  function retryButton() {
+    return {
+      label: 'Thử lại',
+      primary: true,
+      onClick: function () {
+        location.reload();
+      }
+    };
+  }
+
+  /* =====================================
+5. SAFE REDIRECT
+  ===================================== */
+
+  function buildLoginUrl() {
+    var baseOrigin = new URL(CONFIG.baseUrl).origin;
+    var target = new URL(LOGIN_URL);
+
+    var returnUrl = new URL(
+      location.pathname + location.search,
+      CONFIG.baseUrl
+    );
+
+    if (
+      returnUrl.origin === baseOrigin &&
+      normalizePath(returnUrl.pathname) !== normalizePath(CONFIG.loginPath)
+    ) {
+      target.searchParams.set('redirect', returnUrl.href);
+    }
+
+    return target.href;
+  }
+
+  function redirectToLogin(withReturn) {
+    if (redirecting) return;
+
+    if (normalizePath(location.pathname) === normalizePath(CONFIG.loginPath)) {
+      return;
+    }
+
+    clearHint();
+    clearTimers();
+    redirecting = true;
+
+    location.replace(
+      withReturn ? buildLoginUrl() : LOGIN_URL
+    );
+  }
+
+  function showLoginRequired() {
+    clearHint();
+    lockPage();
+
+    if (elIn) elIn.hidden = true;
+    if (elOut) elOut.hidden = true;
+    if (elLoading) elLoading.hidden = true;
+
+    clearTimers();
+
+    var delay = Math.max(0, Number(CONFIG.redirectDelay) || 0);
+    var secondsLeft = Math.max(1, Math.ceil(delay / 1000));
+
+    var renderCountdown = function () {
+      setNotice(
+        'Vui lòng đăng nhập để truy cập trang quản trị.\nĐang chuyển hướng sau ' +
+          secondsLeft +
+          ' giây...',
+        []
+      );
+    };
+
+    renderCountdown();
+
+    if (delay <= 0) {
+      if (!authorized && !signingOut) {
+        redirectToLogin(true);
+      }
+      return;
+    }
+
+    redirectInterval = setInterval(function () {
+      if (authorized || signingOut || redirecting) {
+        clearTimers();
+        return;
+      }
+
+      secondsLeft = Math.max(1, secondsLeft - 1);
+      renderCountdown();
+    }, 1000);
+
+    redirectTimer = setTimeout(function () {
+      if (!authorized && !signingOut) {
+        redirectToLogin(true);
+      }
+    }, delay);
+  }
+
+  /* =====================================
+6. FIREBASE & GIS SDK LOADER
+  ===================================== */
+
+  var sdkPromises = {};
+
+  function loadScript(src) {
+    if (sdkPromises[src]) return sdkPromises[src];
+
+    sdkPromises[src] = new Promise(function (resolve, reject) {
+      var scripts = document.getElementsByTagName('script');
+      var script = null;
+      var timer = null;
+      var finished = false;
+
+      function finish(error) {
+        if (finished) return;
+        finished = true;
+
+        clearTimeout(timer);
+
+        if (script) {
+          script.removeEventListener('load', onLoad);
+          script.removeEventListener('error', onError);
+        }
+
+        if (error) reject(error);
+        else resolve();
+      }
+
+      function onLoad() {
+        if (script) script.dataset.tkbLoaded = 'true';
+        finish();
+      }
+
+      function onError() {
+        finish(new Error('Không tải được SDK.'));
+      }
+
+      for (var i = 0; i < scripts.length; i++) {
+        if (scripts[i].src === src) {
+          script = scripts[i];
+          break;
+        }
+      }
+
+      if (script && script.dataset.tkbLoaded === 'true') {
+        resolve();
+        return;
+      }
+
+      var isNew = !script;
+
+      if (isNew) {
+        script = document.createElement('script');
+        script.src = src;
+        script.async = true;
+        script.referrerPolicy = 'no-referrer';
+      }
+
+      script.addEventListener('load', onLoad);
+      script.addEventListener('error', onError);
+
+      timer = setTimeout(function () {
+        finish(new Error('Quá thời gian tải SDK.'));
+      }, CONFIG.sdkTimeout);
+
+      if (isNew) {
+        document.head.appendChild(script);
+      }
+    });
+
+    return sdkPromises[src];
+  }
+
+  function ensureFirebaseAuth() {
+    if (
+      window.firebase &&
+      typeof window.firebase.auth === 'function'
+    ) {
+      return Promise.resolve();
+    }
+
+    var base =
+      'https://www.gstatic.com/firebasejs/' +
+      CONFIG.sdkVersion + '/';
+
+    var appReady = window.firebase &&
+      typeof window.firebase.initializeApp === 'function';
+
+    return (appReady
+      ? Promise.resolve()
+      : loadScript(base + 'firebase-app-compat.js')
+    ).then(function () {
+      return loadScript(base + 'firebase-auth-compat.js');
+    }).then(function () {
+      if (
+        !window.firebase ||
+        typeof window.firebase.auth !== 'function'
+      ) {
+        throw new Error('Firebase Auth không khả dụng.');
+      }
+    });
+  }
+
+  function ensureGisClient() {
+    if (
+      window.google &&
+      window.google.accounts &&
+      window.google.accounts.oauth2 &&
+      typeof window.google.accounts.oauth2.initTokenClient === 'function'
+    ) {
+      return Promise.resolve();
+    }
+
+    return loadScript(CONFIG.gisSrc).then(function () {
+      if (
+        !window.google ||
+        !window.google.accounts ||
+        !window.google.accounts.oauth2
+      ) {
+        throw new Error('Google Identity Services không khả dụng.');
+      }
+    });
+  }
+
+  window.tkbEnsureFirebaseAuth = function (done) {
+    ensureFirebaseAuth().then(function () {
+      done(null);
+    }).catch(function (error) {
+      done(error);
+    });
+  };
+
+  /* =====================================
+7. FIREBASE PROJECT VALIDATION
+  ===================================== */
+
+  function getFirebaseAuth() {
+    var fb = window.firebase;
+    var app = null;
+
+    for (var i = 0; i < fb.apps.length; i++) {
+      if (
+        fb.apps[i].options.projectId ===
+        firebaseConfig.projectId
+      ) {
+        app = fb.apps[i];
+        break;
+      }
+    }
+
+    if (!app) {
+      app = fb.initializeApp(firebaseConfig);
+    }
+
+    return app.auth();
+  }
+
+  /* =====================================
+8. ADMIN PERMISSION
+  ===================================== */
+
+  function resolveIsAdmin(user) {
+    if (!user || !user.emailVerified) {
+      return Promise.resolve(false);
+    }
+
+    return user.getIdTokenResult(true)
+      .then(function (result) {
+        var claims = result.claims || {};
+
+        return (
+          claims.admin === true ||
+          claims.role === 'admin'
+        );
+      });
+  }
+
+  /* =====================================
+9. AUTH EVENT
+  ===================================== */
+
+  function emitAuthEvent(reason) {
+    document.dispatchEvent(
+      new CustomEvent('tkb:admin-auth', {
+        detail: {
+          authorized: Boolean(
+            authorized && currentUser && !signingOut
+          ),
+          user: authorized ? currentUser : null,
+          reason: reason || 'change'
+        }
+      })
+    );
+  }
+
+  /* =====================================
+10. USER PROFILE
+  ===================================== */
+
+  function isSafePhotoUrl(value) {
+    try {
+      var url = new URL(value);
+      return url.protocol === 'https:';
+    } catch (error) {
+      return false;
+    }
+  }
+
+  function setUserUi(user) {
+    var avatar = byId('tkb-adm-avatar');
+    var name = byId('tkb-adm-name');
+    var email = byId('tkb-adm-email');
+    var uid = byId('tkb-adm-uid');
+
+    if (elOut) elOut.hidden = true;
+    if (elIn) elIn.hidden = false;
+    if (elAccountLink) elAccountLink.hidden = true;
+
+    if (avatar) {
+      if (isSafePhotoUrl(user.photoURL)) {
+        avatar.src = user.photoURL;
+        avatar.hidden = false;
+      } else {
+        avatar.removeAttribute('src');
+        avatar.hidden = true;
+      }
+    }
+
+    if (name) name.textContent = user.displayName || 'Admin';
+    if (email) email.textContent = user.email || '';
+    if (uid) uid.textContent = 'UID: ' + user.uid;
+  }
+
+  /* =====================================
+11. RESET SESSION
+  ===================================== */
+
+  function resetAuthState(reason) {
+    authVersion++;
+    currentUser = null;
+    authorized = false;
+    tokenPromise = null;
+    clearBloggerToken();
+
+    if (
+      reason === 'signed-out' ||
+      reason === 'forbidden' ||
+      reason === 'logout'
+    ) {
+      clearHint();
+    }
+
+    clearTimers();
+    lockPage();
+
+    if (elIn) elIn.hidden = true;
+    if (elOut) elOut.hidden = true;
+    if (elLoading) elLoading.hidden = true;
+
+    var avatar = byId('tkb-adm-avatar');
+    if (avatar) {
+      avatar.removeAttribute('src');
+      avatar.hidden = true;
+    }
+
+    ['tkb-adm-name', 'tkb-adm-email', 'tkb-adm-uid']
+      .forEach(function (id) {
+        var el = byId(id);
+        if (el) el.textContent = '';
+      });
+
+    emitAuthEvent(reason);
+  }
+
+  /* =====================================
+12. AUTH STATE HANDLER
+  ===================================== */
+
+  function applyAuthState(user) {
+    if (signingOut) return;
+
+    var version = ++authVersion;
+
+    if (redirectTimer) {
+      clearTimeout(redirectTimer);
+      redirectTimer = null;
+    }
+    if (redirectInterval) {
+      clearInterval(redirectInterval);
+      redirectInterval = null;
+    }
+
+    authorized = false;
+    currentUser = null;
+    tokenPromise = null;
+    clearBloggerToken();
+
+    lockPage();
+
+    if (elIn) elIn.hidden = true;
+    if (elOut) elOut.hidden = true;
+    if (elLoading) elLoading.hidden = false;
+
+    if (!user) {
+      resetAuthState('signed-out');
+      showLoginRequired();
+      return;
+    }
+
+    var hint = readHint();
+    var matchesHint = Boolean(hint && hint.uid === user.uid);
+
+    if (!matchesHint) {
+      setNotice(
+        'Đang kiểm tra quyền quản trị. Vui lòng đợi trong giây lát.'
+      );
+    }
+
+    resolveIsAdmin(user).then(function (allowed) {
+      if (version !== authVersion || signingOut) return;
+
+      if (
+        !auth ||
+        !auth.currentUser ||
+        auth.currentUser.uid !== user.uid
+      ) return;
+
+      if (!allowed) {
+        resetAuthState('forbidden');
+
+        if (elAccountLink) elAccountLink.hidden = false;
+
+        showMsg('Tài khoản không có quyền Admin.', 'error');
+
+        setNotice(
+          'Tài khoản hiện tại chưa được cấp quyền quản trị.',
+          [{
+            label: 'Đổi tài khoản',
+            primary: true,
+            onClick: logout
+          }, {
+            label: 'Về tài khoản',
+            onClick: function () {
+              location.replace(ACCOUNT_URL);
+            }
+          }]
+        );
+
+        return;
+      }
+
+      currentUser = user;
+      authorized = true;
+      writeHint(user);
+
+      setUserUi(user);
+      unlockPage();
+      emitAuthEvent('authorized');
+
+    }).catch(function () {
+      if (version !== authVersion || signingOut) return;
+
+      resetAuthState('verify-error');
+
+      setNotice(
+        'Không thể xác minh quyền quản trị. Vui lòng thử lại.',
+        [retryButton()]
+      );
+    });
+  }
+
+  /* =====================================
+13. TOKEN MANAGEMENT
+  ===================================== */
+
+  function getIdToken(forceRefresh) {
+    if (
+      !authorized ||
+      !currentUser ||
+      !auth ||
+      signingOut ||
+      !auth.currentUser ||
+      auth.currentUser.uid !== currentUser.uid
+    ) {
+      return Promise.resolve('');
+    }
+
+    var user = currentUser;
+    var version = authVersion;
+
+    if (tokenPromise && !forceRefresh) {
+      return tokenPromise;
+    }
+
+    var request = user.getIdToken(Boolean(forceRefresh))
+      .then(function (token) {
+        if (
+          version !== authVersion ||
+          !authorized ||
+          signingOut ||
+          !auth ||
+          !auth.currentUser ||
+          auth.currentUser.uid !== user.uid
+        ) {
+          return '';
+        }
+
+        return token || '';
+      })
+      .catch(function () {
+        return '';
+      });
+
+    tokenPromise = request;
+
+    request.then(function () {
+      if (tokenPromise === request) {
+        tokenPromise = null;
+      }
+    });
+
+    return request;
+  }
+
+  function requestBloggerToken(options) {
+    var opts = options || {};
+    var interactive = opts.interactive !== false;
+    var forceRefresh = Boolean(opts.forceRefresh);
+
+    if (
+      !authorized ||
+      !currentUser ||
+      !auth ||
+      signingOut ||
+      !auth.currentUser ||
+      auth.currentUser.uid !== currentUser.uid
+    ) {
+      return Promise.resolve('');
+    }
+
+    if (!CONFIG.googleClientId) {
+      return Promise.reject(new Error('Chưa cấu hình googleClientId.'));
+    }
+
+    var uid = currentUser.uid;
+    var now = Date.now();
+
+    if (
+      !forceRefresh &&
+      bloggerTokenState.token &&
+      bloggerTokenState.uid === uid &&
+      now < bloggerTokenState.exp - 60000
+    ) {
+      return Promise.resolve(bloggerTokenState.token);
+    }
+
+    if (bloggerTokenPromise && !forceRefresh) {
+      return bloggerTokenPromise;
+    }
+
+    var emailHint = currentUser.email || '';
+
+    bloggerTokenPromise = ensureGisClient().then(function () {
+      return new Promise(function (resolve, reject) {
+        var settled = false;
+        var client = window.google.accounts.oauth2.initTokenClient({
+          client_id: CONFIG.googleClientId,
+          scope: CONFIG.bloggerScope,
+          hint: emailHint,
+          callback: function (resp) {
+            if (settled) return;
+            settled = true;
+
+            if (!resp || resp.error || !resp.access_token) {
+              reject(new Error((resp && resp.error) || 'Không lấy được token Blogger.'));
+              return;
+            }
+
+            var ttlMs = (Number(resp.expires_in) || 3600) * 1000;
+            bloggerTokenState = {
+              token: resp.access_token,
+              exp: Date.now() + ttlMs,
+              uid: uid
+            };
+            resolve(resp.access_token);
+          },
+          error_callback: function (err) {
+            if (settled) return;
+            settled = true;
+            reject(new Error((err && err.message) || 'Hủy cấp quyền Blogger.'));
+          }
+        });
+
+        client.requestAccessToken({ prompt: interactive ? '' : 'none' });
+      });
+    }).finally(function () {
+      bloggerTokenPromise = null;
+    });
+
+    return bloggerTokenPromise;
+  }
+
+  /* =====================================
+14. SECURE LOGOUT
+  ===================================== */
+
+  function logout() {
+    if (signingOut) return;
+
+    signingOut = true;
+    clearHint();
+    resetAuthState('logout');
+
+    setNotice(
+      'Đang đóng phiên quản trị.'
+    );
+
+    if (elLogout) {
+      elLogout.disabled = true;
+      elLogout.textContent = 'Đang đăng xuất...';
+    }
+
+    var task = auth
+      ? auth.signOut()
+      : Promise.resolve();
+
+    task.then(function () {
+      redirectToLogin(false);
+    }).catch(function () {
+      signingOut = false;
+
+      if (elLogout) {
+        elLogout.disabled = false;
+        elLogout.textContent = 'Đăng xuất';
+      }
+
+      setNotice(
+        'Đăng xuất chưa hoàn tất. Vui lòng thử lại.',
+        [{
+          label: 'Thử đăng xuất lại',
+          primary: true,
+          onClick: logout
+        }]
+      );
+    });
+  }
+
+  /* =====================================
+15. PUBLIC ADMIN API
+  ===================================== */
+
+  window.tkbAdminAuth = {
+    blogId: CONFIG.blogId,
+    loginPageUrl: LOGIN_URL,
+
+    isAuthorized: function () {
+      return Boolean(
+        authorized &&
+        currentUser &&
+        !signingOut &&
+        auth &&
+        auth.currentUser &&
+        auth.currentUser.uid === currentUser.uid
+      );
+    },
+
+    getUser: function () {
+      return authorized ? currentUser : null;
+    },
+
+    requireAdmin: function () {
+      if (this.isAuthorized()) return true;
+
+      if (!auth || !auth.currentUser) {
+        showLoginRequired();
+      }
+
+      return false;
+    },
+
+    getIdToken: getIdToken,
+    getBloggerToken: requestBloggerToken,
+    clearBloggerToken: clearBloggerToken,
+
+    logout: logout,
+
+    destroy: function () {
+      clearTimers();
+      clearBloggerToken();
+      if (observer) {
+        observer.disconnect();
+        observer = null;
+      }
+      if (typeof unsubscribe === 'function') {
+        unsubscribe();
+        unsubscribe = null;
+      }
+    }
+  };
+
+  /* =====================================
+16. BUTTON EVENTS
+  ===================================== */
+
+  if (elLogin && elLogin.dataset.authLoginBound !== 'true') {
+    elLogin.dataset.authLoginBound = 'true';
+
+    elLogin.addEventListener('click', function (event) {
+      event.preventDefault();
+      redirectToLogin(true);
+    });
+  }
+
+  if (elLogout && elLogout.dataset.authLogoutBound !== 'true') {
+    elLogout.dataset.authLogoutBound = 'true';
+
+    elLogout.addEventListener('click', function (event) {
+      event.preventDefault();
+      event.stopPropagation();
+      logout();
+    });
+  }
+
+  /* =====================================
+17. INITIALIZATION
+  ===================================== */
+
+  function init() {
+    if (!initialHint) {
+      setNotice(
+        'Đang kết nối hệ thống xác thực Firebase.'
+      );
+    }
+
+    authTimer = setTimeout(function () {
+      if (authorized || signingOut) return;
+
+      lockPage();
+
+      setNotice(
+        'Kết nối quá thời gian. Vui lòng kiểm tra mạng và thử lại.',
+        [retryButton()]
+      );
+    }, CONFIG.authTimeout);
+
+    ensureFirebaseAuth().then(function () {
+      auth = getFirebaseAuth();
+
+      unsubscribe = auth.onAuthStateChanged(
+        applyAuthState,
+        function () {
+          clearTimers();
+          resetAuthState('auth-error');
+
+          setNotice(
+            'Không thể kiểm tra phiên đăng nhập.',
+            [retryButton()]
+          );
+        }
+      );
+
+    }).catch(function () {
+      clearTimers();
+      resetAuthState('sdk-error');
+
+      setNotice(
+        'Không tải được Firebase Auth. Vui lòng kiểm tra kết nối mạng hoặc trình chặn quảng cáo.',
+        [retryButton()]
+      );
+    });
+  }
+
+  init();
+
+})();
+
+/* =====================================
+   PART 2: TKB ADMIN SHELL & LABEL CRUD
+   ===================================== */
 (function () {
   'use strict';
 
@@ -762,13 +1854,38 @@
   ===================================== */
 
   function getBloggerTokenForWrite() {
-    if (!window.tkbAdminAuth || typeof window.tkbAdminAuth.getBloggerToken !== 'function') {
-      return Promise.reject(new Error('Chưa tích hợp getBloggerToken() trong tkbAdminAuth. Kiểm tra lại script Auth.'));
+    var auth = window.tkbAdminAuth;
+    if (auth && typeof auth.getBloggerToken === 'function') {
+      return auth.getBloggerToken({ interactive: true }).then(function (token) {
+        if (!token) throw new Error('Không lấy được OAuth token Blogger. Kiểm tra popup hoặc Test users trên Google Cloud.');
+        return token;
+      });
     }
-    return window.tkbAdminAuth.getBloggerToken({ interactive: true }).then(function (token) {
-      if (!token) throw new Error('Không lấy được OAuth token Blogger. Kiểm tra popup hoặc Test users trên Google Cloud.');
-      return token;
-    });
+    if (auth && typeof auth.getAccessToken === 'function') {
+      return auth.getAccessToken({ interactive: true }).then(function (token) {
+        if (!token) throw new Error('Không lấy được OAuth access token.');
+        return token;
+      });
+    }
+    if (window.google && window.google.accounts && window.google.accounts.oauth2 && typeof window.google.accounts.oauth2.initTokenClient === 'function') {
+      var clientId = (auth && auth.googleClientId) || '988319737382-ih7mbjp8rh0u12he1saleri2ou8e5pin.apps.googleusercontent.com';
+      var scope = (auth && auth.bloggerScope) || 'https://www.googleapis.com/auth/blogger';
+      return new Promise(function (resolve, reject) {
+        var client = window.google.accounts.oauth2.initTokenClient({
+          client_id: clientId,
+          scope: scope,
+          callback: function (resp) {
+            if (!resp || resp.error || !resp.access_token) {
+              reject(new Error((resp && resp.error) || 'Không cấp được OAuth token Blogger.'));
+              return;
+            }
+            resolve(resp.access_token);
+          }
+        });
+        client.requestAccessToken({ prompt: '' });
+      });
+    }
+    return Promise.reject(new Error('Chưa tích hợp getBloggerToken() trong tkbAdminAuth hoặc GIS OAuth.'));
   }
 
   function bloggerUpdatePostLabels(postId, token, transformFn) {
@@ -873,6 +1990,186 @@
     });
   }
 
+  /* =====================================
+     MODAL THÊM / SỬA / XÓA NHÃN (GIỐNG KHÁCH HÀNG)
+  ===================================== */
+  var labelModalEl = null;
+  var labelModalResolver = null;
+
+  function ensureLabelModal() {
+    if (labelModalEl && document.body.contains(labelModalEl)) return labelModalEl;
+    if (!document.getElementById('tkb-lbl-modal-style')) {
+      var st = document.createElement('style');
+      st.id = 'tkb-lbl-modal-style';
+      st.textContent =
+        '#tkb-lbl-modal{position:fixed;inset:0;z-index:2147483647;background:rgba(15,23,42,.56);display:none;align-items:center;justify-content:center;padding:16px;}' +
+        '#tkb-lbl-modal.is-open{display:flex;}' +
+        '#tkb-lbl-modal .tlm-panel{width:min(560px,100%);max-height:90vh;overflow:auto;background:#fff;color:#0f172a;border-radius:14px;padding:20px;box-shadow:0 20px 50px rgba(15,23,42,.28);border:1px solid #e2e8f0;}' +
+        '#tkb-lbl-modal .tlm-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;}' +
+        '#tkb-lbl-modal .tlm-title{margin:0;font-size:18px;font-weight:700;}' +
+        '#tkb-lbl-modal .tlm-field{display:flex;flex-direction:column;gap:5px;margin-bottom:12px;font-size:13px;font-weight:600;}' +
+        '#tkb-lbl-modal .tlm-field input,#tkb-lbl-modal .tlm-field select{width:100%;padding:9px 11px;border:1px solid #cbd5e1;border-radius:8px;font-size:13.5px;}' +
+        '#tkb-lbl-modal .tlm-note{font-size:12px;color:#64748b;margin:-4px 0 12px;}' +
+        '#tkb-lbl-modal .tlm-err{color:#b91c1c;font-size:12.5px;min-height:18px;margin-bottom:8px;}' +
+        '#tkb-lbl-modal .tlm-actions{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:12px;}';
+      document.head.appendChild(st);
+    }
+    var wrap = document.createElement('div');
+    wrap.id = 'tkb-lbl-modal';
+    wrap.setAttribute('role', 'dialog');
+    wrap.setAttribute('aria-modal', 'true');
+    wrap.innerHTML = '<div class="tlm-panel"></div>';
+    document.body.appendChild(wrap);
+    wrap.addEventListener('click', function (e) {
+      if (e.target === wrap) closeLabelModal(null);
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && wrap.classList.contains('is-open')) closeLabelModal(null);
+    });
+    labelModalEl = wrap;
+    return wrap;
+  }
+
+  function closeLabelModal(result) {
+    var wrap = labelModalEl;
+    if (wrap) {
+      wrap.classList.remove('is-open');
+      wrap.querySelector('.tlm-panel').innerHTML = '';
+    }
+    if (labelModalResolver) {
+      var fn = labelModalResolver;
+      labelModalResolver = null;
+      fn(result);
+    }
+  }
+
+  function openLabelFormModal(opts) {
+    var cfg = opts || {};
+    var mode = cfg.mode || 'add'; // 'view' | 'add' | 'edit' | 'delete'
+    var wrap = ensureLabelModal();
+    var panel = wrap.querySelector('.tlm-panel');
+
+    if (mode === 'view') {
+      var vLbl = cfg.label || '';
+      var vVi = getLabelVi(vLbl);
+      var vUrl = BLOG_BASE_URL + '/search/label/' + encodeURIComponent(vLbl);
+      var vMatches = (feedState.posts.items || []).filter(function (it) {
+        return Array.isArray(it.labels) && it.labels.indexOf(vLbl) !== -1;
+      });
+      var vRows = vMatches.length
+        ? vMatches.slice(0, 30).map(function (it) {
+            return '<tr><td>' + esc(it.id) + '</td><td>' + esc(it.title) + '</td><td>' + esc(fmtDate(it.published)) + '</td></tr>';
+          }).join('')
+        : '<tr><td colspan="3">Chưa có bài viết khớp trong các bài đã tải.</td></tr>';
+
+      panel.innerHTML =
+        '<div class="tlm-head"><h3 class="tlm-title">Chi tiết nhãn</h3><button type="button" class="tkb-btn tkb-btn-sm" data-close>✕</button></div>' +
+        '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:12px;">' +
+          '<div class="tkb-card" style="padding:10px;"><div class="tkb-detail">Nhãn gốc</div><strong>' + esc(vLbl) + '</strong></div>' +
+          '<div class="tkb-card" style="padding:10px;"><div class="tkb-detail">Việt hóa</div><strong>' + (esc(vVi) || 'Chưa đặt') + '</strong></div>' +
+          '<div class="tkb-card" style="padding:10px;"><div class="tkb-detail">Số bài đã khớp</div><strong>' + vMatches.length + ' bài</strong></div>' +
+        '</div>' +
+        '<div class="tlm-note">URL: <a class="tkb-link-detail" href="' + esc(vUrl) + '" target="_blank" rel="noopener noreferrer">' + esc(vUrl) + '</a></div>' +
+        '<div class="tkb-table-wrap" style="max-height:240px;overflow:auto;margin-bottom:12px;"><table class="tkb-table"><thead><tr><th>ID</th><th>Tiêu đề</th><th>Ngày đăng</th></tr></thead><tbody>' + vRows + '</tbody></table></div>' +
+        '<div class="tlm-actions">' +
+          '<button type="button" class="tkb-btn" data-open-page>Mở trang chi tiết</button>' +
+          '<button type="button" class="tkb-btn tkb-btn-primary" data-switch-edit>Sửa nhãn</button>' +
+          '<button type="button" class="tkb-btn tkb-btn-danger" data-switch-delete>Xóa nhãn</button>' +
+          '<button type="button" class="tkb-btn" data-close>Đóng</button>' +
+        '</div>';
+      return new Promise(function (resolve) {
+        labelModalResolver = resolve;
+        panel.querySelector('[data-close]').onclick = function () { closeLabelModal(null); };
+        panel.querySelector('[data-open-page]').onclick = function () { closeLabelModal({ action: 'page', label: vLbl }); };
+        panel.querySelector('[data-switch-edit]').onclick = function () { closeLabelModal({ action: 'edit', label: vLbl }); };
+        panel.querySelector('[data-switch-delete]').onclick = function () { closeLabelModal({ action: 'delete', label: vLbl }); };
+        wrap.classList.add('is-open');
+      });
+    }
+
+    if (mode === 'delete') {
+      var lbl = cfg.label || '';
+      var vi = getLabelVi(lbl);
+      panel.innerHTML =
+        '<div class="tlm-head"><h3 class="tlm-title">Xóa nhãn</h3><button type="button" class="tkb-btn tkb-btn-sm" data-close>✕</button></div>' +
+        '<p style="margin:0 0 10px;">Gỡ nhãn <strong>' + esc(lbl) + '</strong> khỏi toàn bộ bài viết trên blog?</p>' +
+        (vi ? '<div class="tlm-note">Bản Việt hóa hiện tại: <strong>' + esc(vi) + '</strong></div>' : '') +
+        '<label style="display:flex;align-items:center;gap:6px;font-size:13px;margin-bottom:10px;">' +
+          '<input type="checkbox" data-keep-vi checked /> Giữ bản Việt hóa nội bộ' +
+        '</label>' +
+        '<div class="tlm-err" role="alert"></div>' +
+        '<div class="tlm-actions">' +
+          '<button type="button" class="tkb-btn" data-close>Hủy</button>' +
+          '<button type="button" class="tkb-btn tkb-btn-danger" data-confirm>Xác nhận xóa nhãn</button>' +
+        '</div>';
+      return new Promise(function (resolve) {
+        labelModalResolver = resolve;
+        panel.querySelector('[data-close]').onclick = function () { closeLabelModal(null); };
+        panel.querySelector('[data-confirm]').onclick = function () {
+          closeLabelModal({ confirmed: true, label: lbl, keepVi: Boolean(panel.querySelector('[data-keep-vi]').checked) });
+        };
+        wrap.classList.add('is-open');
+      });
+    }
+
+    var isEdit = mode === 'edit';
+    var origLabel = cfg.label || '';
+    var viVal = getLabelVi(origLabel);
+    var postOptions = (feedState.posts.items || []).slice(0, 100).map(function (p) {
+      return '<option value="' + esc(p.id) + '">' + esc(p.id + ' — ' + p.title) + '</option>';
+    }).join('');
+
+    panel.innerHTML =
+      '<div class="tlm-head"><h3 class="tlm-title">' + (isEdit ? 'Sửa nhãn' : 'Thêm nhãn mới') + '</h3><button type="button" class="tkb-btn tkb-btn-sm" data-close>✕</button></div>' +
+      (isEdit
+        ? '<label class="tlm-field"><span>Tên nhãn gốc (Blogger)</span><input type="text" data-orig value="' + esc(origLabel) + '" readonly /></label>' +
+          '<label class="tlm-field"><span>Tên nhãn mới (đổi hàng loạt trên bài viết)</span><input type="text" data-name value="' + esc(origLabel) + '" placeholder="Nhập tên nhãn mới..." /></label>'
+        : '<label class="tlm-field"><span>Chọn bài viết có sẵn (hoặc nhập ID/link bên dưới)</span><select data-post-select><option value="">-- Chọn bài viết --</option>' + postOptions + '</select></label>' +
+          '<label class="tlm-field"><span>ID hoặc link bài viết</span><input type="text" data-post-id placeholder="VD: 1234567890123456789" /></label>' +
+          '<label class="tlm-field"><span>Tên nhãn</span><input type="text" data-name placeholder="Nhập tên nhãn..." /></label>') +
+      '<label class="tlm-field"><span>Việt hóa nhãn (nội bộ)</span><input type="text" data-vi value="' + esc(viVal) + '" placeholder="Ví dụ: Giao diện, Thủ thuật..." /></label>' +
+      '<div class="tlm-note">Lưu thay đổi sẽ đồng bộ lên Blogger (nếu đổi tên/gắn bài) và lưu Việt hóa cục bộ.</div>' +
+      '<div class="tlm-err" role="alert"></div>' +
+      '<div class="tlm-actions">' +
+        '<button type="button" class="tkb-btn" data-close>Hủy</button>' +
+        '<button type="button" class="tkb-btn tkb-btn-primary" data-save>' + (isEdit ? 'Lưu nhãn' : 'Thêm nhãn') + '</button>' +
+      '</div>';
+
+    return new Promise(function (resolve) {
+      labelModalResolver = resolve;
+      var sel = panel.querySelector('[data-post-select]');
+      var pidInp = panel.querySelector('[data-post-id]');
+      if (sel && pidInp) {
+        sel.addEventListener('change', function () {
+          if (sel.value) pidInp.value = sel.value;
+        });
+      }
+      panel.querySelector('[data-close]').onclick = function () { closeLabelModal(null); };
+      panel.querySelector('[data-save]').onclick = function () {
+        var errEl = panel.querySelector('.tlm-err');
+        var name = (panel.querySelector('[data-name]').value || '').trim();
+        var vi = (panel.querySelector('[data-vi]').value || '').trim();
+        if (!name) {
+          if (errEl) errEl.textContent = 'Vui lòng nhập tên nhãn.';
+          return;
+        }
+        if (isEdit) {
+          closeLabelModal({ origLabel: origLabel, newLabel: name, vi: vi });
+        } else {
+          var pid = extractFeedId((pidInp && pidInp.value) || (sel && sel.value) || '');
+          if (!pid) {
+            if (errEl) errEl.textContent = 'Vui lòng chọn hoặc nhập ID bài viết.';
+            return;
+          }
+          closeLabelModal({ postId: pid, label: name, vi: vi });
+        }
+      };
+      wrap.classList.add('is-open');
+      var first = panel.querySelector('[data-post-id]') || panel.querySelector('[data-name]');
+      if (first) first.focus();
+    });
+  }
+
   function injectLabelQuickBar() {
     var sec = sections.labels;
     if (!sec || document.getElementById('tkb-label-write-bar')) return;
@@ -884,12 +2181,34 @@
     bar.className = 'tkb-filters';
     bar.style.marginBottom = '10px';
     bar.innerHTML =
+      '<button type="button" id="tkb-label-modal-add-btn" class="tkb-btn tkb-btn-primary">+ Thêm nhãn</button>' +
       '<input id="tkb-label-add-postid" type="text" placeholder="ID bài viết cần thêm nhãn..." />' +
       '<input id="tkb-label-add-name" type="text" placeholder="Tên nhãn mới cần thêm..." />' +
-      '<button type="button" id="tkb-label-add-btn" class="tkb-btn tkb-btn-primary">+ Thêm nhãn vào bài</button>';
+      '<button type="button" id="tkb-label-add-btn" class="tkb-btn">Gắn nhanh</button>';
 
     card.insertBefore(bar, card.firstChild);
 
+    var modalAddBtn = document.getElementById('tkb-label-modal-add-btn');
+    if (modalAddBtn) {
+      modalAddBtn.addEventListener('click', function () {
+        if (labelBusy || !requireAdmin(true)) return;
+        openLabelFormModal({ mode: 'add' }).then(function (res) {
+          if (!res) return;
+          labelBusy = true;
+          modalAddBtn.disabled = true;
+          addLabelToPost(res.postId, res.label).then(function () {
+            if (res.vi) setLabelVi(res.label, res.vi);
+            renderLabelsPage();
+            setMsg('success', 'Đã thêm nhãn "' + res.label + '" vào bài ' + res.postId + '.');
+          }).catch(function (err) {
+            setMsg('error', err && err.message ? err.message : 'Thêm nhãn thất bại.');
+          }).finally(function () {
+            labelBusy = false;
+            modalAddBtn.disabled = false;
+          });
+        });
+      });
+    }
     var addBtn = document.getElementById('tkb-label-add-btn');
     var postIdEl = document.getElementById('tkb-label-add-postid');
     var nameEl = document.getElementById('tkb-label-add-name');
@@ -959,7 +2278,8 @@
           '<td>' +
             '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">' +
               '<span>' + esc(fmtDate(row.latestPublished) || '--') + '</span>' +
-              '<button type="button" class="tkb-btn tkb-btn-sm" data-label-detail="' + esc(row.label) + '">Sửa trang</button>' +
+              '<button type="button" class="tkb-btn tkb-btn-sm" data-label-view="' + esc(row.label) + '">Xem</button>' +
+              '<button type="button" class="tkb-btn tkb-btn-sm" data-label-detail="' + esc(row.label) + '">Trang</button>' +
               '<button type="button" class="tkb-btn tkb-btn-sm" data-label-rename="' + esc(row.label) + '">Đổi tên</button>' +
               '<button type="button" class="tkb-btn tkb-btn-danger tkb-btn-sm" data-label-delete="' + esc(row.label) + '">Xóa</button>' +
             '</div>' +
@@ -1507,6 +2827,25 @@
   }
 
   root.addEventListener('click', function (e) {
+    var viewBtn = e.target.closest('[data-label-view]');
+    if (viewBtn) {
+      e.preventDefault();
+      var vLbl = viewBtn.getAttribute('data-label-view') || '';
+      openLabelFormModal({ mode: 'view', label: vLbl }).then(function (res) {
+        if (!res) return;
+        if (res.action === 'page') {
+          openLabelDetail(vLbl, true);
+        } else if (res.action === 'edit') {
+          var editTrigger = root.querySelector('[data-label-rename="' + vLbl.replace(/"/g, '&quot;') + '"]');
+          if (editTrigger) editTrigger.click();
+        } else if (res.action === 'delete') {
+          var delTrigger = root.querySelector('[data-label-delete="' + vLbl.replace(/"/g, '&quot;') + '"]');
+          if (delTrigger) delTrigger.click();
+        }
+      });
+      return;
+    }
+
     var detailBtn = e.target.closest('[data-label-detail]');
     if (detailBtn) {
       e.preventDefault();
@@ -1517,24 +2856,30 @@
     var renameBtn = e.target.closest('[data-label-rename]');
     if (renameBtn) {
       e.preventDefault();
-      if (labelBusy) return;
-      if (!requireAdmin(true)) return;
+      if (labelBusy || !requireAdmin(true)) return;
       var oldLbl = renameBtn.getAttribute('data-label-rename') || '';
-      var newLbl = window.prompt('Nhập tên nhãn mới thay cho "' + oldLbl + '":', oldLbl);
-      if (newLbl === null) return;
-      newLbl = newLbl.trim();
-      if (!newLbl || newLbl === oldLbl) return;
-      if (!window.confirm('Đổi tên nhãn "' + oldLbl + '" → "' + newLbl + '" trên tất cả bài viết?')) return;
-
-      labelBusy = true;
-      renameBtn.disabled = true;
-      batchUpdateLabel(oldLbl, newLbl).then(function (res) {
-        setMsg('success', 'Đã đổi nhãn "' + oldLbl + '" → "' + newLbl + '" trên ' + res.count + ' bài viết.');
-      }).catch(function (err) {
-        setMsg('error', err && err.message ? err.message : 'Đổi tên nhãn thất bại.');
-      }).finally(function () {
-        labelBusy = false;
-        renameBtn.disabled = false;
+      openLabelFormModal({ mode: 'edit', label: oldLbl }).then(function (res) {
+        if (!res) return;
+        var oldVi = getLabelVi(oldLbl);
+        if (typeof res.vi === 'string') {
+          setLabelVi(res.newLabel || oldLbl, res.vi);
+        }
+        if (!res.newLabel || res.newLabel === oldLbl) {
+          renderLabelsPage();
+          setMsg('success', 'Đã cập nhật Việt hóa cho nhãn "' + oldLbl + '".');
+          return;
+        }
+        labelBusy = true;
+        renameBtn.disabled = true;
+        batchUpdateLabel(oldLbl, res.newLabel).then(function (out) {
+          if (oldVi && !res.vi && !getLabelVi(res.newLabel)) setLabelVi(res.newLabel, oldVi);
+          setMsg('success', 'Đã đổi nhãn "' + oldLbl + '" → "' + res.newLabel + '" trên ' + out.count + ' bài viết.');
+        }).catch(function (err) {
+          setMsg('error', err && err.message ? err.message : 'Đổi tên nhãn thất bại.');
+        }).finally(function () {
+          labelBusy = false;
+          renameBtn.disabled = false;
+        });
       });
       return;
     }
@@ -1542,20 +2887,21 @@
     var deleteBtn = e.target.closest('[data-label-delete]');
     if (deleteBtn) {
       e.preventDefault();
-      if (labelBusy) return;
-      if (!requireAdmin(true)) return;
+      if (labelBusy || !requireAdmin(true)) return;
       var delLbl = deleteBtn.getAttribute('data-label-delete') || '';
-      if (!window.confirm('Xóa (gỡ) nhãn "' + delLbl + '" khỏi tất cả bài viết?')) return;
-
-      labelBusy = true;
-      deleteBtn.disabled = true;
-      batchUpdateLabel(delLbl, null).then(function (res) {
-        setMsg('success', 'Đã xóa nhãn "' + delLbl + '" khỏi ' + res.count + ' bài viết.');
-      }).catch(function (err) {
-        setMsg('error', err && err.message ? err.message : 'Xóa nhãn thất bại.');
-      }).finally(function () {
-        labelBusy = false;
-        deleteBtn.disabled = false;
+      openLabelFormModal({ mode: 'delete', label: delLbl }).then(function (res) {
+        if (!res || !res.confirmed) return;
+        labelBusy = true;
+        deleteBtn.disabled = true;
+        batchUpdateLabel(delLbl, null).then(function (out) {
+          if (!res.keepVi) setLabelVi(delLbl, '');
+          setMsg('success', 'Đã xóa nhãn "' + delLbl + '" khỏi ' + out.count + ' bài viết.');
+        }).catch(function (err) {
+          setMsg('error', err && err.message ? err.message : 'Xóa nhãn thất bại.');
+        }).finally(function () {
+          labelBusy = false;
+          deleteBtn.disabled = false;
+        });
       });
       return;
     }
