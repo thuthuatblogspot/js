@@ -546,12 +546,74 @@
   }
 
   /* Blogger API v3 write helpers */
-  function getBloggerTokenForWrite() {
+  var cachedBloggerToken = '';
+  var cachedBloggerTokenExp = 0;
+  var BLOGGER_TOKEN_CACHE_KEY = 'tkb_blogger_oauth_token_' + BLOG_ID;
+
+  function readCachedBloggerToken() {
+    var now = Date.now();
+    if (cachedBloggerToken && now < cachedBloggerTokenExp - 30000) return cachedBloggerToken;
+    try {
+      var raw = sessionStorage.getItem(BLOGGER_TOKEN_CACHE_KEY);
+      if (!raw) return '';
+      var parsed = JSON.parse(raw);
+      if (parsed && parsed.token && parsed.exp && now < parsed.exp - 30000) {
+        cachedBloggerToken = parsed.token;
+        cachedBloggerTokenExp = parsed.exp;
+        return parsed.token;
+      }
+      sessionStorage.removeItem(BLOGGER_TOKEN_CACHE_KEY);
+    } catch (e) {}
+    return '';
+  }
+
+  function writeCachedBloggerToken(token, expiresInSec) {
+    if (!token) return;
+    var ttlMs = (Number(expiresInSec) > 0 ? Number(expiresInSec) : 3300) * 1000;
+    cachedBloggerToken = token;
+    cachedBloggerTokenExp = Date.now() + ttlMs;
+    try {
+      sessionStorage.setItem(BLOGGER_TOKEN_CACHE_KEY, JSON.stringify({
+        token: token,
+        exp: cachedBloggerTokenExp
+      }));
+    } catch (e) {}
+  }
+
+  function clearCachedBloggerToken() {
+    cachedBloggerToken = '';
+    cachedBloggerTokenExp = 0;
+    try { sessionStorage.removeItem(BLOGGER_TOKEN_CACHE_KEY); } catch (e) {}
+  }
+
+  function getBloggerTokenForWrite(forceInteractive) {
+    if (!forceInteractive) {
+      var existing = readCachedBloggerToken();
+      if (existing) return Promise.resolve(existing);
+    }
     if (!window.tkbAdminAuth || typeof window.tkbAdminAuth.getBloggerToken !== 'function') {
       return Promise.reject(new Error('Chưa tích hợp getBloggerToken() trong tkbAdminAuth. Kiểm tra lại script Auth.'));
     }
-    return window.tkbAdminAuth.getBloggerToken({ interactive: true }).then(function (token) {
+    var req;
+    try {
+      req = window.tkbAdminAuth.getBloggerToken({ interactive: !forceInteractive ? false : true, prompt: '' });
+    } catch (e) {
+      req = window.tkbAdminAuth.getBloggerToken({ interactive: true });
+    }
+    return Promise.resolve(req).then(function (res) {
+      var token = typeof res === 'string' ? res : (res && res.access_token) || '';
+      var expIn = (res && res.expires_in) || 3300;
+      if (!token && !forceInteractive) {
+        return Promise.resolve(window.tkbAdminAuth.getBloggerToken({ interactive: true })).then(function (res2) {
+          var t2 = typeof res2 === 'string' ? res2 : (res2 && res2.access_token) || '';
+          var e2 = (res2 && res2.expires_in) || 3300;
+          if (!t2) throw new Error('Không lấy được OAuth token Blogger. Kiểm tra popup hoặc Test users trên Google Cloud.');
+          writeCachedBloggerToken(t2, e2);
+          return t2;
+        });
+      }
       if (!token) throw new Error('Không lấy được OAuth token Blogger. Kiểm tra popup hoặc Test users trên Google Cloud.');
+      writeCachedBloggerToken(token, expIn);
       return token;
     });
   }
@@ -583,7 +645,10 @@
           labels: nextLabels
         })
       }).then(function (putRes) {
-        if (!putRes.ok) throw new Error('Không cập nhật được bài ' + cleanId + ' (HTTP ' + putRes.status + ').');
+        if (!putRes.ok) {
+          if (putRes.status === 401) clearCachedBloggerToken();
+          throw new Error('Không cập nhật được bài ' + cleanId + ' (HTTP ' + putRes.status + ').');
+        }
         return putRes.json();
       });
     });
@@ -667,7 +732,10 @@
               var out = [];
               var seen = Object.create(null);
               labels.forEach(function (lbl) {
-                var mapped = lbl === targetOld ? targetNew : lbl;
+                var rawLbl = String(lbl || '');
+                var decLbl = decodeEntities(rawLbl).trim();
+                var isMatch = (rawLbl === targetOld) || (decLbl === targetOld) || (rawLbl.trim() === targetOld);
+                var mapped = isMatch ? targetNew : rawLbl;
                 if (mapped && !seen[mapped]) {
                   seen[mapped] = true;
                   out.push(mapped);
