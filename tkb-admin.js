@@ -333,7 +333,8 @@
       updated: now,
       description: (patch && patch.description !== undefined) ? String(patch.description || '').trim() : (cur.description || ''),
       seoTitle: (patch && patch.seoTitle !== undefined) ? String(patch.seoTitle || '').trim() : (cur.seoTitle || ''),
-      seoDesc: (patch && patch.seoDesc !== undefined) ? String(patch.seoDesc || '').trim() : (cur.seoDesc || '')
+      seoDesc: (patch && patch.seoDesc !== undefined) ? String(patch.seoDesc || '').trim() : (cur.seoDesc || ''),
+      keywords: (patch && patch.keywords !== undefined) ? String(patch.keywords || '').trim() : (cur.keywords || '')
     };
     if (patch && patch.id) next.id = String(patch.id).trim();
     map[key] = next;
@@ -392,7 +393,8 @@
               updated: String(it.updated || '').trim(),
               description: String(it.description || '').trim(),
               seoTitle: String(it.seoTitle || '').trim(),
-              seoDesc: String(it.seoDesc || '').trim()
+              seoDesc: String(it.seoDesc || '').trim(),
+              keywords: String(it.keywords || '').trim()
             };
             if (it.vi) mergedVi[cleanK] = String(it.vi).trim();
             else delete mergedVi[cleanK];
@@ -432,7 +434,8 @@
       updated: m.updated || new Date().toISOString(),
       description: String(m.description || '').trim(),
       seoTitle: String(m.seoTitle || '').trim(),
-      seoDesc: String(m.seoDesc || '').trim()
+      seoDesc: String(m.seoDesc || '').trim(),
+      keywords: String(m.keywords || '').trim()
     };
     return fetch(LABEL_VI_SHEET_URL, {
       method: 'POST',
@@ -1211,15 +1214,11 @@
             '<button type="button" class="tkb-btn" id="tkb-lbl-detail-scan">Quét đủ bài viết</button>' +
           '</div>' +
         '</div>' +
-        '<div id="tkb-lbl-stats" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:14px;"></div>' +
         '<form id="tkb-lbl-edit-form" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-bottom:12px;padding:12px;border:1px solid #e2e8f0;border-radius:10px;background:#f8fafc;">' +
           '<label style="display:flex;flex-direction:column;gap:4px;font-size:13px;">' +
-            '<span>Tên nhãn gốc (Blogger)</span>' +
-            '<input id="tkb-lbl-orig-name" type="text" readonly />' +
-          '</label>' +
-          '<label style="display:flex;flex-direction:column;gap:4px;font-size:13px;">' +
-            '<span>Tên nhãn mới (đổi hàng loạt trên Blogger)</span>' +
-            '<input id="tkb-lbl-rename-input" type="text" placeholder="Tên nhãn mới..." />' +
+            '<span>Tên nhãn (nhập để đổi hàng loạt trên Blogger)</span>' +
+            '<input id="tkb-lbl-rename-input" type="text" placeholder="Tên nhãn..." />' +
+            '<input id="tkb-lbl-orig-name" type="hidden" />' +
           '</label>' +
           '<label style="display:flex;flex-direction:column;gap:4px;font-size:13px;">' +
             '<span>Tên Việt hóa (hiển thị nội bộ)</span>' +
@@ -1231,15 +1230,19 @@
           '</label>' +
           '<label style="display:flex;flex-direction:column;gap:4px;font-size:13px;grid-column:1/-1;">' +
             '<span>Mô tả nhãn</span>' +
-            '<textarea id="tkb-lbl-desc-input" rows="2" placeholder="Mô tả ngắn gọn về chuyên mục / nhãn này..."></textarea>' +
+            '<textarea id="tkb-lbl-desc-input" rows="3" placeholder="Mô tả ngắn gọn về chuyên mục / nhãn này..."></textarea>' +
           '</label>' +
           '<label style="display:flex;flex-direction:column;gap:4px;font-size:13px;">' +
             '<span>SEO Title</span>' +
             '<input id="tkb-lbl-seo-title-input" type="text" placeholder="Tiêu đề SEO cho trang nhãn..." />' +
           '</label>' +
           '<label style="display:flex;flex-direction:column;gap:4px;font-size:13px;">' +
+            '<span>Keywords (từ khóa SEO)</span>' +
+            '<input id="tkb-lbl-keywords-input" type="text" placeholder="Từ khóa cách nhau dấu phẩy..." />' +
+          '</label>' +
+          '<label style="display:flex;flex-direction:column;gap:4px;font-size:13px;grid-column:1/-1;">' +
             '<span>SEO Mô tả nhãn</span>' +
-            '<input id="tkb-lbl-seo-desc-input" type="text" placeholder="Thẻ meta description cho trang nhãn..." />' +
+            '<textarea id="tkb-lbl-seo-desc-input" rows="3" placeholder="Thẻ meta description cho trang nhãn..."></textarea>' +
           '</label>' +
           '<div style="grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;">' +
             '<button type="submit" class="tkb-btn tkb-btn-primary" id="tkb-lbl-form-save">Lưu thay đổi &amp; đồng bộ Sheet</button>' +
@@ -1307,6 +1310,9 @@
     var seoTitleInput = sec.querySelector('#tkb-lbl-seo-title-input');
     if (seoTitleInput) seoTitleInput.value = meta.seoTitle || '';
 
+    var keywordsInput = sec.querySelector('#tkb-lbl-keywords-input');
+    if (keywordsInput) keywordsInput.value = meta.keywords || '';
+
     var seoDescInput = sec.querySelector('#tkb-lbl-seo-desc-input');
     if (seoDescInput) seoDescInput.value = meta.seoDesc || '';
 
@@ -1319,17 +1325,6 @@
           renameInput.select();
         }, 0);
       }
-    }
-
-    var statsEl = sec.querySelector('#tkb-lbl-stats');
-    if (statsEl) {
-      var loadedPosts = feedState.posts.items.length;
-      var totalPosts = feedState.posts.total || loadedPosts;
-      statsEl.innerHTML =
-        '<div class="tkb-card" style="padding:10px;"><div class="tkb-detail">Số bài đã khớp</div><strong style="font-size:18px;">' + matching.length + ' bài</strong></div>' +
-        '<div class="tkb-card" style="padding:10px;"><div class="tkb-detail">Phạm vi quét</div><strong>' + loadedPosts + ' / ' + totalPosts + ' bài</strong></div>' +
-        '<div class="tkb-card" style="padding:10px;"><div class="tkb-detail">Việt hóa</div><strong>' + (esc(viText) || 'Chưa đặt') + '</strong></div>' +
-        '<div class="tkb-card" style="padding:10px;"><div class="tkb-detail">URL nhãn</div><a class="tkb-link-detail" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">Mở trang nhãn ↗</a></div>';
     }
 
     var cntEl = sec.querySelector('#tkb-lbl-posts-count');
@@ -1386,12 +1381,25 @@
       });
     }
 
+    var renameInpLive = sec.querySelector('#tkb-lbl-rename-input');
+    var urlInpLive = sec.querySelector('#tkb-lbl-url-input');
+    if (renameInpLive && urlInpLive && renameInpLive.dataset.urlSyncBound !== 'true') {
+      renameInpLive.dataset.urlSyncBound = 'true';
+      renameInpLive.addEventListener('input', function () {
+        var val = (renameInpLive.value || '').trim();
+        if (val) {
+          urlInpLive.value = BLOG_BASE_URL + '/search/label/' + encodeURIComponent(val);
+        }
+      });
+    }
+
     var readDetailMetaPatch = function () {
       return {
         vi: ((sec.querySelector('#tkb-lbl-vi-input') || {}).value || '').trim(),
         url: ((sec.querySelector('#tkb-lbl-url-input') || {}).value || '').trim(),
         description: ((sec.querySelector('#tkb-lbl-desc-input') || {}).value || '').trim(),
         seoTitle: ((sec.querySelector('#tkb-lbl-seo-title-input') || {}).value || '').trim(),
+        keywords: ((sec.querySelector('#tkb-lbl-keywords-input') || {}).value || '').trim(),
         seoDesc: ((sec.querySelector('#tkb-lbl-seo-desc-input') || {}).value || '').trim()
       };
     };
