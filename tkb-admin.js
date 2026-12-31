@@ -1245,8 +1245,7 @@
             '<textarea id="tkb-lbl-seo-desc-input" rows="3" placeholder="Thẻ meta description cho trang nhãn..."></textarea>' +
           '</label>' +
           '<div style="grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;">' +
-            '<button type="submit" class="tkb-btn tkb-btn-primary" id="tkb-lbl-form-save">Lưu thay đổi &amp; đồng bộ Sheet</button>' +
-            '<button type="button" class="tkb-btn" id="tkb-lbl-vi-save">Chỉ lưu metadata Sheet</button>' +
+            '<button type="submit" class="tkb-btn tkb-btn-primary" id="tkb-lbl-form-save">Lưu thay đổi</button>' +
           '</div>' +
         '</form>' +
         '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;padding-top:10px;border-top:1px solid #e2e8f0;">' +
@@ -1404,18 +1403,6 @@
       };
     };
 
-    var saveViBtn = sec.querySelector('#tkb-lbl-vi-save');
-    if (saveViBtn) {
-      saveViBtn.addEventListener('click', function () {
-        if (!currentDetailLabel) return;
-        var patch = readDetailMetaPatch();
-        setLabelMeta(currentDetailLabel, patch);
-        renderLabelsPage();
-        renderLabelDetail(currentDetailLabel);
-        setMsg('success', 'Đã lưu metadata & đồng bộ Sheet cho nhãn "' + currentDetailLabel + '".');
-      });
-    }
-
     var editForm = sec.querySelector('#tkb-lbl-edit-form');
     if (editForm) {
       editForm.addEventListener('submit', function (e) {
@@ -1425,21 +1412,22 @@
         var newLbl = (inp && inp.value || '').trim();
         var patch = readDetailMetaPatch();
         if (!newLbl) {
-          setMsg('error', 'Tên nhãn mới không được để trống.');
+          setMsg('error', 'Tên nhãn không được để trống.');
           return;
         }
         var oldLbl = currentDetailLabel;
         var oldMeta = getLabelMeta(oldLbl);
+        var labelChanged = newLbl !== oldLbl;
         var saveBtn = sec.querySelector('#tkb-lbl-form-save');
         labelBusy = true;
         if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = 'Đang lưu...'; }
 
-        var task = (newLbl === oldLbl)
-          ? Promise.resolve({ count: 0 })
-          : batchUpdateLabel(oldLbl, newLbl);
+        var task = labelChanged
+          ? batchUpdateLabel(oldLbl, newLbl)
+          : Promise.resolve({ count: 0 });
 
         task.then(function (res) {
-          if (newLbl !== oldLbl) {
+          if (labelChanged) {
             patch.id = oldMeta.id || '';
             patch.published = oldMeta.published || '';
             setLabelMeta(newLbl, patch);
@@ -1450,14 +1438,14 @@
           currentDetailLabel = newLbl;
           renderLabelsPage();
           renderLabelDetail(newLbl);
-          setMsg('success', newLbl === oldLbl
-            ? 'Đã lưu metadata & đồng bộ Sheet cho nhãn "' + oldLbl + '".'
-            : 'Đã đổi nhãn "' + oldLbl + '" → "' + newLbl + '" trên ' + res.count + ' bài viết & đồng bộ Sheet.');
+          setMsg('success', labelChanged
+            ? 'Đã đổi nhãn "' + oldLbl + '" → "' + newLbl + '" trên ' + res.count + ' bài viết & lưu metadata/Sheet.'
+            : 'Đã lưu metadata & đồng bộ Sheet cho nhãn "' + oldLbl + '".');
         }).catch(function (err) {
           setMsg('error', err && err.message ? err.message : 'Lưu thay đổi thất bại.');
         }).finally(function () {
           labelBusy = false;
-          if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = 'Lưu thay đổi & đồng bộ Sheet'; }
+          if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = 'Lưu thay đổi'; }
         });
       });
     }
