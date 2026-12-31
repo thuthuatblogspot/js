@@ -19,7 +19,7 @@
   var PRINT_FONT_STACK = "'Arial', 'Roboto', 'Helvetica Neue', Helvetica, sans-serif";
   var PRINT_FONT_CSS_URL = 'https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&subset=vietnamese&display=swap';
 
-  var ORDER_API_URL = 'https://script.google.com/macros/s/AKfycbwXcDW09YmyUiRcn1WMa3KF5YZBe4YPan8tqmc2CXIxc-U1Ax-HHoQpYfNUe_aPGL_9/exec';
+  var ORDER_API_URL = 'https://script.google.com/macros/s/AKfycbzYhxircvpLbIcvYiZkMmo1DSUShKrb7YJmAcjJco-m-r_ppYWzN8z_34YGpEy8W79nKw/exec';
 
   var ORDERS_CACHE_KEY = 'tkb_admin_orders_' + BLOG_ID;
   var CUSTOMERS_CACHE_KEY = 'tkb_admin_customers_' + BLOG_ID;
@@ -4092,7 +4092,151 @@ function matchProvinceName(candidate) {
         '<label style="display:flex;flex-direction:column;gap:5px;font-size:12.5px;font-weight:700;color:#334155;grid-column:1/-1;">Ghi chú<textarea id="tkb-cd-f-note" rows="2"' + (isEdit ? '' : ' readonly') + ' style="' + inpStyle + 'resize:vertical;' + (isEdit ? '' : roStyle) + '">' + esc(customer.note || '') + '</textarea></label>' +
       '</div>';
 
-    hideDuplicateCustomerDetailCards();
+hideDuplicateCustomerDetailCards();
+
+    /* ===== SỔ ĐỊA CHỈ KHÁCH HÀNG (TỐI ĐA 9) ===== */
+    if (!isCreate) {
+      var addrPanel = document.createElement('div');
+      addrPanel.id = 'tkb-cd-addr-panel';
+      addrPanel.style.cssText = 'margin-top:16px;padding-top:14px;border-top:1px dashed #cbd5e1;';
+      addrPanel.innerHTML =
+        '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;">' +
+          '<strong style="font-size:13.5px;color:#185c98;">Sổ địa chỉ nhận hàng (<span id="tkb-cd-addr-cnt">0</span>/9)</strong>' +
+          '<button type="button" id="tkb-cd-addr-add" style="padding:6px 11px;border:1px solid #2563eb;background:#eff6ff;color:#1d4ed8;border-radius:7px;font-size:12px;font-weight:700;cursor:pointer;">+ Thêm địa chỉ</button>' +
+        '</div>' +
+        '<div id="tkb-cd-addr-list" style="display:flex;flex-direction:column;gap:7px;"></div>' +
+        '<div id="tkb-cd-addr-msg" style="font-size:12px;font-weight:700;margin-top:6px;"></div>';
+      box.appendChild(addrPanel);
+
+      var cOwner = { customerId: customer.id || '', uid: customer.uid || '' };
+      var cAddrs = [];
+      var editingId = '';
+      var listBox = addrPanel.querySelector('#tkb-cd-addr-list');
+      var cntEl = addrPanel.querySelector('#tkb-cd-addr-cnt');
+      var mEl = addrPanel.querySelector('#tkb-cd-addr-msg');
+      var addBtn = addrPanel.querySelector('#tkb-cd-addr-add');
+
+      function setCustomerFormEditState(enabled) {
+        ['tkb-cd-f-name', 'tkb-cd-f-phone', 'tkb-cd-f-email', 'tkb-cd-f-address', 'tkb-cd-f-note'].forEach(function (id) {
+          var el = byId(id);
+          if (!el) return;
+          el.readOnly = !enabled;
+          el.style.background = enabled ? '#fff' : '#f1f5f9';
+          el.style.borderColor = enabled ? '#cbd5e1' : '#e2e8f0';
+        });
+        var prov = byId('tkb-cd-f-province');
+        if (prov) {
+          prov.disabled = !enabled;
+          prov.style.background = enabled ? '#fff' : '#f1f5f9';
+          prov.style.borderColor = enabled ? '#cbd5e1' : '#e2e8f0';
+        }
+      }
+
+      function renderAdminAddrs() {
+        cntEl.textContent = cAddrs.length;
+        if (!cAddrs.length) {
+          listBox.innerHTML = '<div style="font-size:12px;color:#64748b;">Chưa có địa chỉ nào trong sổ địa chỉ.</div>';
+          return;
+        }
+        listBox.innerHTML = cAddrs.map(function (a) {
+          return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;background:#fff;border:1px solid ' + (a.isDefault ? '#2563eb' : '#e2e8f0') + ';border-radius:8px;flex-wrap:wrap;">' +
+            '<div style="flex:1 1 200px;min-width:0;"><strong style="font-size:12.5px;color:#0f172a;">' + esc(a.name) + ' · ' + esc(a.phone) + (a.isDefault ? ' <span style="font-size:10.5px;padding:1px 7px;border-radius:999px;background:#dbeafe;color:#1d4ed8;">Mặc định</span>' : '') + '</strong><div style="font-size:12px;color:#475569;">' + esc(combineFullAddress(a.province, a.address)) + '</div></div>' +
+            '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+              (!a.isDefault ? '<button type="button" data-ad-def="' + esc(a.id) + '" style="padding:4px 8px;font-size:11.5px;font-weight:700;border:1px solid #93c5fd;background:#eff6ff;color:#1d4ed8;border-radius:6px;cursor:pointer;">Đặt mặc định</button>' : '') +
+              '<button type="button" data-ad-edit="' + esc(a.id) + '" style="padding:4px 8px;font-size:11.5px;font-weight:700;border:1px solid #fcd34d;background:#fffbeb;color:#b45309;border-radius:6px;cursor:pointer;">Sửa</button>' +
+              '<button type="button" data-ad-del="' + esc(a.id) + '" style="padding:4px 8px;font-size:11.5px;font-weight:700;border:1px solid #fca5a5;background:#fef2f2;color:#dc2626;border-radius:6px;cursor:pointer;">Xóa</button>' +
+            '</div></div>';
+        }).join('');
+      }
+
+      function loadAdminAddrs() {
+        callOrderApi(Object.assign({ action: 'listCustomerAddresses' }, cOwner)).then(function (r) {
+          cAddrs = r.addresses || [];
+          renderAdminAddrs();
+        }).catch(function (err) {
+          mEl.style.color = '#b91c1c'; mEl.textContent = err.message;
+        });
+      }
+
+      addBtn.onclick = function () {
+        if (!editingId && cAddrs.length >= 9) {
+          mEl.style.color = '#b91c1c';
+          mEl.textContent = 'Mỗi khách hàng chỉ được lưu tối đa 9 địa chỉ nhận hàng. Vui lòng xóa hoặc sửa địa chỉ cũ.';
+          return;
+        }
+        var nameVal = (byId('tkb-cd-f-name') ? byId('tkb-cd-f-name').value : '').trim();
+        var phoneVal = (byId('tkb-cd-f-phone') ? byId('tkb-cd-f-phone').value : '').trim();
+        var provVal = (byId('tkb-cd-f-province') ? byId('tkb-cd-f-province').value : '').trim();
+        var addrVal = (byId('tkb-cd-f-address') ? byId('tkb-cd-f-address').value : '').trim();
+        if (!nameVal || !phoneVal || !addrVal) {
+          mEl.style.color = '#b91c1c';
+          mEl.textContent = 'Vui lòng nhập đầy đủ họ tên, SĐT và địa chỉ chi tiết.';
+          return;
+        }
+        var payload = {
+          id: editingId || '',
+          name: nameVal,
+          phone: phoneVal,
+          province: provVal,
+          address: addrVal,
+          isDefault: cAddrs.length === 0
+        };
+        addBtn.disabled = true;
+        callOrderApi(Object.assign({ action: 'saveCustomerAddress', address: payload }, cOwner)).then(function (r) {
+          cAddrs = r.addresses || [];
+          var wasEdit = !!editingId;
+          editingId = '';
+          addBtn.textContent = '+ Thêm địa chỉ';
+          mEl.style.color = '#15803d';
+          mEl.textContent = wasEdit ? 'Đã cập nhật địa chỉ.' : 'Đã thêm địa chỉ mới.';
+          renderAdminAddrs();
+        }).catch(function (err) {
+          mEl.style.color = '#b91c1c'; mEl.textContent = err.message;
+        }).finally(function () {
+          addBtn.disabled = false;
+        });
+      };
+
+      listBox.onclick = function (e) {
+        var dBtn = e.target.closest('[data-ad-def]');
+        var eBtn = e.target.closest('[data-ad-edit]');
+        var xBtn = e.target.closest('[data-ad-del]');
+        if (dBtn) {
+          callOrderApi(Object.assign({ action: 'setDefaultCustomerAddress', addressId: dBtn.getAttribute('data-ad-def') }, cOwner)).then(function (r) {
+            cAddrs = r.addresses || [];
+            mEl.style.color = '#15803d'; mEl.textContent = 'Đã đặt mặc định.';
+            renderAdminAddrs();
+          }).catch(function (err) { mEl.style.color = '#b91c1c'; mEl.textContent = err.message; });
+        } else if (eBtn) {
+          var found = cAddrs.find(function (a) { return a.id === eBtn.getAttribute('data-ad-edit'); });
+          if (found) {
+            setCustomerFormEditState(true);
+            var splitA = splitProvinceAndAddress(found.province || '', found.address || '');
+            if (byId('tkb-cd-f-name')) byId('tkb-cd-f-name').value = found.name || '';
+            if (byId('tkb-cd-f-phone')) byId('tkb-cd-f-phone').value = formatPhone(found.phone || '');
+            if (byId('tkb-cd-f-province')) byId('tkb-cd-f-province').innerHTML = buildProvinceOptionsHtml(splitA.province);
+            if (byId('tkb-cd-f-address')) byId('tkb-cd-f-address').value = splitA.address;
+            editingId = found.id;
+            addBtn.textContent = 'Lưu sửa địa chỉ';
+            mEl.style.color = '#1d4ed8';
+            mEl.textContent = 'Đang sửa địa chỉ — chỉnh trên form khách hàng rồi nhấn "Lưu sửa địa chỉ".';
+          }
+        } else if (xBtn) {
+          if (!window.confirm('Xóa địa chỉ này?')) return;
+          callOrderApi(Object.assign({ action: 'deleteCustomerAddress', addressId: xBtn.getAttribute('data-ad-del') }, cOwner)).then(function (r) {
+            cAddrs = r.addresses || [];
+            if (editingId === xBtn.getAttribute('data-ad-del')) {
+              editingId = '';
+              addBtn.textContent = '+ Thêm địa chỉ';
+            }
+            mEl.style.color = '#15803d'; mEl.textContent = 'Đã xóa địa chỉ.';
+            renderAdminAddrs();
+          }).catch(function (err) { mEl.style.color = '#b91c1c'; mEl.textContent = err.message; });
+        }
+      };
+
+      loadAdminAddrs();
+    }
 
     box.querySelector('#tkb-cd-back-btn').onclick = function () {
       emitShowSection('customers', 'customers', true, 'customers');
