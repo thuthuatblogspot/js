@@ -987,35 +987,59 @@ function matchProvinceName(candidate) {
     return { province: province, address: address };
   }
 
+  function pickFirstNonEmpty(objs, keys) {
+    for (var i = 0; i < objs.length; i++) {
+      var obj = objs[i];
+      if (!obj || typeof obj !== 'object') continue;
+      for (var j = 0; j < keys.length; j++) {
+        var k = keys[j];
+        var v = obj[k];
+        if (v != null && String(v).trim() !== '') {
+          return decodeEntities(v).trim();
+        }
+      }
+    }
+    return '';
+  }
+
   function extractOrderNoteAndAddress(raw) {
     raw = raw && typeof raw === 'object' ? raw : {};
+    var orderObj = raw.order && typeof raw.order === 'object' ? raw.order : {};
     var customer = raw.customer && typeof raw.customer === 'object' ? raw.customer : {};
+    var orderCustomer = orderObj.customer && typeof orderObj.customer === 'object' ? orderObj.customer : {};
     var shipping = raw.shipping && typeof raw.shipping === 'object' ? raw.shipping : {};
+    var shippingInfo = raw.shippingInfo && typeof raw.shippingInfo === 'object' ? raw.shippingInfo : {};
+    var delivery = raw.delivery && typeof raw.delivery === 'object' ? raw.delivery : {};
 
-    var rawProvince = decodeEntities(
-      raw.province || raw.provinceName || raw.city || raw.cityName || raw.tinhThanh || raw.tinh ||
-      customer.province || customer.provinceName || customer.city || customer.cityName ||
-      shipping.province || shipping.city || ''
-    ).trim();
+    var sources = [raw, orderObj, shipping, shippingInfo, delivery, customer, orderCustomer];
 
-    var explicitOrderNote = decodeEntities(
-      raw.orderNote || raw.customerNote || raw.deliveryNote || raw.shippingNote ||
-      shipping.note || ''
-    ).trim();
+    var rawProvince = pickFirstNonEmpty(sources, [
+      'province', 'provinceName', 'province_name', 'city', 'cityName', 'city_name',
+      'tinhThanh', 'tinh_thanh', 'tinh', 'area', 'region'
+    ]);
 
-    var explicitAddress = decodeEntities(
-      raw.address || raw.street || raw.fullAddress || raw.shippingAddress ||
-      customer.address || shipping.address || ''
-    ).trim();
+    var explicitOrderNote = pickFirstNonEmpty([raw, orderObj, shipping, shippingInfo, delivery], [
+      'orderNote', 'order_note', 'customerNote', 'customer_note',
+      'deliveryNote', 'delivery_note', 'shippingNote', 'shipping_note', 'ghiChu', 'ghi_chu'
+    ]);
 
-    var legacyNote = decodeEntities(raw.note || customer.note || '').trim();
+    var explicitAddress = pickFirstNonEmpty(sources, [
+      'address', 'street', 'streetAddress', 'street_address',
+      'fullAddress', 'full_address', 'shippingAddress', 'shipping_address',
+      'deliveryAddress', 'delivery_address', 'diaChi', 'dia_chi'
+    ]);
+
+    var legacyNote = pickFirstNonEmpty([raw, orderObj, customer, orderCustomer], ['note']);
 
     var orderNote = explicitOrderNote;
     var rawAddr = explicitAddress;
 
-    if (!rawAddr && legacyNote) {
-      // Nếu backend chỉ lưu ghi chú vào cột/field `note` mà không có `address` riêng:
-      // tránh đổ nhầm ghi chú (như "ok") vào ô "Địa chỉ chi tiết".
+    // Hỗ trợ trường hợp backend gộp địa chỉ + ghi chú dạng "Địa chỉ | Ghi chú"
+    if (!rawAddr && legacyNote && legacyNote.indexOf(' | ') !== -1) {
+      var segs = legacyNote.split(' | ');
+      rawAddr = segs[0].trim();
+      if (!orderNote) orderNote = segs.slice(1).join(' | ').trim();
+    } else if (!rawAddr && legacyNote) {
       if (explicitOrderNote) {
         rawAddr = '';
       } else {
@@ -2283,6 +2307,14 @@ function matchProvinceName(candidate) {
     setTextClean(byId('tkb-od-meta-uid'), [order.uid, order.userEmail].filter(Boolean).join(' · ') || '--');
 
     var loc = extractOrderNoteAndAddress(order);
+    if (!loc.province && !loc.address) {
+      var matchedCus = findMatchingSavedCustomer(order) || findCustomer(getOrderCustomerKey(order));
+      if (matchedCus) {
+        var cusSplit = splitProvinceAndAddress(matchedCus.province || matchedCus.city || '', matchedCus.address || '');
+        if (cusSplit.province) loc.province = tkbResolveProvince34(cusSplit.province);
+        if (cusSplit.address) loc.address = cusSplit.address;
+      }
+    }
     byId('tkb-od-edit-name').value = decodeEntities(order.customerName || '');
     byId('tkb-od-edit-phone').value = formatPhone(order.phone || '');
     byId('tkb-od-edit-email').value = decodeEntities(order.email || '');
