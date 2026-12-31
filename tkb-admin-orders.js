@@ -950,7 +950,8 @@ function matchProvinceName(candidate) {
 
   function buildProvinceOptionsHtml(selectedValue) {
     var cur = decodeEntities(selectedValue || '').trim();
-    var matchedVal = cur ? matchProvinceName(cur) : '';
+    var resolved = cur ? tkbResolveProvince34(cur) : '';
+    var matchedVal = resolved ? matchProvinceName(resolved) : '';
     var opts = ['<option value="">-- Chọn tỉnh / thành phố --</option>'];
     var matched = false;
     VIETNAM_PROVINCES.forEach(function (p) {
@@ -987,33 +988,48 @@ function matchProvinceName(candidate) {
   }
 
   function extractOrderNoteAndAddress(raw) {
-    var customer = raw && raw.customer && typeof raw.customer === 'object' ? raw.customer : {};
-    var shipping = raw && raw.shipping && typeof raw.shipping === 'object' ? raw.shipping : {};
-    var rawProvince =
+    raw = raw && typeof raw === 'object' ? raw : {};
+    var customer = raw.customer && typeof raw.customer === 'object' ? raw.customer : {};
+    var shipping = raw.shipping && typeof raw.shipping === 'object' ? raw.shipping : {};
+
+    var rawProvince = decodeEntities(
       raw.province || raw.provinceName || raw.city || raw.cityName || raw.tinhThanh || raw.tinh ||
       customer.province || customer.provinceName || customer.city || customer.cityName ||
-      shipping.province || shipping.city || '';
+      shipping.province || shipping.city || ''
+    ).trim();
 
-    var orderNote = decodeEntities(
+    var explicitOrderNote = decodeEntities(
       raw.orderNote || raw.customerNote || raw.deliveryNote || raw.shippingNote ||
-      customer.note || shipping.note || ''
+      shipping.note || ''
     ).trim();
 
-    var rawAddr = decodeEntities(
+    var explicitAddress = decodeEntities(
       raw.address || raw.street || raw.fullAddress || raw.shippingAddress ||
-      customer.address || shipping.address || raw.note || ''
+      customer.address || shipping.address || ''
     ).trim();
 
-    if (!orderNote && raw.note && (raw.address || customer.address || shipping.address)) {
-      var noteCandidate = decodeEntities(raw.note).trim();
-      if (noteCandidate && noteCandidate !== rawAddr) {
-        orderNote = noteCandidate;
+    var legacyNote = decodeEntities(raw.note || customer.note || '').trim();
+
+    var orderNote = explicitOrderNote;
+    var rawAddr = explicitAddress;
+
+    if (!rawAddr && legacyNote) {
+      // Nếu backend chỉ lưu ghi chú vào cột/field `note` mà không có `address` riêng:
+      // tránh đổ nhầm ghi chú (như "ok") vào ô "Địa chỉ chi tiết".
+      if (explicitOrderNote) {
+        rawAddr = '';
+      } else {
+        orderNote = legacyNote;
+        rawAddr = '';
       }
+    } else if (!orderNote && legacyNote && explicitAddress && legacyNote !== explicitAddress) {
+      orderNote = legacyNote;
     }
 
     var split = splitProvinceAndAddress(rawProvince, rawAddr);
+    var resolvedProvince = split.province ? tkbResolveProvince34(split.province) : '';
     return {
-      province: split.province,
+      province: resolvedProvince,
       address: split.address,
       orderNote: orderNote
     };
@@ -1298,7 +1314,7 @@ function matchProvinceName(candidate) {
           phone: ph,
           email: order.email || '',
           province: order.province || '',
-          address: order.address || order.note || '',
+          address: order.address || '',
           uid: u,
           userEmail: order.userEmail || '',
           orderCount: 0,
@@ -1312,7 +1328,7 @@ function matchProvinceName(candidate) {
         if (!map[key].email && order.email) map[key].email = order.email;
         if (!map[key].phone && ph) map[key].phone = ph;
         if (!map[key].province && order.province) map[key].province = order.province;
-        if (!map[key].address && (order.address || order.note)) map[key].address = order.address || order.note;
+        if (!map[key].address && order.address) map[key].address = order.address;
       }
 
       map[key].orderCount++;
