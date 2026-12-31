@@ -1011,25 +1011,45 @@ function matchProvinceName(candidate) {
     var shippingInfo = raw.shippingInfo && typeof raw.shippingInfo === 'object' ? raw.shippingInfo : {};
     var delivery = raw.delivery && typeof raw.delivery === 'object' ? raw.delivery : {};
 
-    var sources = [raw, orderObj, shipping, shippingInfo, delivery, customer, orderCustomer];
+    // Ưu tiên địa chỉ / tỉnh của ĐƠN HÀNG (raw, order, shipping, shippingInfo, delivery) trước hồ sơ khách hàng (customer, orderCustomer)
+    var orderSources = [raw, orderObj, shipping, shippingInfo, delivery];
+    var customerSources = [customer, orderCustomer];
 
-    var rawProvince = pickFirstNonEmpty(sources, [
+    var rawProvince = pickFirstNonEmpty(orderSources, [
       'province', 'provinceName', 'province_name', 'city', 'cityName', 'city_name',
-      'tinhThanh', 'tinh_thanh', 'tinh', 'area', 'region'
+      'tinhThanh', 'tinh_thanh', 'tinh', 'area', 'region',
+      'shippingProvince', 'shipping_province', 'deliveryProvince', 'delivery_province'
     ]);
 
-    var explicitOrderNote = pickFirstNonEmpty([raw, orderObj, shipping, shippingInfo, delivery], [
+    var explicitOrderNote = pickFirstNonEmpty(orderSources, [
       'orderNote', 'order_note', 'customerNote', 'customer_note',
       'deliveryNote', 'delivery_note', 'shippingNote', 'shipping_note', 'ghiChu', 'ghi_chu'
     ]);
 
-    var explicitAddress = pickFirstNonEmpty(sources, [
+    var explicitAddress = pickFirstNonEmpty(orderSources, [
       'address', 'street', 'streetAddress', 'street_address',
       'fullAddress', 'full_address', 'shippingAddress', 'shipping_address',
       'deliveryAddress', 'delivery_address', 'diaChi', 'dia_chi'
     ]);
 
-    var legacyNote = pickFirstNonEmpty([raw, orderObj, customer, orderCustomer], ['note']);
+    if (!rawProvince) {
+      rawProvince = pickFirstNonEmpty(customerSources, [
+        'province', 'provinceName', 'province_name', 'city', 'cityName', 'city_name',
+        'tinhThanh', 'tinh_thanh', 'tinh', 'area', 'region'
+      ]);
+    }
+    if (!explicitAddress) {
+      explicitAddress = pickFirstNonEmpty(customerSources, [
+        'address', 'street', 'streetAddress', 'street_address',
+        'fullAddress', 'full_address', 'shippingAddress', 'shipping_address',
+        'deliveryAddress', 'delivery_address', 'diaChi', 'dia_chi'
+      ]);
+    }
+
+    var legacyNote = pickFirstNonEmpty([raw, orderObj], ['note']);
+    if (!legacyNote && !explicitAddress && !explicitOrderNote) {
+      legacyNote = pickFirstNonEmpty(customerSources, ['note']);
+    }
 
     var orderNote = explicitOrderNote;
     var rawAddr = explicitAddress;
@@ -1173,6 +1193,13 @@ function matchProvinceName(candidate) {
     order.customerName = raw.customerName || raw.name || customer.name || customer.customerName || '';
     order.phone = raw.phone || raw.customerPhone || customer.phone || customer.customerPhone || '';
     order.email = raw.email || raw.customerEmail || customer.email || customer.customerEmail || '';
+    order._hasOwnOrderLoc = Boolean(
+      pickFirstNonEmpty([raw, raw.order, raw.shipping, raw.shippingInfo, raw.delivery], [
+        'province', 'provinceName', 'province_name', 'city', 'cityName', 'city_name',
+        'tinhThanh', 'tinh_thanh', 'tinh', 'shippingProvince', 'shipping_province',
+        'address', 'street', 'fullAddress', 'shippingAddress', 'deliveryAddress', 'diaChi', 'dia_chi'
+      ])
+    );
     order.province = loc.province;
     order.address = loc.address;
     order.note = loc.address;
@@ -2307,7 +2334,7 @@ function matchProvinceName(candidate) {
     setTextClean(byId('tkb-od-meta-uid'), [order.uid, order.userEmail].filter(Boolean).join(' · ') || '--');
 
     var loc = extractOrderNoteAndAddress(order);
-    if (!loc.province && !loc.address) {
+    if (!order._hasOwnOrderLoc && !loc.province && !loc.address) {
       var matchedCus = findMatchingSavedCustomer(order) || findCustomer(getOrderCustomerKey(order));
       if (matchedCus) {
         var cusSplit = splitProvinceAndAddress(matchedCus.province || matchedCus.city || '', matchedCus.address || '');
