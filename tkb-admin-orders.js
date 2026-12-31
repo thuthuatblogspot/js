@@ -19,7 +19,7 @@
   var PRINT_FONT_STACK = "'Arial', 'Roboto', 'Helvetica Neue', Helvetica, sans-serif";
   var PRINT_FONT_CSS_URL = 'https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&subset=vietnamese&display=swap';
 
-  var ORDER_API_URL = 'https://script.google.com/macros/s/AKfycbyCUwALiuGxfpl9TkYKgKerYxgkGZ-WdqTAUep1KivDHxpYwHCeENLGjIP4FhKPD9w/exec';
+  var ORDER_API_URL = 'https://script.google.com/macros/s/AKfycbwXcDW09YmyUiRcn1WMa3KF5YZBe4YPan8tqmc2CXIxc-U1Ax-HHoQpYfNUe_aPGL_9/exec';
 
   var ORDERS_CACHE_KEY = 'tkb_admin_orders_' + BLOG_ID;
   var CUSTOMERS_CACHE_KEY = 'tkb_admin_customers_' + BLOG_ID;
@@ -1017,7 +1017,7 @@ function matchProvinceName(candidate) {
 
     var rawProvince = pickFirstNonEmpty(orderSources, [
       'province', 'provinceName', 'province_name', 'city', 'cityName', 'city_name',
-      'tinhThanh', 'tinh_thanh', 'tinh', 'area', 'region',
+      'tinhThanh', 'tinh_thanh', 'tinh', 'area', 'region', 'tinhThanhPho', 'tinh_thanh_pho',
       'shippingProvince', 'shipping_province', 'deliveryProvince', 'delivery_province'
     ]);
 
@@ -1032,13 +1032,14 @@ function matchProvinceName(candidate) {
       'deliveryAddress', 'delivery_address', 'diaChi', 'dia_chi'
     ]);
 
-    if (!rawProvince) {
+    // Chỉ dùng hồ sơ mặc định khi đơn không có địa chỉ riêng.
+    // Không trộn tỉnh/địa chỉ mặc định vào địa chỉ giao hàng của đơn.
+    var hasOrderLocation = Boolean(rawProvince || explicitAddress);
+    if (!hasOrderLocation) {
       rawProvince = pickFirstNonEmpty(customerSources, [
         'province', 'provinceName', 'province_name', 'city', 'cityName', 'city_name',
         'tinhThanh', 'tinh_thanh', 'tinh', 'area', 'region'
       ]);
-    }
-    if (!explicitAddress) {
       explicitAddress = pickFirstNonEmpty(customerSources, [
         'address', 'street', 'streetAddress', 'street_address',
         'fullAddress', 'full_address', 'shippingAddress', 'shipping_address',
