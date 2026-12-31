@@ -475,6 +475,7 @@
           map[clean] = {
             label: clean,
             count: 0,
+            latestPostId: it.id || '',
             latestPublished: it.published || '',
             url: BLOG_BASE_URL + '/search/label/' + encodeURIComponent(clean)
           };
@@ -482,6 +483,9 @@
         map[clean].count += 1;
         if (it.published && (!map[clean].latestPublished || it.published > map[clean].latestPublished)) {
           map[clean].latestPublished = it.published;
+          if (it.id) map[clean].latestPostId = it.id;
+        } else if (!map[clean].latestPostId && it.id) {
+          map[clean].latestPostId = it.id;
         }
       });
     });
@@ -540,6 +544,7 @@
               map[clean] = {
                 label: clean,
                 count: 0,
+                latestPostId: post.id ? String(post.id) : '',
                 latestPublished: post.published || '',
                 url: BLOG_BASE_URL + '/search/label/' + encodeURIComponent(clean)
               };
@@ -547,6 +552,9 @@
             map[clean].count += 1;
             if (post.published && (!map[clean].latestPublished || post.published > map[clean].latestPublished)) {
               map[clean].latestPublished = post.published;
+              if (post.id) map[clean].latestPostId = String(post.id);
+            } else if (!map[clean].latestPostId && post.id) {
+              map[clean].latestPostId = String(post.id);
             }
           });
         });
@@ -1335,6 +1343,8 @@
       '#tkb-sec-labels input[type="checkbox"]{width:13px;height:13px;min-width:13px;min-height:13px;margin:0;padding:0;accent-color:#2563eb;cursor:pointer;vertical-align:middle;}' +
       '#tkb-sec-labels .tkb-icon-actions{display:inline-flex;align-items:center;gap:5px;}' +
       '#tkb-sec-labels .tkb-icon-btn{width:28px;height:28px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:6px;}' +
+      '#tkb-sec-labels .tkb-col-label-name{background:#eff6ff;font-weight:600;color:#1e3a8a;}' +
+      '#tkb-sec-labels thead th.tkb-col-label-name{background:#dbeafe;color:#1e40af;}' +
       '#tkb-sec-labels .tkb-col-vi{min-width:190px;white-space:normal;}' +
       '#tkb-sec-labels .tkb-col-vi .tkb-badge{white-space:nowrap;}' +
       '#tkb-sec-labels .tkb-label-right-tools{display:inline-flex;align-items:center;gap:8px;flex-wrap:nowrap;flex:0 0 auto;}' +
@@ -1350,7 +1360,7 @@
   function buildLabelHeaderHtml() {
     var html = '<th class="tkb-col-check"><input type="checkbox" id="tkb-label-select-all" aria-label="Chọn tất cả nhãn trên trang" /></th>' +
       '<th>ID</th>' +
-      '<th>Nhãn</th>' +
+      '<th class="tkb-col-label-name">Tên nhãn</th>' +
       '<th>Số bài</th>';
     if (labelCols.vi) html += '<th class="tkb-col-vi">Việt hóa</th>';
     if (labelCols.updated) html += '<th>Cập nhật</th>';
@@ -1556,8 +1566,8 @@
         var checked = selectedLabels[row.label] ? ' checked' : '';
         var rowHtml = '<tr>' +
           '<td class="tkb-col-check"><input type="checkbox" data-label-check="' + esc(row.label) + '"' + checked + ' aria-label="Chọn nhãn ' + esc(row.label) + '" /></td>' +
-          '<td><button type="button" class="tkb-id-pill" data-copy="' + esc(row.label) + '">' + esc(row.label) + '</button></td>' +
-          '<td><button type="button" class="tkb-id-pill" data-copy="' + esc(row.label) + '">' + esc(row.label) + '</button></td>' +
+          '<td>' + (row.latestPostId ? '<button type="button" class="tkb-id-pill" data-copy="' + esc(row.latestPostId) + '">' + esc(row.latestPostId) + '</button>' : '<span class="tkb-detail">--</span>') + '</td>' +
+          '<td class="tkb-col-label-name"><button type="button" class="tkb-id-pill" data-copy="' + esc(row.label) + '">' + esc(row.label) + '</button></td>' +
           '<td><strong>' + row.count + '</strong></td>';
 
         if (labelCols.vi) {
