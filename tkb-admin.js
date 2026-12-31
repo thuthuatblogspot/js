@@ -15,6 +15,8 @@
   var COLLAPSE_KEY = 'tkb_adm_sidebar_collapsed_' + BLOG_ID;
   var LABEL_VI_KEY = 'tkb_adm_label_vi_' + BLOG_ID;
   var LABEL_COLS_KEY = 'tkb_adm_label_cols_' + BLOG_ID;
+  // Dán URL Web App Google Apps Script vào đây (hoặc truyền qua window.tkbAdminAuth.labelViSheetUrl)
+  var LABEL_VI_SHEET_URL = (window.tkbAdminAuth && window.tkbAdminAuth.labelViSheetUrl) || '';
 
   var SHARED_BLOG_INFO_KEY = 'tkb_shared_blog_info_' + BLOG_ID;
   var SHARED_BLOG_INFO_TTL = 5 * 60 * 1000;
@@ -295,7 +297,7 @@
     return String(loadLabelViMap()[key] || '');
   }
 
-  function setLabelVi(label, viText) {
+  function setLabelVi(label, viText, skipSheetSync) {
     var key = decodeEntities(label || '').trim();
     if (!key) return;
     var map = loadLabelViMap();
@@ -303,6 +305,54 @@
     if (clean) map[key] = clean;
     else delete map[key];
     saveLabelViMap(map);
+    if (!skipSheetSync && LABEL_VI_SHEET_URL) {
+      syncLabelViToSheet(clean ? 'save' : 'delete', key, '', clean);
+    }
+  }
+
+  function loadLabelViFromSheet() {
+    if (!LABEL_VI_SHEET_URL) return Promise.resolve(null);
+    var sep = LABEL_VI_SHEET_URL.indexOf('?') === -1 ? '?' : '&';
+    var url = LABEL_VI_SHEET_URL + sep + 'action=list&blogId=' + encodeURIComponent(BLOG_ID) + '&t=' + Date.now();
+    return fetch(url, { method: 'GET' })
+      .then(function (res) { return res.ok ? res.json() : null; })
+      .then(function (data) {
+        if (!data || !data.ok || !data.map || typeof data.map !== 'object') return null;
+        var merged = loadLabelViMap();
+        Object.keys(data.map).forEach(function (k) {
+          var cleanK = decodeEntities(k || '').trim();
+          var cleanV = String(data.map[k] || '').trim();
+          if (!cleanK) return;
+          if (cleanV) merged[cleanK] = cleanV;
+          else delete merged[cleanK];
+        });
+        saveLabelViMap(merged);
+        if (typeof renderLabelsPage === 'function' && activeSection === 'labels') renderLabelsPage();
+        if (typeof renderLabelDetail === 'function' && activeSection === 'label-detail' && currentDetailLabel) {
+          renderLabelDetail(currentDetailLabel, false);
+        }
+        return merged;
+      })
+      .catch(function () { return null; });
+  }
+
+  function syncLabelViToSheet(action, label, newLabel, viText) {
+    if (!LABEL_VI_SHEET_URL) return Promise.resolve(null);
+    var payload = {
+      action: action || 'save',
+      blogId: BLOG_ID,
+      label: decodeEntities(label || '').trim(),
+      newLabel: decodeEntities(newLabel || '').trim(),
+      vi: String(viText || '').trim(),
+      updatedAt: new Date().toISOString()
+    };
+    return fetch(LABEL_VI_SHEET_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload)
+    })
+      .then(function (res) { return res.ok ? res.json() : null; })
+      .catch(function () { return null; });
   }
 
   /* Shared blog info */
@@ -1098,10 +1148,11 @@
           '</div>' +
           '<div>' +
             '<div style="font-weight:600;margin-bottom:6px;">Xóa nhãn khỏi toàn bộ bài viết</div>' +
-            '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">' +
-              '<button type="button" class="tkb-btn tkb-btn-danger" id="tkb-lbl-delete-apply">Xóa nhãn hàng loạt</button>' +
-              '<label style="display:inline-flex;align-items:center;gap:4px;font-size:12px;">' +
-                '<input id="tkb-lbl-keep-vi" type="checkbox" checked /> Giữ bản Việt hóa' +
+            '<div class="tkb-lbl-delete-row">' +
+              '<button type="button" class="tkb-btn tkb-btn-danger tkb-lbl-btn-sm" id="tkb-lbl-delete-apply">Xóa nhãn hàng loạt</button>' +
+              '<label class="tkb-lbl-keep-vi-label" for="tkb-lbl-keep-vi">' +
+                '<input id="tkb-lbl-keep-vi" type="checkbox" checked />' +
+                '<span>Giữ bản Việt hóa</span>' +
               '</label>' +
             '</div>' +
           '</div>' +
@@ -1353,7 +1404,11 @@
       '#tkb-sec-labels .tkb-col-popover{position:relative;display:inline-flex;flex:0 0 auto;}' +
       '#tkb-sec-labels .tkb-col-menu{position:absolute;right:0;top:calc(100% + 6px);z-index:50;min-width:190px;background:#fff;border:1px solid #cbd5e1;border-radius:8px;box-shadow:0 12px 28px rgba(15,23,42,.16);padding:8px;display:flex;flex-direction:column;gap:4px;}' +
       '#tkb-sec-labels .tkb-col-menu label{display:flex;align-items:center;gap:8px;padding:5px 6px;font-size:13px;cursor:pointer;border-radius:6px;}' +
-      '#tkb-sec-labels .tkb-col-menu label:hover{background:#f1f5f9;}';
+      '#tkb-sec-labels .tkb-col-menu label:hover{background:#f1f5f9;}' +
+      '#tkb-sec-label-detail .tkb-lbl-delete-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;min-height:38px;}' +
+      '#tkb-sec-label-detail .tkb-lbl-btn-sm{height:36px;padding:0 14px;font-size:12.5px;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;margin:0;}' +
+      '#tkb-sec-label-detail .tkb-lbl-keep-vi-label{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:500;color:#334155;white-space:nowrap;cursor:pointer;margin:0;}' +
+      '#tkb-sec-label-detail #tkb-lbl-keep-vi{width:15px!important;height:15px!important;min-width:15px!important;min-height:15px!important;max-width:15px!important;max-height:15px!important;margin:0!important;padding:0!important;accent-color:#2563eb;cursor:pointer;flex:0 0 15px;}';
     document.head.appendChild(st);
   }
 
@@ -2288,6 +2343,7 @@
     if (e.detail && e.detail.authorized) {
       injectLabelQuickBar();
       syncBlogInfoUI();
+      loadLabelViFromSheet();
       ensureFeedLoaded('posts', false);
       ensureFeedLoaded('pages', false);
       ensureFeedLoaded('comments', false);
@@ -2317,6 +2373,8 @@
     deleteLabel: function (label) { return batchUpdateLabel(label, null); },
     openLabelDetail: openLabelDetail,
     openLabelInlineForm: openLabelInlineForm,
+    loadLabelViFromSheet: loadLabelViFromSheet,
+    syncLabelViToSheet: syncLabelViToSheet,
     renderLabels: renderLabelsPage,
     syncBlogInfo: syncBlogInfoUI,
     reloadBlogInfo: function () {
