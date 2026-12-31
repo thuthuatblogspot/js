@@ -22,6 +22,7 @@
   var ORDER_API_URL = 'https://script.google.com/macros/s/AKfycbyCUwALiuGxfpl9TkYKgKerYxgkGZ-WdqTAUep1KivDHxpYwHCeENLGjIP4FhKPD9w/exec';
 
   var ORDERS_CACHE_KEY = 'tkb_admin_orders_' + BLOG_ID;
+  var CUSTOMERS_CACHE_KEY = 'tkb_admin_customers_' + BLOG_ID;
   var ORDERS_CACHE_TTL = 60 * 1000;
   var DEFAULT_ORDERS_LIMIT = 300;
   var TOKEN_CACHE_TTL = 4 * 60 * 1000;
@@ -318,6 +319,29 @@
         '}' +
         '#tkb-od-unified-form:not(.is-editing) .tkb-em-item-row textarea[readonly] {' +
           'background:#f8fafc !important; border-color:#e2e8f0 !important; color:#0f172a !important; cursor:default;' +
+        '}' +
+        /* Fix Customer Detail History header & items overflow */
+        '#tkb-sec-customer-detail h3, #tkb-sec-customer-detail .tkb-card-head {' +
+          'display:flex; align-items:center; justify-content:flex-start; gap:8px; flex-wrap:wrap;' +
+        '}' +
+        '#tkb-cd-history-count {' +
+          'display:inline-flex !important; align-items:center !important; justify-content:center !important;' +
+          'width:auto !important; flex:0 0 auto !important; margin:0 2px !important;' +
+          'padding:2px 10px !important; border-radius:999px !important;' +
+          'background:#e0f2fe !important; color:#0369a1 !important; font-size:12px !important; font-weight:700 !important;' +
+          'line-height:1.3 !important; white-space:nowrap !important;' +
+        '}' +
+        '#tkb-cd-history-tbody td { vertical-align:top !important; }' +
+        '#tkb-cd-history-tbody .tkb-detail {' +
+          'display:flex !important; flex-direction:column !important; gap:4px !important;' +
+          'white-space:normal !important; overflow:visible !important; text-overflow:clip !important;' +
+          'max-height:none !important; height:auto !important; line-height:1.4 !important;' +
+          'background:transparent !important; border:0 !important; padding:0 !important;' +
+        '}' +
+        '#tkb-cd-history-tbody .tkb-cd-item-line {' +
+          'display:flex; align-items:flex-start; justify-content:space-between; gap:8px;' +
+          'background:#f8fafc; border:1px solid #e2e8f0; border-radius:7px; padding:5px 8px;' +
+          'font-size:12px; color:#1e293b; word-break:break-word; white-space:normal;' +
         '}' +
         '@media (max-width: 1024px) {' +
           '#tkb-od-unified-form .tkb-em-status-grid { grid-template-columns:repeat(3,minmax(150px,1fr)); }' +
@@ -886,7 +910,28 @@
      STORAGE
   ========================================= */
   function clearOrdersCache() {
-    try { sessionStorage.removeItem(ORDERS_CACHE_KEY); } catch (error) {}
+    try {
+      sessionStorage.removeItem(ORDERS_CACHE_KEY);
+      sessionStorage.removeItem(CUSTOMERS_CACHE_KEY);
+    } catch (error) {}
+  }
+
+  function readCustomersFromStorage() {
+    try {
+      var raw = sessionStorage.getItem(CUSTOMERS_CACHE_KEY);
+      if (!raw) return null;
+      var parsed = JSON.parse(raw);
+      if (!parsed || !Array.isArray(parsed.customers)) return null;
+      return parsed.customers;
+    } catch (error) {
+      return null;
+    }
+  }
+
+  function writeCustomersToStorage(customers) {
+    try {
+      sessionStorage.setItem(CUSTOMERS_CACHE_KEY, JSON.stringify({ ts: Date.now(), customers: customers }));
+    } catch (error) {}
   }
 
   function readOrdersFromStorage(allowStale) {
@@ -1008,13 +1053,18 @@
     return Object.keys(map).map(function (key) { return map[key]; });
   }
 
-  function loadSavedCustomers() {
+  function loadSavedCustomers(skipRefresh) {
     var seq = ++customerLoadSeq;
-    return callOrderApi({action:'listCustomers'}).then(function(data) {
-      if (!isAuthorized() || seq !== customerLoadSeq) return;
+    return callOrderApi({ action: 'listCustomers' }).then(function (data) {
+      if (!isAuthorized() || seq !== customerLoadSeq) return [];
       savedCustomers = Array.isArray(data.customers) ? data.customers : [];
-      refreshDerivedOrderViews();
-    }).catch(function(e) { if (isAuthorized()) setMsg('error', 'Không tải được khách hàng: ' + e.message); });
+      writeCustomersToStorage(savedCustomers);
+      if (!skipRefresh) refreshDerivedOrderViews();
+      return savedCustomers;
+    }).catch(function (e) {
+      if (isAuthorized()) setMsg('error', 'Không tải được khách hàng: ' + e.message);
+      return savedCustomers;
+    });
   }
 
   function findOrder(code) {
@@ -2701,18 +2751,32 @@
 
     var history = allOrders.filter(function (order) { return getOrderCustomerKey(order) === customer.key; });
     if (elCdHistoryCount) {
-      elCdHistoryCount.style.cssText = 'display:inline-flex;align-items:center;justify-content:center;margin-left:8px;padding:2px 9px;border-radius:999px;background:#e0f2fe;color:#0369a1;font-size:12px;font-weight:700;vertical-align:middle;';
+      elCdHistoryCount.style.cssText = 'display:inline-flex;align-items:center;justify-content:center;width:auto;flex:0 0 auto;margin:0 4px;padding:2px 10px;border-radius:999px;background:#e0f2fe;color:#0369a1;font-size:12px;font-weight:700;line-height:1.3;white-space:nowrap;vertical-align:middle;';
       setTextClean(elCdHistoryCount, history.length + ' đơn');
     }
     if (elCdHistoryTbody) {
       elCdHistoryTbody.innerHTML = history.length
         ? history.map(function (order) {
             var status = normalizeStatus(order.status);
+            var itemsHtml = '';
+            if (Array.isArray(order.items) && order.items.length) {
+              itemsHtml = order.items.map(function (it, idx) {
+                var t = decodeEntities(it.title || it.name || it.productName || 'Sản phẩm');
+                var q = parseInt(it.quantity || it.qty || 1, 10) || 1;
+                var lt = parseMoney(it.lineTotal || it.total || (parseMoney(it.price) * q));
+                return '<div class="tkb-cd-item-line">' +
+                  '<span style="flex:1 1 auto;min-width:0;">' + (idx + 1) + '. ' + esc(t) + '</span>' +
+                  '<span style="flex-shrink:0;white-space:nowrap;font-weight:700;color:#185c98;">x' + q + ' (' + esc(money(lt)) + ')</span>' +
+                '</div>';
+              }).join('');
+            } else {
+              itemsHtml = '<div class="tkb-cd-item-line">' + esc(order.itemsText || '--') + '</div>';
+            }
             return '<tr><td><button type="button" class="tkb-code-link" data-open-order="' + esc(order.code) + '">' + esc(order.code) +
-              '</button></td><td>' + esc(fmtDate(order.createdAt)) +
-              '</td><td><div class="tkb-detail">' + esc(order.itemsText || '') +
-              '</div></td><td><span class="tkb-money">' + esc(money(order.total)) +
-              '</span></td><td>' + esc(STATUS_LABELS[status] || status) + '</td></tr>';
+              '</button></td><td style="white-space:nowrap;">' + esc(fmtDate(order.createdAt)) +
+              '</td><td><div class="tkb-detail">' + itemsHtml +
+              '</div></td><td style="white-space:nowrap;"><span class="tkb-money">' + esc(money(order.total)) +
+              '</span></td><td style="white-space:nowrap;">' + esc(STATUS_LABELS[status] || status) + '</td></tr>';
           }).join('')
         : '<tr><td colspan="5">Chưa có lịch sử đơn hàng.</td></tr>';
     }
@@ -2850,11 +2914,15 @@
 
   function fetchOrdersFromApi() {
     if (ordersLoadingPromise) return ordersLoadingPromise;
-    ordersLoadingPromise = callOrderApi({ action: 'listOrders', limit: DEFAULT_ORDERS_LIMIT }).then(function (data) {
+    var pOrders = callOrderApi({ action: 'listOrders', limit: DEFAULT_ORDERS_LIMIT }).then(function (data) {
+      return Array.isArray(data.orders) ? data.orders : (Array.isArray(data.data) ? data.data : []);
+    });
+    var pCustomers = loadSavedCustomers(true);
+
+    ordersLoadingPromise = Promise.all([pOrders, pCustomers]).then(function (results) {
       if (!isAuthorized()) return [];
-      var list = Array.isArray(data.orders) ? data.orders : (Array.isArray(data.data) ? data.data : []);
-      applyOrdersData(list);
-      return loadSavedCustomers().then(function() { return allOrders; });
+      applyOrdersData(results[0] || []);
+      return allOrders;
     }).finally(function () { ordersLoadingPromise = null; });
     return ordersLoadingPromise;
   }
@@ -2862,10 +2930,16 @@
   function loadOrders(force) {
     if (!isAuthorized()) { clearProtectedOrderData(); return Promise.resolve([]); }
 
+    var cachedCus = readCustomersFromStorage();
+    if (cachedCus && cachedCus.length && !savedCustomers.length) {
+      savedCustomers = cachedCus;
+    }
+
     var freshCached = !force ? readOrdersFromStorage(false) : null;
     if (freshCached) {
       applyOrdersData(freshCached);
-      return loadSavedCustomers().then(function() { return allOrders; });
+      if (savedCustomers.length) return Promise.resolve(allOrders);
+      return loadSavedCustomers(false).then(function () { return allOrders; });
     }
 
     var staleCached = readOrdersFromStorage(true);
