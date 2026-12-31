@@ -1122,10 +1122,12 @@
 
   function fetchAllPostsForLabelBatch(token) {
     var headers = token ? { Authorization: 'Bearer ' + token } : {};
+    var seenIds = Object.create(null);
     var posts = [];
-    function page(pageToken) {
+    function fetchStatus(status, pageToken) {
       var url = 'https://www.googleapis.com/blogger/v3/blogs/' + encodeURIComponent(BLOG_ID) +
-        '/posts?maxResults=500&fields=nextPageToken,items(id,title,published,labels)';
+        '/posts?maxResults=500&fields=nextPageToken,items(id,title,published,labels,status)';
+      if (token && status) url += '&status=' + encodeURIComponent(status);
       if (!token) url += '&key=' + encodeURIComponent(BLOGGER_API_KEY);
       if (pageToken) url += '&pageToken=' + encodeURIComponent(pageToken);
       return fetch(url, { headers: headers }).then(function (r) {
@@ -1137,19 +1139,25 @@
       }).then(function (data) {
         if (data && Array.isArray(data.items)) {
           data.items.forEach(function (p) {
+            var pid = String(p.id);
+            if (seenIds[pid]) return;
+            seenIds[pid] = true;
             posts.push({
-              id: String(p.id),
+              id: pid,
               title: decodeEntities(p.title || ''),
               published: p.published || '',
+              status: p.status || 'LIVE',
               labels: Array.isArray(p.labels) ? p.labels.slice() : []
             });
           });
         }
-        if (data && data.nextPageToken) return page(data.nextPageToken);
-        return posts;
+        if (data && data.nextPageToken) return fetchStatus(status, data.nextPageToken);
       });
     }
-    return page('');
+    if (!token) return fetchStatus('', '').then(function () { return posts; });
+    return fetchStatus('LIVE', '')
+      .then(function () { return fetchStatus('DRAFT', ''); })
+      .then(function () { return posts; });
   }
 
   function isLabelMatch(rawLbl, targetOld) {
@@ -1157,6 +1165,32 @@
     var dec = decodeEntities(raw).trim();
     var tgt = decodeEntities(targetOld).trim();
     return raw === targetOld || raw.trim() === targetOld || dec === tgt || raw.toLowerCase() === tgt.toLowerCase();
+  }
+
+  function bloggerDeletePost(postId, token) {
+    var cleanId = extractFeedId(postId);
+    if (!cleanId) return Promise.resolve(false);
+    var endpoint = 'https://www.googleapis.com/blogger/v3/blogs/' + encodeURIComponent(BLOG_ID) + '/posts/' + encodeURIComponent(cleanId);
+    return fetch(endpoint, {
+      method: 'DELETE',
+      headers: { Authorization: 'Bearer ' + token }
+    }).then(function (res) {
+      if (res.status === 404) return true;
+      if (!res.ok) {
+        if (res.status === 401 || res.status === 403) clearCachedBloggerToken();
+        throw new Error('Không xóa được bài nháp ' + cleanId + ' (HTTP ' + res.status + ').');
+      }
+      return true;
+    });
+  }
+
+  function isAutoLabelSeedPost(post, targetLabel) {
+    var title = String((post && post.title) || '');
+    var status = String((post && post.status) || '').toUpperCase();
+    var meta = getLabelMeta(targetLabel);
+    if (meta && meta.seedPostId && String(meta.seedPostId) === String(post.id)) return true;
+    return status === 'DRAFT' && title.indexOf('[Auto Label]') === 0 &&
+      Array.isArray(post.labels) && post.labels.some(function (l) { return isLabelMatch(l, targetLabel); });
   }
 
   function batchUpdateLabel(oldLabel, newLabel) {
@@ -1200,8 +1234,16 @@
         }
         var doneCount = 0;
         var chain = Promise.resolve();
+        var deletedDrafts = 0;
         affected.forEach(function (postItem) {
           chain = chain.then(function () {
+            if (targetNew === null && isAutoLabelSeedPost(postItem, targetOld)) {
+              setMsg('info', 'Đang xóa bài nháp giữ nhãn (' + (doneCount + 1) + '/' + affected.length + ')...', 0);
+              return bloggerDeletePost(postItem.id, token).then(function () {
+                deletedDrafts++;
+                doneCount++;
+              });
+            }
             setMsg('info', (targetNew !== null ? 'Đang đổi nhãn ' : 'Đang xóa nhãn ') + '(' + (doneCount + 1) + '/' + affected.length + ')...', 0);
             return bloggerUpdatePostLabels(postItem.id, token, function (labels) {
               var out = [];
@@ -1223,6 +1265,28 @@
           });
         });
         return chain.then(function () {
+          if (targetNew === null) {
+            var meta = getLabelMeta(targetOld);
+            var seedId = meta && meta.seedPostId ? extractFeedId(meta.seedPostId) : '';
+            var cleanupPromise = seedId
+              ? bloggerDeletePost(seedId, token).catch(function () { return false; })
+              : Promise.resolve(false);
+            return cleanupPromise.then(function () {
+              deleteLabelMeta(targetOld, true);
+              apiLabelsCache = null;
+              delete selectedLabels[targetOld];
+              feedState.posts.items = (feedState.posts.items || []).filter(function (it) {
+                return !isAutoLabelSeedPost(it, targetOld) && (!seedId || extractFeedId(it.id) !== seedId);
+              });
+              return fetchLabelsViaBloggerApi().then(function () {
+                collectPostLabels();
+                renderLabelsPage();
+                renderFeedPage('posts');
+                document.dispatchEvent(new CustomEvent('tkb:feeds-updated'));
+                return { count: doneCount, deletedDrafts: deletedDrafts, affected: affected };
+              });
+            });
+          }
           apiLabelsCache = null;
           delete selectedLabels[targetOld];
           return fetchLabelsViaBloggerApi().then(function () {
