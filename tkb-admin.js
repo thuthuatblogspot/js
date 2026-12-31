@@ -1834,11 +1834,14 @@
 
     var seedInfoEl = sec.querySelector('#tkb-lbl-seed-post-info');
     if (seedInfoEl) {
-      if (meta.seedPostId) {
-        seedInfoEl.innerHTML = 'Bài nháp giữ nhãn: <button type="button" class="tkb-id-pill" data-copy="' + esc(meta.seedPostId) + '">' + esc(meta.seedPostId) + '</button>';
-      } else {
-        seedInfoEl.textContent = '';
+      var infoParts = [];
+      if (meta.id) {
+        infoParts.push('ID nhãn: <button type="button" class="tkb-id-pill" data-copy="' + esc(meta.id) + '">' + esc(meta.id) + '</button>');
       }
+      if (meta.seedPostId) {
+        infoParts.push('Bài nháp giữ nhãn: <button type="button" class="tkb-id-pill" data-copy="' + esc(meta.seedPostId) + '">' + esc(meta.seedPostId) + '</button>');
+      }
+      seedInfoEl.innerHTML = infoParts.join(' · ');
     }
 
     var origEl = sec.querySelector('#tkb-lbl-orig-name');
@@ -2197,7 +2200,6 @@
 
   function buildLabelHeaderHtml() {
     var html = '<th class="tkb-col-check"><input type="checkbox" id="tkb-label-select-all" aria-label="Chọn tất cả nhãn trên trang" /></th>' +
-      '<th>ID</th>' +
       '<th class="tkb-col-label-name">Tên nhãn</th>' +
       '<th>Số bài</th>';
     if (labelCols.vi) html += '<th class="tkb-col-vi">Việt hóa</th>';
@@ -2207,7 +2209,7 @@
   }
 
   function getLabelColspan() {
-    var n = 5;
+    var n = 4;
     if (labelCols.vi) n++;
     if (labelCols.updated) n++;
     labelState.colspan = n;
@@ -2404,8 +2406,7 @@
         var checked = selectedLabels[row.label] ? ' checked' : '';
         var rowHtml = '<tr>' +
           '<td class="tkb-col-check"><input type="checkbox" data-label-check="' + esc(row.label) + '"' + checked + ' aria-label="Chọn nhãn ' + esc(row.label) + '" /></td>' +
-          '<td>' + (row.latestPostId ? '<button type="button" class="tkb-id-pill" data-copy="' + esc(row.latestPostId) + '">' + esc(row.latestPostId) + '</button>' : '<span class="tkb-detail">--</span>') + '</td>' +
-          '<td class="tkb-col-label-name"><button type="button" class="tkb-id-pill" data-copy="' + esc(row.label) + '">' + esc(row.label) + '</button></td>' +
+          '<td class="tkb-col-label-name"><button type="button" class="tkb-id-pill" data-label-edit="' + esc(row.label) + '" title="Mở chi tiết &amp; sửa nhãn ' + esc(row.label) + '">' + esc(row.label) + '</button></td>' +
           '<td><strong>' + row.count + '</strong></td>';
 
         if (labelCols.vi) {
