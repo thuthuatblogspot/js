@@ -16,6 +16,11 @@
   var LABEL_VI_KEY = 'tkb_adm_label_vi_' + BLOG_ID;
   var LABEL_COLS_KEY = 'tkb_adm_label_cols_' + BLOG_ID;
   // Dán URL Web App Google Apps Script vào đây (hoặc truyền qua window.tkbAdminAuth.labelViSheetUrl)
+  var UPLOAD_PAGE_BLOG_ID = '1452417794068999357';
+  var UPLOAD_PAGE_ID = '5955610379946228997';
+  var UPLOAD_PAGE_EDIT_URL = 'https://www.blogger.com/blog/page/edit/' + UPLOAD_PAGE_BLOG_ID + '/' + UPLOAD_PAGE_ID;
+  var UPLOAD_PAGE_DEFAULT_URL = BLOG_BASE_URL + '/p/upload-anh.html';
+  var UPLOAD_IMAGE_MSG_KEY = 'tkb_upload_image_url_' + BLOG_ID;
   var LABEL_VI_SHEET_URL = (window.tkbAdminAuth && window.tkbAdminAuth.labelViSheetUrl) || '';
 
   var SHARED_BLOG_INFO_KEY = 'tkb_shared_blog_info_' + BLOG_ID;
@@ -1274,10 +1279,24 @@
             '<span>URL gốc Blogger (tự sinh theo tên nhãn, chỉ đọc)</span>' +
             '<input id="tkb-lbl-url-input" type="url" readonly aria-readonly="true" style="background:#e2e8f0;color:#475569;cursor:not-allowed;" placeholder="https://www.thietkeblogspot.com/search/label/..." />' +
           '</label>' +
-          '<label style="display:flex;flex-direction:column;gap:4px;font-size:13px;grid-column:1/-1;">' +
-            '<span>URL ảnh nhãn (lưu Sheet)</span>' +
+          '<div style="display:flex;flex-direction:column;gap:6px;font-size:13px;grid-column:1/-1;">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">' +
+              '<label for="tkb-lbl-image-url-input" style="font-weight:600;margin:0;">URL ảnh nhãn (lưu Sheet · Page ID: ' + UPLOAD_PAGE_ID + ')</label>' +
+              '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+                '<button type="button" class="tkb-btn tkb-btn-sm" id="tkb-lbl-upload-embed-toggle">Nhúng trang upload</button>' +
+                '<a class="tkb-btn tkb-btn-sm" id="tkb-lbl-upload-open-link" href="' + esc(UPLOAD_PAGE_DEFAULT_URL) + '" target="_blank" rel="noopener noreferrer">Mở trang upload</a>' +
+                '<a class="tkb-btn tkb-btn-sm" href="' + esc(UPLOAD_PAGE_EDIT_URL) + '" target="_blank" rel="noopener noreferrer">Sửa Page trên Blogger</a>' +
+              '</div>' +
+            '</div>' +
             '<input id="tkb-lbl-image-url-input" type="url" placeholder="https://.../anh-nhan.jpg" />' +
-          '</label>' +
+            '<div id="tkb-lbl-upload-embed-wrap" hidden style="border:1px solid #cbd5e1;border-radius:8px;overflow:hidden;background:#fff;">' +
+              '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 10px;background:#f1f5f9;border-bottom:1px solid #cbd5e1;font-size:12px;">' +
+                '<span>Khung nhúng trang upload (nhận link qua postMessage / localStorage)</span>' +
+                '<button type="button" class="tkb-btn tkb-btn-sm" id="tkb-lbl-upload-insert-longdesc">Chèn URL hiện tại vào mô tả dài</button>' +
+              '</div>' +
+              '<iframe id="tkb-lbl-upload-iframe" src="about:blank" loading="lazy" style="width:100%;height:340px;border:0;display:block;"></iframe>' +
+            '</div>' +
+          '</div>' +
           '<label style="display:flex;flex-direction:column;gap:4px;font-size:13px;grid-column:1/-1;">' +
             '<span>Mô tả nhãn</span>' +
             '<textarea id="tkb-lbl-desc-input" rows="3" placeholder="Mô tả ngắn gọn về chuyên mục / nhãn này..."></textarea>' +
@@ -1463,6 +1482,32 @@
     }
   }
 
+  function resolveUploadPageUrl() {
+    var pages = (feedState && feedState.pages && feedState.pages.items) || [];
+    var matched = pages.find(function (p) {
+      return String(p.id || '').trim() === UPLOAD_PAGE_ID ||
+        String(p.url || '').indexOf(UPLOAD_PAGE_ID) !== -1;
+    });
+    if (matched && matched.url) return matched.url;
+    var custom = (window.tkbAdminAuth && window.tkbAdminAuth.uploadPageUrl) || '';
+    return sanitizeUrl(custom) || UPLOAD_PAGE_DEFAULT_URL;
+  }
+
+  function applyUploadedImageUrl(rawUrl, targetMode, secEl) {
+    var sec = secEl || labelDetailSectionEl;
+    if (!sec) return;
+    var clean = sanitizeUrl(rawUrl) || String(rawUrl || '').trim();
+    if (!clean) return;
+    var imgInp = sec.querySelector('#tkb-lbl-image-url-input');
+    if (imgInp) imgInp.value = clean;
+    if (targetMode === 'longdesc') {
+      insertImageUrlIntoLongDesc(clean, sec);
+      setMsg('success', 'Đã nhận URL ảnh từ trang upload và chèn vào Mô tả nhãn dài.');
+    } else {
+      setMsg('success', 'Đã nhận URL ảnh từ trang upload vào URL ảnh nhãn.');
+    }
+  }
+
   function insertImageUrlIntoLongDesc(imgUrl, secEl) {
     var sec = secEl || labelDetailSectionEl;
     if (!sec) return;
@@ -1513,6 +1558,9 @@
 
     var imageUrlInput = sec.querySelector('#tkb-lbl-image-url-input');
     if (imageUrlInput) imageUrlInput.value = meta.imageUrl || '';
+
+    var uploadLink = sec.querySelector('#tkb-lbl-upload-open-link');
+    if (uploadLink) uploadLink.href = resolveUploadPageUrl();
 
     var descInput = sec.querySelector('#tkb-lbl-desc-input');
     if (descInput) descInput.value = meta.description || '';
@@ -1627,6 +1675,55 @@
     if (imgCancelBtn && imgBar) {
       imgCancelBtn.addEventListener('click', function () {
         imgBar.hidden = true;
+      });
+    }
+
+    var uploadToggleBtn = sec.querySelector('#tkb-lbl-upload-embed-toggle');
+    var uploadWrap = sec.querySelector('#tkb-lbl-upload-embed-wrap');
+    var uploadIframe = sec.querySelector('#tkb-lbl-upload-iframe');
+    var uploadInsertLongBtn = sec.querySelector('#tkb-lbl-upload-insert-longdesc');
+
+    if (uploadToggleBtn && uploadWrap && uploadIframe) {
+      uploadToggleBtn.addEventListener('click', function () {
+        var nextHidden = !uploadWrap.hidden;
+        uploadWrap.hidden = nextHidden;
+        uploadToggleBtn.textContent = nextHidden ? 'Nhúng trang upload' : 'Ẩn khung upload';
+        if (!nextHidden) {
+          var targetUrl = resolveUploadPageUrl();
+          if (uploadIframe.getAttribute('src') !== targetUrl) {
+            uploadIframe.setAttribute('src', targetUrl);
+          }
+        }
+      });
+    }
+
+    if (uploadInsertLongBtn) {
+      uploadInsertLongBtn.addEventListener('click', function () {
+        var curImg = ((sec.querySelector('#tkb-lbl-image-url-input') || {}).value || '').trim();
+        if (!curImg) {
+          setMsg('error', 'Chưa có URL ảnh nhãn để chèn.');
+          return;
+        }
+        insertImageUrlIntoLongDesc(curImg, sec);
+        setMsg('success', 'Đã chèn URL ảnh nhãn vào Mô tả nhãn dài.');
+      });
+    }
+
+    if (sec.dataset.uploadBridgeBound !== 'true') {
+      sec.dataset.uploadBridgeBound = 'true';
+      window.addEventListener('message', function (ev) {
+        if (ev.origin && ev.origin !== window.location.origin) return;
+        var d = ev.data;
+        if (!d || typeof d !== 'object') return;
+        if (d.type === 'tkb-upload-image-url' || d.tkbUploadImageUrl) {
+          var u = d.url || d.imageUrl || d.tkbUploadImageUrl || '';
+          if (u) applyUploadedImageUrl(u, d.target || 'image', sec);
+        }
+      });
+      window.addEventListener('storage', function (ev) {
+        if (ev.key === UPLOAD_IMAGE_MSG_KEY && ev.newValue) {
+          applyUploadedImageUrl(ev.newValue, 'image', sec);
+        }
       });
     }
 
