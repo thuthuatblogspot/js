@@ -217,6 +217,31 @@
     return '';
   }
 
+  function slugifyVi(str) {
+    return decodeEntities(str || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/đ/g, 'd').replace(/Đ/g, 'D')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '');
+  }
+
+  function buildDefaultLabelUrl(labelName) {
+    var clean = decodeEntities(labelName || '').trim();
+    return clean ? (BLOG_BASE_URL + '/search/label/' + encodeURIComponent(clean)) : '';
+  }
+
+  function buildDefaultLabelCanonical(slugOrLabel) {
+    var s = String(slugOrLabel || '').trim();
+    if (!s) return '';
+    if (/^https?:\/\//i.test(s)) return s;
+    var cleanPath = s.replace(/^\/+/, '');
+    if (cleanPath.indexOf('search/label/') === 0) return BLOG_BASE_URL + '/' + cleanPath;
+    var slug = slugifyVi(cleanPath);
+    return slug ? (BLOG_BASE_URL + '/search/label/' + slug) : '';
+  }
+
   function setMsg(type, text, autoHideMs) {
     clearTimeout(msgTimer);
     if (!elMsg) return;
@@ -324,11 +349,21 @@
     var map = loadLabelMetaMap();
     var now = new Date().toISOString();
     var cur = (map[key] && typeof map[key] === 'object') ? map[key] : {};
+    var nextVi = (patch && patch.vi !== undefined) ? String(patch.vi || '').trim() : (cur.vi || getLabelVi(key) || '');
+    var nextSlug = (patch && patch.slug !== undefined)
+      ? slugifyVi(patch.slug || nextVi || key)
+      : (cur.slug || slugifyVi(nextVi || key));
+    var nextUrl = buildDefaultLabelUrl(key);
+    var nextCanonical = (patch && patch.canonicalUrl !== undefined)
+      ? String(patch.canonicalUrl || '').trim()
+      : (cur.canonicalUrl || buildDefaultLabelCanonical(nextSlug || key));
     var next = {
       id: cur.id || ('lbl_' + Date.now()),
       label: key,
-      vi: (patch && patch.vi !== undefined) ? String(patch.vi || '').trim() : (cur.vi || getLabelVi(key) || ''),
-      url: (patch && patch.url !== undefined) ? String(patch.url || '').trim() : (cur.url || (BLOG_BASE_URL + '/search/label/' + encodeURIComponent(key))),
+      vi: nextVi,
+      slug: nextSlug,
+      url: nextUrl,
+      canonicalUrl: nextCanonical,
       published: (patch && patch.published) || cur.published || now,
       updated: now,
       description: (patch && patch.description !== undefined) ? String(patch.description || '').trim() : (cur.description || ''),
@@ -384,11 +419,15 @@
           data.items.forEach(function (it) {
             var cleanK = decodeEntities(it.label || '').trim();
             if (!cleanK) return;
+            var itVi = String(it.vi || '').trim();
+            var itSlug = slugifyVi(it.slug || itVi || cleanK);
             mergedMeta[cleanK] = {
               id: String(it.id || '').trim(),
               label: cleanK,
-              vi: String(it.vi || '').trim(),
-              url: String(it.url || '').trim(),
+              vi: itVi,
+              slug: itSlug,
+              url: String(it.url || '').trim() || buildDefaultLabelUrl(cleanK),
+              canonicalUrl: String(it.canonicalUrl || it.canonical || '').trim() || buildDefaultLabelCanonical(itSlug || cleanK),
               published: String(it.published || '').trim(),
               updated: String(it.updated || '').trim(),
               description: String(it.description || '').trim(),
@@ -429,7 +468,9 @@
       label: decodeEntities(label || '').trim(),
       newLabel: decodeEntities(newLabel || '').trim(),
       vi: String(m.vi || '').trim(),
-      url: String(m.url || '').trim(),
+      slug: slugifyVi(m.slug || m.vi || decodeEntities(newLabel || label || '').trim()),
+      url: String(m.url || '').trim() || buildDefaultLabelUrl(newLabel || label),
+      canonicalUrl: String(m.canonicalUrl || '').trim(),
       published: m.published || new Date().toISOString(),
       updated: m.updated || new Date().toISOString(),
       description: String(m.description || '').trim(),
@@ -1225,8 +1266,19 @@
             '<input id="tkb-lbl-vi-input" type="text" placeholder="Ví dụ: Phần mềm, Giao diện..." />' +
           '</label>' +
           '<label style="display:flex;flex-direction:column;gap:4px;font-size:13px;grid-column:1/-1;">' +
-            '<span>URL nhãn</span>' +
-            '<input id="tkb-lbl-url-input" type="url" placeholder="https://www.thietkeblogspot.com/search/label/..." />' +
+            '<span>URL gốc Blogger (tự sinh theo tên nhãn, chỉ đọc)</span>' +
+            '<input id="tkb-lbl-url-input" type="url" readonly aria-readonly="true" style="background:#e2e8f0;color:#475569;cursor:not-allowed;" placeholder="https://www.thietkeblogspot.com/search/label/..." />' +
+          '</label>' +
+          '<label style="display:flex;flex-direction:column;gap:4px;font-size:13px;">' +
+            '<span>Slug SEO (không dấu, lưu Sheet)</span>' +
+            '<div style="display:flex;gap:6px;align-items:center;">' +
+              '<input id="tkb-lbl-slug-input" type="text" placeholder="vi-du: phan-mem" style="flex:1;min-width:0;" />' +
+              '<button type="button" class="tkb-btn tkb-btn-sm" id="tkb-lbl-slug-auto">Tự tạo</button>' +
+            '</div>' +
+          '</label>' +
+          '<label style="display:flex;flex-direction:column;gap:4px;font-size:13px;">' +
+            '<span>Canonical SEO (tùy chỉnh / lưu Sheet)</span>' +
+            '<input id="tkb-lbl-canonical-input" type="url" placeholder="https://www.thietkeblogspot.com/search/label/phan-mem" />' +
           '</label>' +
           '<label style="display:flex;flex-direction:column;gap:4px;font-size:13px;grid-column:1/-1;">' +
             '<span>Mô tả nhãn</span>' +
@@ -1300,8 +1352,17 @@
     var viInput = sec.querySelector('#tkb-lbl-vi-input');
     if (viInput) viInput.value = viText;
 
+    var slugVal = slugifyVi(meta.slug || viText || clean);
+    var canonicalVal = meta.canonicalUrl || buildDefaultLabelCanonical(slugVal || clean);
+
     var urlInput = sec.querySelector('#tkb-lbl-url-input');
-    if (urlInput) urlInput.value = url;
+    if (urlInput) urlInput.value = buildDefaultLabelUrl(clean) || url;
+
+    var slugInput = sec.querySelector('#tkb-lbl-slug-input');
+    if (slugInput) slugInput.value = slugVal;
+
+    var canonicalInput = sec.querySelector('#tkb-lbl-canonical-input');
+    if (canonicalInput) canonicalInput.value = canonicalVal;
 
     var descInput = sec.querySelector('#tkb-lbl-desc-input');
     if (descInput) descInput.value = meta.description || '';
@@ -1382,20 +1443,42 @@
 
     var renameInpLive = sec.querySelector('#tkb-lbl-rename-input');
     var urlInpLive = sec.querySelector('#tkb-lbl-url-input');
+    var viInpLive = sec.querySelector('#tkb-lbl-vi-input');
+    var slugInpLive = sec.querySelector('#tkb-lbl-slug-input');
+    var canonicalInpLive = sec.querySelector('#tkb-lbl-canonical-input');
+    var slugAutoBtn = sec.querySelector('#tkb-lbl-slug-auto');
+
     if (renameInpLive && urlInpLive && renameInpLive.dataset.urlSyncBound !== 'true') {
       renameInpLive.dataset.urlSyncBound = 'true';
       renameInpLive.addEventListener('input', function () {
         var val = (renameInpLive.value || '').trim();
         if (val) {
-          urlInpLive.value = BLOG_BASE_URL + '/search/label/' + encodeURIComponent(val);
+          urlInpLive.value = buildDefaultLabelUrl(val);
+        }
+      });
+    }
+    if (slugAutoBtn && slugInpLive && slugAutoBtn.dataset.bound !== 'true') {
+      slugAutoBtn.dataset.bound = 'true';
+      slugAutoBtn.addEventListener('click', function () {
+        var srcText = (viInpLive && viInpLive.value.trim()) || (renameInpLive && renameInpLive.value.trim()) || currentDetailLabel;
+        var nextSlug = slugifyVi(srcText);
+        slugInpLive.value = nextSlug;
+        if (canonicalInpLive && (!canonicalInpLive.value.trim() || canonicalInpLive.value.indexOf('/search/label/') !== -1)) {
+          canonicalInpLive.value = buildDefaultLabelCanonical(nextSlug || srcText);
         }
       });
     }
 
     var readDetailMetaPatch = function () {
+      var lblName = ((sec.querySelector('#tkb-lbl-rename-input') || {}).value || currentDetailLabel || '').trim();
+      var viVal = ((sec.querySelector('#tkb-lbl-vi-input') || {}).value || '').trim();
+      var slugVal = slugifyVi(((sec.querySelector('#tkb-lbl-slug-input') || {}).value || '').trim() || viVal || lblName);
+      var canonicalRaw = ((sec.querySelector('#tkb-lbl-canonical-input') || {}).value || '').trim();
       return {
-        vi: ((sec.querySelector('#tkb-lbl-vi-input') || {}).value || '').trim(),
-        url: ((sec.querySelector('#tkb-lbl-url-input') || {}).value || '').trim(),
+        vi: viVal,
+        slug: slugVal,
+        url: buildDefaultLabelUrl(lblName),
+        canonicalUrl: canonicalRaw || buildDefaultLabelCanonical(slugVal || lblName),
         description: ((sec.querySelector('#tkb-lbl-desc-input') || {}).value || '').trim(),
         seoTitle: ((sec.querySelector('#tkb-lbl-seo-title-input') || {}).value || '').trim(),
         keywords: ((sec.querySelector('#tkb-lbl-keywords-input') || {}).value || '').trim(),
