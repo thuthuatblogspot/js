@@ -29,19 +29,125 @@
   var MSG_AUTO_HIDE_MS = 3500;
   var API_TIMEOUT_MS = 20000;
 
-  var VIETNAM_PROVINCES = [
-    'An Giang', 'Bà Rịa - Vũng Tàu', 'Bắc Giang', 'Bắc Kạn', 'Bạc Liêu', 'Bắc Ninh',
-    'Bến Tre', 'Bình Định', 'Bình Dương', 'Bình Phước', 'Bình Thuận', 'Cà Mau',
-    'Cần Thơ', 'Cao Bằng', 'Đà Nẵng', 'Đắk Lắk', 'Đắk Nông', 'Điện Biên',
-    'Đồng Nai', 'Đồng Tháp', 'Gia Lai', 'Hà Giang', 'Hà Nam', 'Hà Nội',
-    'Hà Tĩnh', 'Hải Dương', 'Hải Phòng', 'Hậu Giang', 'Hòa Bình', 'Hưng Yên',
-    'Khánh Hòa', 'Kiên Giang', 'Kon Tum', 'Lai Châu', 'Lâm Đồng', 'Lạng Sơn',
-    'Lào Cai', 'Long An', 'Nam Định', 'Nghệ An', 'Ninh Bình', 'Ninh Thuận',
-    'Phú Thọ', 'Phú Yên', 'Quảng Bình', 'Quảng Nam', 'Quảng Ngãi', 'Quảng Ninh',
-    'Quảng Trị', 'Sóc Trăng', 'Sơn La', 'Tây Ninh', 'Thái Bình', 'Thái Nguyên',
-    'Thanh Hóa', 'Thừa Thiên Huế', 'Tiền Giang', 'TP. Hồ Chí Minh', 'Trà Vinh',
-    'Tuyên Quang', 'Vĩnh Long', 'Vĩnh Phúc', 'Yên Bái'
-  ];
+  const VIETNAM_PROVINCES = [
+  'TP. Hồ Chí Minh',
+  'TP. Hà Nội',
+  'TP. Hải Phòng',
+  'TP. Đà Nẵng',
+  'TP. Huế',
+  'TP. Cần Thơ',
+  'An Giang',
+  'Bắc Ninh',
+  'Cà Mau',
+  'Cao Bằng',
+  'Đắk Lắk',
+  'Điện Biên',
+  'Đồng Nai',
+  'Đồng Tháp',
+  'Gia Lai',
+  'Hà Tĩnh',
+  'Hưng Yên',
+  'Khánh Hòa',
+  'Lai Châu',
+  'Lâm Đồng',
+  'Lạng Sơn',
+  'Lào Cai',
+  'Nghệ An',
+  'Ninh Bình',
+  'Phú Thọ',
+  'Quảng Ngãi',
+  'Quảng Ninh',
+  'Quảng Trị',
+  'Sơn La',
+  'Tây Ninh',
+  'Thái Nguyên',
+  'Thanh Hóa',
+  'Tuyên Quang',
+  'Vĩnh Long'
+];
+
+const PROVINCE_ALIASES_34 = {
+  'ha noi': 'TP. Hà Nội',
+  'thanh pho ha noi': 'TP. Hà Nội',
+  'tp ha noi': 'TP. Hà Nội',
+  'hue': 'TP. Huế',
+  'thua thien hue': 'TP. Huế',
+  'thanh pho hue': 'TP. Huế',
+  'tp hue': 'TP. Huế',
+  'hai phong': 'TP. Hải Phòng',
+  'thanh pho hai phong': 'TP. Hải Phòng',
+  'tp hai phong': 'TP. Hải Phòng',
+  'da nang': 'TP. Đà Nẵng',
+  'thanh pho da nang': 'TP. Đà Nẵng',
+  'tp da nang': 'TP. Đà Nẵng',
+  'quang nam': 'TP. Đà Nẵng',
+  'ho chi minh': 'TP. Hồ Chí Minh',
+  'tp ho chi minh': 'TP. Hồ Chí Minh',
+  'thanh pho ho chi minh': 'TP. Hồ Chí Minh',
+  'tphcm': 'TP. Hồ Chí Minh',
+  'hcm': 'TP. Hồ Chí Minh',
+  'saigon': 'TP. Hồ Chí Minh',
+  'sai gon': 'TP. Hồ Chí Minh',
+  'binh duong': 'TP. Hồ Chí Minh',
+  'ba ria vung tau': 'TP. Hồ Chí Minh',
+  'can tho': 'TP. Cần Thơ',
+  'thanh pho can tho': 'TP. Cần Thơ',
+  'tp can tho': 'TP. Cần Thơ',
+  'soc trang': 'TP. Cần Thơ',
+  'hau giang': 'TP. Cần Thơ',
+  'an giang': 'An Giang',
+  'kien giang': 'An Giang',
+  'bac ninh': 'Bắc Ninh',
+  'bac giang': 'Bắc Ninh',
+  'ca mau': 'Cà Mau',
+  'bac lieu': 'Cà Mau',
+  'cao bang': 'Cao Bằng',
+  'dak lak': 'Đắk Lắk',
+  'dac lak': 'Đắk Lắk',
+  'phu yen': 'Đắk Lắk',
+  'dien bien': 'Điện Biên',
+  'dong nai': 'Đồng Nai',
+  'binh phuoc': 'Đồng Nai',
+  'dong thap': 'Đồng Tháp',
+  'tien giang': 'Đồng Tháp',
+  'gia lai': 'Gia Lai',
+  'binh dinh': 'Gia Lai',
+  'ha tinh': 'Hà Tĩnh',
+  'hung yen': 'Hưng Yên',
+  'thai binh': 'Hưng Yên',
+  'khanh hoa': 'Khánh Hòa',
+  'ninh thuan': 'Khánh Hòa',
+  'lai chau': 'Lai Châu',
+  'lam dong': 'Lâm Đồng',
+  'dak nong': 'Lâm Đồng',
+  'binh thuan': 'Lâm Đồng',
+  'lang son': 'Lạng Sơn',
+  'lao cai': 'Lào Cai',
+  'yen bai': 'Lào Cai',
+  'nghe an': 'Nghệ An',
+  'ninh binh': 'Ninh Bình',
+  'ha nam': 'Ninh Bình',
+  'nam dinh': 'Ninh Bình',
+  'phu tho': 'Phú Thọ',
+  'vinh phuc': 'Phú Thọ',
+  'hoa binh': 'Phú Thọ',
+  'quang ngai': 'Quảng Ngãi',
+  'kon tum': 'Quảng Ngãi',
+  'quang ninh': 'Quảng Ninh',
+  'quang tri': 'Quảng Trị',
+  'quang binh': 'Quảng Trị',
+  'son la': 'Sơn La',
+  'tay ninh': 'Tây Ninh',
+  'long an': 'Tây Ninh',
+  'thai nguyen': 'Thái Nguyên',
+  'bac kan': 'Thái Nguyên',
+  'thanh hoa': 'Thanh Hóa',
+  'tuyen quang': 'Tuyên Quang',
+  'ha giang': 'Tuyên Quang',
+  'vinh long': 'Vĩnh Long',
+  'ben tre': 'Vĩnh Long',
+  'tra vinh': 'Vĩnh Long'
+};
 
   var STATUS_LABELS = {
     NEW: 'Mới tạo',
@@ -791,7 +897,39 @@
       .toLowerCase();
   }
 
-  function matchProvinceName(candidate) {
+  
+function tkbResolveProvince34(raw) {
+  if (!raw) return '';
+  var s = String(raw).trim();
+  if (!s) return '';
+  if (VIETNAM_PROVINCES.indexOf(s) !== -1) return s;
+  var key = s.toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/^(tinh|thanh pho|tp\.?|t\.p\.?)\s+/i, '')
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (PROVINCE_ALIASES_34[key]) return PROVINCE_ALIASES_34[key];
+  for (var i = 0; i < VIETNAM_PROVINCES.length; i++) {
+    var p = VIETNAM_PROVINCES[i];
+    var pKey = p.toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/đ/g, 'd')
+      .replace(/^(tinh|thanh pho|tp\.?|t\.p\.?)\s+/i, '')
+      .replace(/[^a-z0-9\s]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (pKey === key || key.indexOf(pKey) !== -1 || pKey.indexOf(key) !== -1) {
+      return p;
+    }
+  }
+  return s;
+}
+
+function matchProvinceName(candidate) {
     var raw = decodeEntities(candidate || '').trim();
     if (!raw) return '';
     var rawLow = raw.toLowerCase();
