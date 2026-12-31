@@ -110,12 +110,13 @@
     comments: {
       path: '/feeds/comments/default', cbPrefix: 'tkbCommentsCb', tbodyId: 'tkb-comments-tbody',
       searchId: 'tkb-comments-search', sizeId: 'tkb-comments-size', reloadId: 'tkb-comments-reload',
-      prevId: 'tkb-comments-prev', nextId: 'tkb-comments-next', moreId: 'tkb-comments-more',
+      prevId: 'tkb-pages-prev', nextId: 'tkb-comments-next', moreId: 'tkb-comments-more',
       pageId: 'tkb-comments-page', metaId: 'tkb-comments-meta', badgeId: 'tkb-nav-cnt-comments',
       items: [], total: 0, nextStart: 1, hasMore: true, loading: false, page: 1, pageSize: 20,
       colspan: 4, emptyText: 'Vui lòng đăng nhập Admin để xem bình luận.'
     }
   };
+  feedState.comments.prevId = 'tkb-comments-prev';
 
   var labelState = {
     tbodyId: 'tkb-labels-tbody',
@@ -287,7 +288,6 @@
     return Boolean(window.prompt('Sao chép giá trị:', text));
   }
 
-  /* Optional columns config for Labels table - default FULL columns */
   function loadLabelCols() {
     try {
       var raw = localStorage.getItem(LABEL_COLS_KEY);
@@ -308,7 +308,6 @@
 
   var labelCols = loadLabelCols();
 
-  /* Vietnamese translation map */
   function loadLabelViMap() {
     try {
       var raw = localStorage.getItem(LABEL_VI_KEY);
@@ -376,7 +375,8 @@
       seoTitle: (patch && patch.seoTitle !== undefined) ? String(patch.seoTitle || '').trim() : (cur.seoTitle || ''),
       seoDesc: (patch && patch.seoDesc !== undefined) ? String(patch.seoDesc || '').trim() : (cur.seoDesc || ''),
       longDescription: (patch && patch.longDescription !== undefined) ? String(patch.longDescription || '') : (cur.longDescription || ''),
-      keywords: (patch && patch.keywords !== undefined) ? String(patch.keywords || '').trim() : (cur.keywords || '')
+      keywords: (patch && patch.keywords !== undefined) ? String(patch.keywords || '').trim() : (cur.keywords || ''),
+      seedPostId: (patch && patch.seedPostId !== undefined) ? String(patch.seedPostId || '').trim() : (cur.seedPostId || '')
     };
     if (patch && patch.id) next.id = String(patch.id).trim();
     map[key] = next;
@@ -426,6 +426,7 @@
           data.items.forEach(function (it) {
             var cleanK = decodeEntities(it.label || '').trim();
             if (!cleanK) return;
+            var prev = (mergedMeta[cleanK] && typeof mergedMeta[cleanK] === 'object') ? mergedMeta[cleanK] : {};
             var itVi = String(it.vi || '').trim();
             var itSlug = slugifyVi(it.slug || itVi || cleanK);
             mergedMeta[cleanK] = {
@@ -442,7 +443,8 @@
               seoTitle: String(it.seoTitle || '').trim(),
               seoDesc: String(it.seoDesc || '').trim(),
               longDescription: String(it.longDescription || it.long_description || '').trim(),
-              keywords: String(it.keywords || '').trim()
+              keywords: String(it.keywords || '').trim(),
+              seedPostId: String(it.seedPostId || it.draftPostId || prev.seedPostId || '').trim()
             };
             if (it.vi) mergedVi[cleanK] = String(it.vi).trim();
             else delete mergedVi[cleanK];
@@ -487,7 +489,8 @@
       seoTitle: String(m.seoTitle || '').trim(),
       seoDesc: String(m.seoDesc || '').trim(),
       longDescription: String(m.longDescription || ''),
-      keywords: String(m.keywords || '').trim()
+      keywords: String(m.keywords || '').trim(),
+      seedPostId: String(m.seedPostId || '').trim()
     };
     return fetch(LABEL_VI_SHEET_URL, {
       method: 'POST',
@@ -502,7 +505,6 @@
     return syncLabelMetaToSheet(action, label, newLabel, { vi: viText });
   }
 
-  /* Shared blog info */
   function readSharedBlogInfoFromStorage() {
     try {
       var raw = sessionStorage.getItem(SHARED_BLOG_INFO_KEY);
@@ -656,7 +658,6 @@
     }
   }
 
-  /* Labels aggregation (Feed + Blogger API v3 fallback) */
   function getPostLabelsData(options) {
     var opts = options || {};
     var map = Object.create(null);
@@ -787,7 +788,6 @@
     });
   }
 
-  /* Blogger API v3 OAuth token & write helpers */
   var cachedBloggerToken = '';
   var cachedBloggerTokenExp = 0;
   var BLOGGER_TOKEN_CACHE_KEY = 'tkb_blogger_oauth_token_' + BLOG_ID;
@@ -921,24 +921,84 @@
     });
   }
 
-  function createLabel(labelName, viName) {
+  /* Tạo bài nháp ẩn trên Blogger API v3 để giữ nhãn tồn tại */
+  function createDraftSeedPostForLabel(labelName, viName) {
+    var clean = decodeEntities(labelName || '').trim();
+    var vi = String(viName || '').trim();
+    var endpoint = 'https://www.googleapis.com/blogger/v3/blogs/' + encodeURIComponent(BLOG_ID) + '/posts?isDraft=true';
+    var titleText = '[Auto Label] ' + (vi ? (clean + ' - ' + vi) : clean);
+    var contentHtml = '<p>Bài nháp tự động tạo để giữ nhãn <strong>' + esc(clean) + '</strong> trên Blogger.</p>';
+
+    return getBloggerTokenForWrite(true).then(function (token) {
+      if (!token) throw new Error('Không có OAuth token Blogger để tạo bài nháp giữ nhãn.');
+      return fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          Authorization: 'Bearer ' + token,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          kind: 'blogger#post',
+          blog: { id: String(BLOG_ID) },
+          title: titleText,
+          content: contentHtml,
+          labels: [clean]
+        })
+      }).then(function (res) {
+        if (!res.ok) {
+          if (res.status === 401 || res.status === 403) clearCachedBloggerToken();
+          throw new Error('Không tạo được bài nháp giữ nhãn (HTTP ' + res.status + ').');
+        }
+        return res.json();
+      });
+    });
+  }
+
+  function createLabel(labelName, viName, options) {
     if (!requireAdmin(true)) return Promise.reject(new Error('Không có quyền Admin.'));
     var clean = decodeEntities(labelName || '').trim();
     if (!clean) return Promise.reject(new Error('Vui lòng nhập tên nhãn.'));
-    if (!apiLabelsCache || typeof apiLabelsCache !== 'object') apiLabelsCache = Object.create(null);
-    if (!apiLabelsCache[clean]) {
-      apiLabelsCache[clean] = {
+    var opts = options || {};
+    var createDraft = Boolean(opts.createDraft);
+
+    var finalizeLocal = function (draftPost) {
+      var seedId = draftPost && draftPost.id ? String(draftPost.id) : '';
+      if (!apiLabelsCache || typeof apiLabelsCache !== 'object') apiLabelsCache = Object.create(null);
+      if (!apiLabelsCache[clean]) {
+        apiLabelsCache[clean] = {
+          label: clean,
+          count: seedId ? 1 : 0,
+          latestPostId: seedId,
+          latestPublished: (draftPost && draftPost.published) || new Date().toISOString(),
+          url: BLOG_BASE_URL + '/search/label/' + encodeURIComponent(clean)
+        };
+      } else if (seedId) {
+        apiLabelsCache[clean].latestPostId = seedId;
+        apiLabelsCache[clean].count = Math.max(1, Number(apiLabelsCache[clean].count || 0));
+      }
+
+      var patch = {};
+      if (viName) patch.vi = String(viName).trim();
+      if (seedId) patch.seedPostId = seedId;
+      if (Object.keys(patch).length) setLabelMeta(clean, patch);
+
+      collectPostLabels();
+      renderLabelsPage();
+      document.dispatchEvent(new CustomEvent('tkb:feeds-updated'));
+      return {
         label: clean,
-        count: 0,
-        latestPublished: new Date().toISOString(),
-        url: BLOG_BASE_URL + '/search/label/' + encodeURIComponent(clean)
+        seedPostId: seedId,
+        draftPost: draftPost || null
       };
+    };
+
+    if (!createDraft) {
+      return Promise.resolve(finalizeLocal(null));
     }
-    if (viName) setLabelVi(clean, String(viName).trim());
-    collectPostLabels();
-    renderLabelsPage();
-    document.dispatchEvent(new CustomEvent('tkb:feeds-updated'));
-    return Promise.resolve(apiLabelsCache[clean]);
+
+    return createDraftSeedPostForLabel(clean, viName).then(function (draftPost) {
+      return finalizeLocal(draftPost);
+    });
   }
 
   function addLabelToPost(postId, labelName) {
@@ -1084,12 +1144,14 @@
 
   function exportLabelsCsv() {
     var data = getPostLabelsData({ sort: true });
-    var rows = [['Label', 'Vietnamese', 'PostCount', 'LatestPublished', 'URL']];
+    var rows = [['Label', 'Vietnamese', 'PostCount', 'SeedPostId', 'LatestPublished', 'URL']];
     data.counts.forEach(function (row) {
+      var meta = getLabelMeta(row.label);
       rows.push([
         row.label,
-        getLabelVi(row.label),
+        meta.vi || getLabelVi(row.label),
         String(row.count),
+        meta.seedPostId || '',
         row.latestPublished || '',
         row.url || ''
       ]);
@@ -1124,7 +1186,7 @@
     bar.hidden = names.length === 0;
   }
 
-  /* Inline Form Panel for Create / Add Label (không mở modal) */
+  /* Inline Form Panel for Create / Add Label (có tùy chọn tạo kèm bài nháp giữ nhãn) */
   function ensureLabelInlineForm() {
     var sec = sections.labels;
     if (!sec) return null;
@@ -1158,6 +1220,10 @@
             '<input id="tkb-lbl-inline-vi" type="text" placeholder="Tên hiển thị nội bộ" />' +
           '</label>' +
         '</div>' +
+        '<label id="tkb-lbl-inline-draft-wrap" style="display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:500;color:#334155;cursor:pointer;width:fit-content;">' +
+          '<input id="tkb-lbl-inline-create-draft" type="checkbox" checked />' +
+          '<span>Tạo kèm bài nháp giữ nhãn trên Blogger (khuyên dùng để nhãn xuất hiện thật)</span>' +
+        '</label>' +
         '<div id="tkb-lbl-inline-err" style="display:none;color:#b91c1c;font-size:12.5px;"></div>' +
         '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
           '<button type="submit" id="tkb-lbl-inline-submit" class="tkb-btn tkb-btn-primary tkb-btn-sm">Lưu</button>' +
@@ -1188,6 +1254,7 @@
       var nameVal = (panel.querySelector('#tkb-lbl-inline-name').value || '').trim();
       var viVal = (panel.querySelector('#tkb-lbl-inline-vi').value || '').trim();
       var postIdVal = (panel.querySelector('#tkb-lbl-inline-postid').value || '').trim();
+      var createDraft = Boolean((panel.querySelector('#tkb-lbl-inline-create-draft') || {}).checked);
       var errEl = panel.querySelector('#tkb-lbl-inline-err');
       var submitBtn = panel.querySelector('#tkb-lbl-inline-submit');
 
@@ -1200,6 +1267,9 @@
 
       labelBusy = true;
       submitBtn.disabled = true;
+      if (mode !== 'add' && createDraft) {
+        setMsg('info', 'Đang tạo bài nháp giữ nhãn "' + nameVal + '" trên Blogger...', 0);
+      }
 
       var promise = mode === 'add'
         ? addLabelToPost(postIdVal, nameVal).then(function () {
@@ -1207,8 +1277,12 @@
             renderLabelsPage();
             setMsg('success', 'Đã gắn nhãn "' + nameVal + '" vào bài ' + extractFeedId(postIdVal) + '.');
           })
-        : createLabel(nameVal, viVal).then(function () {
-            setMsg('success', 'Đã tạo nhãn "' + nameVal + '".');
+        : createLabel(nameVal, viVal, { createDraft: createDraft }).then(function (res) {
+            if (res && res.seedPostId) {
+              setMsg('success', 'Đã tạo nhãn "' + nameVal + '" kèm bài nháp giữ nhãn (ID: ' + res.seedPostId + ').');
+            } else {
+              setMsg('success', 'Đã tạo nhãn "' + nameVal + '" (metadata cục bộ/Sheet).');
+            }
           });
 
       promise.then(function () {
@@ -1233,6 +1307,9 @@
     panel.dataset.mode = isAdd ? 'add' : 'create';
     panel.querySelector('#tkb-lbl-inline-title').textContent = isAdd ? 'Gắn nhãn vào bài viết' : 'Tạo nhãn mới';
     panel.querySelector('#tkb-lbl-inline-postid-wrap').style.display = isAdd ? 'flex' : 'none';
+    panel.querySelector('#tkb-lbl-inline-draft-wrap').style.display = isAdd ? 'none' : 'inline-flex';
+    var draftCb = panel.querySelector('#tkb-lbl-inline-create-draft');
+    if (draftCb) draftCb.checked = true;
     panel.querySelector('#tkb-lbl-inline-postid').value = '';
     panel.querySelector('#tkb-lbl-inline-name').value = presetName || '';
     panel.querySelector('#tkb-lbl-inline-vi').value = presetName ? getLabelVi(presetName) : '';
@@ -1243,7 +1320,6 @@
     if (focusEl) focusEl.focus();
   }
 
-  /* Label detail & edit form section (không mở modal) */
   function ensureLabelDetailSection() {
     if (sections['label-detail'] && document.body.contains(sections['label-detail'])) {
       labelDetailSectionEl = sections['label-detail'];
@@ -1259,6 +1335,7 @@
         '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;">' +
           '<div>' +
             '<h3 style="margin:0;">Chi tiết &amp; form chỉnh sửa nhãn</h3>' +
+            '<div id="tkb-lbl-seed-post-info" style="margin-top:4px;font-size:12.5px;color:#475569;"></div>' +
           '</div>' +
           '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
             '<button type="button" class="tkb-btn" data-back="labels">← Quay lại danh sách nhãn</button>' +
@@ -1547,6 +1624,15 @@
     var viText = meta.vi || getLabelVi(clean);
     var url = meta.url || (BLOG_BASE_URL + '/search/label/' + encodeURIComponent(clean));
 
+    var seedInfoEl = sec.querySelector('#tkb-lbl-seed-post-info');
+    if (seedInfoEl) {
+      if (meta.seedPostId) {
+        seedInfoEl.innerHTML = 'Bài nháp giữ nhãn: <button type="button" class="tkb-id-pill" data-copy="' + esc(meta.seedPostId) + '">' + esc(meta.seedPostId) + '</button>';
+      } else {
+        seedInfoEl.textContent = '';
+      }
+    }
+
     var origEl = sec.querySelector('#tkb-lbl-orig-name');
     if (origEl) origEl.value = clean;
 
@@ -1790,6 +1876,7 @@
           if (labelChanged) {
             patch.id = oldMeta.id || '';
             patch.published = oldMeta.published || '';
+            patch.seedPostId = oldMeta.seedPostId || '';
             setLabelMeta(newLbl, patch);
             deleteLabelMeta(oldLbl);
           } else {
@@ -2156,7 +2243,6 @@
     }
   }
 
-  /* Feed rendering & loading */
   function getFilteredFeedItems(key) {
     var st = feedState[key];
     var q = ((document.getElementById(st.searchId) || {}).value || '').trim().toLowerCase();
@@ -2323,7 +2409,6 @@
     return Promise.resolve();
   }
 
-  /* Navigation & deep links */
   function showSectionView(sec, navKey, updateHash, hashValue) {
     if (!isAuthorized()) return;
     activeSection = sections[sec] ? sec : 'overview';
@@ -2400,7 +2485,6 @@
     if (sec === 'posts' || sec === 'pages' || sec === 'comments') ensureFeedLoaded(sec, false);
   }
 
-  /* Toolbar normalization, sidebar, dropdown */
   function normalizeToolbarButtons() {
     var styleId = 'tkb-shell-toolbar-fix';
     if (!document.getElementById(styleId)) {
@@ -2654,7 +2738,6 @@
     syncUserInfo();
   }
 
-  /* Events */
   if (elNav) {
     elNav.addEventListener('click', function (e) {
       if (!requireAdmin(false)) return;
@@ -2856,6 +2939,7 @@
     getLabels: function (options) { return getPostLabelsData(options); },
     loadAllLabels: function (forceReload) { return loadAllPostLabels(Boolean(forceReload)); },
     createLabel: createLabel,
+    createDraftSeedPostForLabel: createDraftSeedPostForLabel,
     addLabelToPost: addLabelToPost,
     renameLabel: function (oldLabel, newLabel) { return batchUpdateLabel(oldLabel, newLabel); },
     deleteLabel: function (label) { return batchUpdateLabel(label, null); },
