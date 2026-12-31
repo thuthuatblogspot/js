@@ -369,6 +369,7 @@
       description: (patch && patch.description !== undefined) ? String(patch.description || '').trim() : (cur.description || ''),
       seoTitle: (patch && patch.seoTitle !== undefined) ? String(patch.seoTitle || '').trim() : (cur.seoTitle || ''),
       seoDesc: (patch && patch.seoDesc !== undefined) ? String(patch.seoDesc || '').trim() : (cur.seoDesc || ''),
+      longDescription: (patch && patch.longDescription !== undefined) ? String(patch.longDescription || '') : (cur.longDescription || ''),
       keywords: (patch && patch.keywords !== undefined) ? String(patch.keywords || '').trim() : (cur.keywords || '')
     };
     if (patch && patch.id) next.id = String(patch.id).trim();
@@ -433,6 +434,7 @@
               description: String(it.description || '').trim(),
               seoTitle: String(it.seoTitle || '').trim(),
               seoDesc: String(it.seoDesc || '').trim(),
+              longDescription: String(it.longDescription || it.long_description || '').trim(),
               keywords: String(it.keywords || '').trim()
             };
             if (it.vi) mergedVi[cleanK] = String(it.vi).trim();
@@ -476,6 +478,7 @@
       description: String(m.description || '').trim(),
       seoTitle: String(m.seoTitle || '').trim(),
       seoDesc: String(m.seoDesc || '').trim(),
+      longDescription: String(m.longDescription || ''),
       keywords: String(m.keywords || '').trim()
     };
     return fetch(LABEL_VI_SHEET_URL, {
@@ -1248,7 +1251,6 @@
         '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;">' +
           '<div>' +
             '<h3 style="margin:0;">Chi tiết &amp; form chỉnh sửa nhãn</h3>' +
-            '<div class="tkb-detail" id="tkb-lbl-detail-subtitle" style="margin-top:4px;">--</div>' +
           '</div>' +
           '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
             '<button type="button" class="tkb-btn" data-back="labels">← Quay lại danh sách nhãn</button>' +
@@ -1269,32 +1271,34 @@
             '<span>URL gốc Blogger (tự sinh theo tên nhãn, chỉ đọc)</span>' +
             '<input id="tkb-lbl-url-input" type="url" readonly aria-readonly="true" style="background:#e2e8f0;color:#475569;cursor:not-allowed;" placeholder="https://www.thietkeblogspot.com/search/label/..." />' +
           '</label>' +
-          '<label style="display:flex;flex-direction:column;gap:4px;font-size:13px;">' +
-            '<span>Slug SEO (không dấu, lưu Sheet)</span>' +
-            '<div style="display:flex;gap:6px;align-items:center;">' +
-              '<input id="tkb-lbl-slug-input" type="text" placeholder="vi-du: phan-mem" style="flex:1;min-width:0;" />' +
-              '<button type="button" class="tkb-btn tkb-btn-sm" id="tkb-lbl-slug-auto">Tự tạo</button>' +
-            '</div>' +
-          '</label>' +
-          '<label style="display:flex;flex-direction:column;gap:4px;font-size:13px;">' +
-            '<span>Canonical SEO (tùy chỉnh / lưu Sheet)</span>' +
-            '<input id="tkb-lbl-canonical-input" type="url" placeholder="https://www.thietkeblogspot.com/search/label/phan-mem" />' +
-          '</label>' +
           '<label style="display:flex;flex-direction:column;gap:4px;font-size:13px;grid-column:1/-1;">' +
             '<span>Mô tả nhãn</span>' +
             '<textarea id="tkb-lbl-desc-input" rows="3" placeholder="Mô tả ngắn gọn về chuyên mục / nhãn này..."></textarea>' +
           '</label>' +
-          '<label style="display:flex;flex-direction:column;gap:4px;font-size:13px;">' +
+          '<div style="display:flex;flex-direction:column;gap:6px;font-size:13px;grid-column:1/-1;">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">' +
+              '<span style="font-weight:600;">Mô tả nhãn dài (CKEditor · Hỗ trợ HTML, CSS, JS, lưu Sheet)</span>' +
+              '<div style="display:flex;gap:6px;">' +
+                '<button type="button" class="tkb-btn tkb-btn-sm" id="tkb-lbl-longdesc-mode-editor">Soạn thảo CKEditor</button>' +
+                '<button type="button" class="tkb-btn tkb-btn-sm" id="tkb-lbl-longdesc-mode-code">Code HTML/CSS/JS</button>' +
+              '</div>' +
+            '</div>' +
+            '<div id="tkb-lbl-longdesc-editor-wrap" style="background:#fff;border:1px solid #cbd5e1;border-radius:8px;overflow:hidden;">' +
+              '<div id="tkb-lbl-longdesc-editor"></div>' +
+            '</div>' +
+            '<textarea id="tkb-lbl-longdesc-code" rows="10" hidden spellcheck="false" style="font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:12.5px;line-height:1.5;background:#0f172a;color:#e2e8f0;padding:10px;border-radius:8px;" placeholder="&lt;style&gt;...&lt;/style&gt;&#10;&lt;div class=&quot;box&quot;&gt;Nội dung HTML...&lt;/div&gt;&#10;&lt;script&gt;...&lt;/script&gt;"></textarea>' +
+          '</div>' +
+          '<label style="display:flex;flex-direction:column;gap:4px;font-size:13px;grid-column:1/-1;">' +
             '<span>SEO Title</span>' +
             '<input id="tkb-lbl-seo-title-input" type="text" placeholder="Tiêu đề SEO cho trang nhãn..." />' +
-          '</label>' +
-          '<label style="display:flex;flex-direction:column;gap:4px;font-size:13px;">' +
-            '<span>Keywords (từ khóa SEO)</span>' +
-            '<input id="tkb-lbl-keywords-input" type="text" placeholder="Từ khóa cách nhau dấu phẩy..." />' +
           '</label>' +
           '<label style="display:flex;flex-direction:column;gap:4px;font-size:13px;grid-column:1/-1;">' +
             '<span>SEO Mô tả nhãn</span>' +
             '<textarea id="tkb-lbl-seo-desc-input" rows="3" placeholder="Thẻ meta description cho trang nhãn..."></textarea>' +
+          '</label>' +
+          '<label style="display:flex;flex-direction:column;gap:4px;font-size:13px;grid-column:1/-1;">' +
+            '<span>Keywords (từ khóa SEO)</span>' +
+            '<input id="tkb-lbl-keywords-input" type="text" placeholder="Từ khóa cách nhau dấu phẩy..." />' +
           '</label>' +
           '<div style="grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;">' +
             '<button type="submit" class="tkb-btn tkb-btn-primary" id="tkb-lbl-form-save">Lưu thay đổi</button>' +
@@ -1331,6 +1335,121 @@
     return sec;
   }
 
+  var lblCkEditorInstance = null;
+  var lblCkEditorLoading = null;
+  var lblLongDescMode = 'editor';
+
+  function loadCkEditorScript() {
+    if (window.ClassicEditor) return Promise.resolve(window.ClassicEditor);
+    if (lblCkEditorLoading) return lblCkEditorLoading;
+    lblCkEditorLoading = new Promise(function (resolve, reject) {
+      var existing = document.querySelector('script[data-tkb-ckeditor="1"]');
+      if (existing) {
+        existing.addEventListener('load', function () { resolve(window.ClassicEditor || null); });
+        existing.addEventListener('error', reject);
+        return;
+      }
+      var s = document.createElement('script');
+      s.src = 'https://cdn.ckeditor.com/ckeditor5/41.4.2/classic/ckeditor.js';
+      s.async = true;
+      s.dataset.tkbCkeditor = '1';
+      s.onload = function () { resolve(window.ClassicEditor || null); };
+      s.onerror = function () { reject(new Error('Không tải được CKEditor 5.')); };
+      document.head.appendChild(s);
+    });
+    return lblCkEditorLoading;
+  }
+
+  function setLongDescMode(mode, secEl) {
+    var sec = secEl || labelDetailSectionEl;
+    if (!sec) return;
+    lblLongDescMode = mode === 'code' ? 'code' : 'editor';
+    var editorWrap = sec.querySelector('#tkb-lbl-longdesc-editor-wrap');
+    var codeTa = sec.querySelector('#tkb-lbl-longdesc-code');
+    var btnEditor = sec.querySelector('#tkb-lbl-longdesc-mode-editor');
+    var btnCode = sec.querySelector('#tkb-lbl-longdesc-mode-code');
+
+    if (lblLongDescMode === 'code') {
+      if (lblCkEditorInstance && codeTa) {
+        codeTa.value = lblCkEditorInstance.getData();
+      }
+      if (editorWrap) editorWrap.hidden = true;
+      if (codeTa) codeTa.hidden = false;
+      if (btnEditor) btnEditor.classList.remove('tkb-btn-primary');
+      if (btnCode) btnCode.classList.add('tkb-btn-primary');
+    } else {
+      var htmlVal = codeTa ? codeTa.value : '';
+      if (editorWrap) editorWrap.hidden = false;
+      if (codeTa) codeTa.hidden = true;
+      if (btnEditor) btnEditor.classList.add('tkb-btn-primary');
+      if (btnCode) btnCode.classList.remove('tkb-btn-primary');
+      initLongDescCkEditor(htmlVal, sec);
+    }
+  }
+
+  function initLongDescCkEditor(initialHtml, secEl) {
+    var sec = secEl || labelDetailSectionEl;
+    if (!sec) return;
+    var host = sec.querySelector('#tkb-lbl-longdesc-editor');
+    var codeTa = sec.querySelector('#tkb-lbl-longdesc-code');
+    if (!host) return;
+
+    if (lblCkEditorInstance) {
+      if (typeof initialHtml === 'string') lblCkEditorInstance.setData(initialHtml);
+      return;
+    }
+
+    loadCkEditorScript().then(function (ClassicEditor) {
+      if (!ClassicEditor || lblCkEditorInstance || !document.body.contains(host)) return;
+      return ClassicEditor.create(host, {
+        htmlSupport: {
+          allow: [
+            { name: /.*/, attributes: true, classes: true, styles: true }
+          ]
+        }
+      }).then(function (editor) {
+        lblCkEditorInstance = editor;
+        var seed = typeof initialHtml === 'string' ? initialHtml : (codeTa ? codeTa.value : '');
+        if (seed) editor.setData(seed);
+        editor.model.document.on('change:data', function () {
+          if (codeTa && lblLongDescMode === 'editor') {
+            codeTa.value = editor.getData();
+          }
+        });
+      });
+    }).catch(function () {
+      if (codeTa) {
+        codeTa.hidden = false;
+      }
+    });
+  }
+
+  function getLongDescValue(secEl) {
+    var sec = secEl || labelDetailSectionEl;
+    if (!sec) return '';
+    var codeTa = sec.querySelector('#tkb-lbl-longdesc-code');
+    if (lblLongDescMode === 'code') {
+      return codeTa ? codeTa.value : '';
+    }
+    if (lblCkEditorInstance) {
+      return lblCkEditorInstance.getData();
+    }
+    return codeTa ? codeTa.value : '';
+  }
+
+  function setLongDescValue(val, secEl) {
+    var sec = secEl || labelDetailSectionEl;
+    if (!sec) return;
+    var html = String(val == null ? '' : val);
+    var codeTa = sec.querySelector('#tkb-lbl-longdesc-code');
+    if (codeTa) codeTa.value = html;
+    if (lblCkEditorInstance) {
+      lblCkEditorInstance.setData(html);
+    } else {
+      initLongDescCkEditor(html, sec);
+    }
+  }
+
   function renderLabelDetail(labelName, focusEdit) {
     var sec = ensureLabelDetailSection();
     var clean = decodeEntities(labelName || '').trim();
@@ -1343,38 +1462,28 @@
     var viText = meta.vi || getLabelVi(clean);
     var url = meta.url || (BLOG_BASE_URL + '/search/label/' + encodeURIComponent(clean));
 
-    var subEl = sec.querySelector('#tkb-lbl-detail-subtitle');
-    if (subEl) subEl.textContent = 'Nhãn: ' + clean + (viText ? ' · Việt hóa: ' + viText : '');
-
     var origEl = sec.querySelector('#tkb-lbl-orig-name');
     if (origEl) origEl.value = clean;
 
     var viInput = sec.querySelector('#tkb-lbl-vi-input');
     if (viInput) viInput.value = viText;
 
-    var slugVal = slugifyVi(meta.slug || viText || clean);
-    var canonicalVal = meta.canonicalUrl || buildDefaultLabelCanonical(slugVal || clean);
-
     var urlInput = sec.querySelector('#tkb-lbl-url-input');
     if (urlInput) urlInput.value = buildDefaultLabelUrl(clean) || url;
-
-    var slugInput = sec.querySelector('#tkb-lbl-slug-input');
-    if (slugInput) slugInput.value = slugVal;
-
-    var canonicalInput = sec.querySelector('#tkb-lbl-canonical-input');
-    if (canonicalInput) canonicalInput.value = canonicalVal;
 
     var descInput = sec.querySelector('#tkb-lbl-desc-input');
     if (descInput) descInput.value = meta.description || '';
 
+    setLongDescValue(meta.longDescription || '', sec);
+
     var seoTitleInput = sec.querySelector('#tkb-lbl-seo-title-input');
     if (seoTitleInput) seoTitleInput.value = meta.seoTitle || '';
 
-    var keywordsInput = sec.querySelector('#tkb-lbl-keywords-input');
-    if (keywordsInput) keywordsInput.value = meta.keywords || '';
-
     var seoDescInput = sec.querySelector('#tkb-lbl-seo-desc-input');
     if (seoDescInput) seoDescInput.value = meta.seoDesc || '';
+
+    var keywordsInput = sec.querySelector('#tkb-lbl-keywords-input');
+    if (keywordsInput) keywordsInput.value = meta.keywords || '';
 
     var renameInput = sec.querySelector('#tkb-lbl-rename-input');
     if (renameInput) {
@@ -1443,10 +1552,16 @@
 
     var renameInpLive = sec.querySelector('#tkb-lbl-rename-input');
     var urlInpLive = sec.querySelector('#tkb-lbl-url-input');
-    var viInpLive = sec.querySelector('#tkb-lbl-vi-input');
-    var slugInpLive = sec.querySelector('#tkb-lbl-slug-input');
-    var canonicalInpLive = sec.querySelector('#tkb-lbl-canonical-input');
-    var slugAutoBtn = sec.querySelector('#tkb-lbl-slug-auto');
+    var modeEditorBtn = sec.querySelector('#tkb-lbl-longdesc-mode-editor');
+    var modeCodeBtn = sec.querySelector('#tkb-lbl-longdesc-mode-code');
+
+    if (modeEditorBtn) {
+      modeEditorBtn.classList.add('tkb-btn-primary');
+      modeEditorBtn.addEventListener('click', function () { setLongDescMode('editor', sec); });
+    }
+    if (modeCodeBtn) {
+      modeCodeBtn.addEventListener('click', function () { setLongDescMode('code', sec); });
+    }
 
     if (renameInpLive && urlInpLive && renameInpLive.dataset.urlSyncBound !== 'true') {
       renameInpLive.dataset.urlSyncBound = 'true';
@@ -1457,29 +1572,18 @@
         }
       });
     }
-    if (slugAutoBtn && slugInpLive && slugAutoBtn.dataset.bound !== 'true') {
-      slugAutoBtn.dataset.bound = 'true';
-      slugAutoBtn.addEventListener('click', function () {
-        var srcText = (viInpLive && viInpLive.value.trim()) || (renameInpLive && renameInpLive.value.trim()) || currentDetailLabel;
-        var nextSlug = slugifyVi(srcText);
-        slugInpLive.value = nextSlug;
-        if (canonicalInpLive && (!canonicalInpLive.value.trim() || canonicalInpLive.value.indexOf('/search/label/') !== -1)) {
-          canonicalInpLive.value = buildDefaultLabelCanonical(nextSlug || srcText);
-        }
-      });
-    }
 
     var readDetailMetaPatch = function () {
       var lblName = ((sec.querySelector('#tkb-lbl-rename-input') || {}).value || currentDetailLabel || '').trim();
       var viVal = ((sec.querySelector('#tkb-lbl-vi-input') || {}).value || '').trim();
-      var slugVal = slugifyVi(((sec.querySelector('#tkb-lbl-slug-input') || {}).value || '').trim() || viVal || lblName);
-      var canonicalRaw = ((sec.querySelector('#tkb-lbl-canonical-input') || {}).value || '').trim();
+      var slugVal = slugifyVi(viVal || lblName);
       return {
         vi: viVal,
         slug: slugVal,
         url: buildDefaultLabelUrl(lblName),
-        canonicalUrl: canonicalRaw || buildDefaultLabelCanonical(slugVal || lblName),
+        canonicalUrl: buildDefaultLabelCanonical(slugVal || lblName),
         description: ((sec.querySelector('#tkb-lbl-desc-input') || {}).value || '').trim(),
+        longDescription: getLongDescValue(sec),
         seoTitle: ((sec.querySelector('#tkb-lbl-seo-title-input') || {}).value || '').trim(),
         keywords: ((sec.querySelector('#tkb-lbl-keywords-input') || {}).value || '').trim(),
         seoDesc: ((sec.querySelector('#tkb-lbl-seo-desc-input') || {}).value || '').trim()
