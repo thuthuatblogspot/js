@@ -1167,7 +1167,7 @@
     if (targetNew !== null && !targetNew) return Promise.reject(new Error('Tên nhãn mới không được để trống.'));
 
     setMsg('info', targetNew === null ? 'Đang xử lý xóa nhãn...' : 'Đang lấy OAuth token & quét toàn bộ bài viết...', 0);
-    return getBloggerTokenForWrite(true).then(function (token) {
+    return getBloggerTokenForWrite(false).then(function (t) { return t || getBloggerTokenForWrite(true); }).then(function (token) {
       if (!token && targetNew === null) {
         var localAffected = (feedState.posts.items || []).filter(function (p) {
           return Array.isArray(p.labels) && p.labels.some(function (l) { return isLabelMatch(l, targetOld); });
