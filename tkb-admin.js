@@ -367,6 +367,7 @@
       published: (patch && patch.published) || cur.published || now,
       updated: now,
       description: (patch && patch.description !== undefined) ? String(patch.description || '').trim() : (cur.description || ''),
+      imageUrl: (patch && patch.imageUrl !== undefined) ? String(patch.imageUrl || '').trim() : (cur.imageUrl || ''),
       seoTitle: (patch && patch.seoTitle !== undefined) ? String(patch.seoTitle || '').trim() : (cur.seoTitle || ''),
       seoDesc: (patch && patch.seoDesc !== undefined) ? String(patch.seoDesc || '').trim() : (cur.seoDesc || ''),
       longDescription: (patch && patch.longDescription !== undefined) ? String(patch.longDescription || '') : (cur.longDescription || ''),
@@ -432,6 +433,7 @@
               published: String(it.published || '').trim(),
               updated: String(it.updated || '').trim(),
               description: String(it.description || '').trim(),
+              imageUrl: String(it.imageUrl || it.image_url || it.labelImage || '').trim(),
               seoTitle: String(it.seoTitle || '').trim(),
               seoDesc: String(it.seoDesc || '').trim(),
               longDescription: String(it.longDescription || it.long_description || '').trim(),
@@ -476,6 +478,7 @@
       published: m.published || new Date().toISOString(),
       updated: m.updated || new Date().toISOString(),
       description: String(m.description || '').trim(),
+      imageUrl: String(m.imageUrl || '').trim(),
       seoTitle: String(m.seoTitle || '').trim(),
       seoDesc: String(m.seoDesc || '').trim(),
       longDescription: String(m.longDescription || ''),
@@ -1272,21 +1275,31 @@
             '<input id="tkb-lbl-url-input" type="url" readonly aria-readonly="true" style="background:#e2e8f0;color:#475569;cursor:not-allowed;" placeholder="https://www.thietkeblogspot.com/search/label/..." />' +
           '</label>' +
           '<label style="display:flex;flex-direction:column;gap:4px;font-size:13px;grid-column:1/-1;">' +
+            '<span>URL ảnh nhãn (lưu Sheet)</span>' +
+            '<input id="tkb-lbl-image-url-input" type="url" placeholder="https://.../anh-nhan.jpg" />' +
+          '</label>' +
+          '<label style="display:flex;flex-direction:column;gap:4px;font-size:13px;grid-column:1/-1;">' +
             '<span>Mô tả nhãn</span>' +
             '<textarea id="tkb-lbl-desc-input" rows="3" placeholder="Mô tả ngắn gọn về chuyên mục / nhãn này..."></textarea>' +
           '</label>' +
           '<div style="display:flex;flex-direction:column;gap:6px;font-size:13px;grid-column:1/-1;">' +
             '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">' +
               '<span style="font-weight:600;">Mô tả nhãn dài (CKEditor · Hỗ trợ HTML, CSS, JS, lưu Sheet)</span>' +
-              '<div style="display:flex;gap:6px;">' +
+              '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+                '<button type="button" class="tkb-btn tkb-btn-sm" id="tkb-lbl-longdesc-insert-img">Chèn URL ảnh</button>' +
                 '<button type="button" class="tkb-btn tkb-btn-sm" id="tkb-lbl-longdesc-mode-editor">Soạn thảo CKEditor</button>' +
                 '<button type="button" class="tkb-btn tkb-btn-sm" id="tkb-lbl-longdesc-mode-code">Code HTML/CSS/JS</button>' +
               '</div>' +
             '</div>' +
+            '<div id="tkb-lbl-longdesc-img-bar" hidden style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:8px;background:#f1f5f9;border:1px solid #cbd5e1;border-radius:8px;">' +
+              '<input id="tkb-lbl-longdesc-img-url" type="url" placeholder="Dán URL ảnh để chèn vào mô tả dài..." style="flex:1;min-width:220px;" />' +
+              '<button type="button" class="tkb-btn tkb-btn-primary tkb-btn-sm" id="tkb-lbl-longdesc-img-apply">Chèn ảnh</button>' +
+              '<button type="button" class="tkb-btn tkb-btn-sm" id="tkb-lbl-longdesc-img-cancel">Hủy</button>' +
+            '</div>' +
             '<div id="tkb-lbl-longdesc-editor-wrap" style="background:#fff;border:1px solid #cbd5e1;border-radius:8px;overflow:hidden;">' +
               '<div id="tkb-lbl-longdesc-editor"></div>' +
             '</div>' +
-            '<textarea id="tkb-lbl-longdesc-code" rows="10" hidden spellcheck="false" style="font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:12.5px;line-height:1.5;background:#0f172a;color:#e2e8f0;padding:10px;border-radius:8px;" placeholder="&lt;style&gt;...&lt;/style&gt;&#10;&lt;div class=&quot;box&quot;&gt;Nội dung HTML...&lt;/div&gt;&#10;&lt;script&gt;...&lt;/script&gt;"></textarea>' +
+            '<textarea id="tkb-lbl-longdesc-code" rows="16" hidden spellcheck="false" style="min-height:380px;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:12.5px;line-height:1.5;background:#0f172a;color:#e2e8f0;padding:10px;border-radius:8px;" placeholder="&lt;style&gt;...&lt;/style&gt;&#10;&lt;div class=&quot;box&quot;&gt;Nội dung HTML...&lt;/div&gt;&#10;&lt;script&gt;...&lt;/script&gt;"></textarea>' +
           '</div>' +
           '<label style="display:flex;flex-direction:column;gap:4px;font-size:13px;grid-column:1/-1;">' +
             '<span>SEO Title</span>' +
@@ -1450,6 +1463,33 @@
     }
   }
 
+  function insertImageUrlIntoLongDesc(imgUrl, secEl) {
+    var sec = secEl || labelDetailSectionEl;
+    if (!sec) return;
+    var cleanUrl = sanitizeUrl(imgUrl) || String(imgUrl || '').trim();
+    if (!cleanUrl) return;
+    var imgTag = '<img src="' + esc(cleanUrl) + '" alt="" style="max-width:100%;height:auto;" />';
+    var codeTa = sec.querySelector('#tkb-lbl-longdesc-code');
+    if (lblLongDescMode === 'code' && codeTa) {
+      var start = codeTa.selectionStart || 0;
+      var end = codeTa.selectionEnd || 0;
+      var cur = codeTa.value || '';
+      codeTa.value = cur.slice(0, start) + imgTag + cur.slice(end);
+      codeTa.focus();
+      return;
+    }
+    if (lblCkEditorInstance) {
+      lblCkEditorInstance.model.change(function (writer) {
+        var viewFragment = lblCkEditorInstance.data.processor.toView(imgTag);
+        var modelFragment = lblCkEditorInstance.data.toModel(viewFragment);
+        lblCkEditorInstance.model.insertContent(modelFragment);
+      });
+      if (codeTa) codeTa.value = lblCkEditorInstance.getData();
+    } else if (codeTa) {
+      codeTa.value = (codeTa.value || '') + imgTag;
+    }
+  }
+
   function renderLabelDetail(labelName, focusEdit) {
     var sec = ensureLabelDetailSection();
     var clean = decodeEntities(labelName || '').trim();
@@ -1470,6 +1510,9 @@
 
     var urlInput = sec.querySelector('#tkb-lbl-url-input');
     if (urlInput) urlInput.value = buildDefaultLabelUrl(clean) || url;
+
+    var imageUrlInput = sec.querySelector('#tkb-lbl-image-url-input');
+    if (imageUrlInput) imageUrlInput.value = meta.imageUrl || '';
 
     var descInput = sec.querySelector('#tkb-lbl-desc-input');
     if (descInput) descInput.value = meta.description || '';
@@ -1554,6 +1597,38 @@
     var urlInpLive = sec.querySelector('#tkb-lbl-url-input');
     var modeEditorBtn = sec.querySelector('#tkb-lbl-longdesc-mode-editor');
     var modeCodeBtn = sec.querySelector('#tkb-lbl-longdesc-mode-code');
+    var insertImgBtn = sec.querySelector('#tkb-lbl-longdesc-insert-img');
+    var imgBar = sec.querySelector('#tkb-lbl-longdesc-img-bar');
+    var imgUrlInp = sec.querySelector('#tkb-lbl-longdesc-img-url');
+    var imgApplyBtn = sec.querySelector('#tkb-lbl-longdesc-img-apply');
+    var imgCancelBtn = sec.querySelector('#tkb-lbl-longdesc-img-cancel');
+
+    if (insertImgBtn && imgBar) {
+      insertImgBtn.addEventListener('click', function () {
+        imgBar.hidden = !imgBar.hidden;
+        if (!imgBar.hidden && imgUrlInp) {
+          imgUrlInp.value = ((sec.querySelector('#tkb-lbl-image-url-input') || {}).value || '').trim();
+          imgUrlInp.focus();
+        }
+      });
+    }
+    if (imgApplyBtn && imgUrlInp && imgBar) {
+      imgApplyBtn.addEventListener('click', function () {
+        var u = (imgUrlInp.value || '').trim();
+        if (!u) {
+          setMsg('error', 'Vui lòng nhập URL ảnh.');
+          return;
+        }
+        insertImageUrlIntoLongDesc(u, sec);
+        imgBar.hidden = true;
+        setMsg('success', 'Đã chèn ảnh vào Mô tả nhãn dài.');
+      });
+    }
+    if (imgCancelBtn && imgBar) {
+      imgCancelBtn.addEventListener('click', function () {
+        imgBar.hidden = true;
+      });
+    }
 
     if (modeEditorBtn) {
       modeEditorBtn.classList.add('tkb-btn-primary');
@@ -1582,6 +1657,7 @@
         slug: slugVal,
         url: buildDefaultLabelUrl(lblName),
         canonicalUrl: buildDefaultLabelCanonical(slugVal || lblName),
+        imageUrl: ((sec.querySelector('#tkb-lbl-image-url-input') || {}).value || '').trim(),
         description: ((sec.querySelector('#tkb-lbl-desc-input') || {}).value || '').trim(),
         longDescription: getLongDescValue(sec),
         seoTitle: ((sec.querySelector('#tkb-lbl-seo-title-input') || {}).value || '').trim(),
@@ -1722,7 +1798,8 @@
       '#tkb-sec-label-detail .tkb-lbl-delete-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;min-height:38px;}' +
       '#tkb-sec-label-detail .tkb-lbl-btn-sm{height:36px;padding:0 14px;font-size:12.5px;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;margin:0;}' +
       '#tkb-sec-label-detail .tkb-lbl-keep-vi-label{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:500;color:#334155;white-space:nowrap;cursor:pointer;margin:0;}' +
-      '#tkb-sec-label-detail #tkb-lbl-keep-vi{width:15px!important;height:15px!important;min-width:15px!important;min-height:15px!important;max-width:15px!important;max-height:15px!important;margin:0!important;padding:0!important;accent-color:#2563eb;cursor:pointer;flex:0 0 15px;}';
+      '#tkb-sec-label-detail #tkb-lbl-keep-vi{width:15px!important;height:15px!important;min-width:15px!important;min-height:15px!important;max-width:15px!important;max-height:15px!important;margin:0!important;padding:0!important;accent-color:#2563eb;cursor:pointer;flex:0 0 15px;}' +
+      '#tkb-sec-label-detail #tkb-lbl-longdesc-editor-wrap .ck-editor__editable{min-height:380px;}';
     document.head.appendChild(st);
   }
 
