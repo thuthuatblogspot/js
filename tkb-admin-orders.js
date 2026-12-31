@@ -320,16 +320,17 @@
         '#tkb-od-unified-form:not(.is-editing) .tkb-em-item-row textarea[readonly] {' +
           'background:#f8fafc !important; border-color:#e2e8f0 !important; color:#0f172a !important; cursor:default;' +
         '}' +
-        /* Fix Customer Detail History header & items overflow */
-        '#tkb-sec-customer-detail h3, #tkb-sec-customer-detail .tkb-card-head {' +
-          'display:inline-flex !important; align-items:center !important; justify-content:flex-start !important; gap:8px !important; flex-wrap:wrap !important; width:auto !important;' +
+        /* Fix Customer Detail History header & items overflow (keep badge tight next to title) */
+        '#tkb-sec-customer-detail h3, #tkb-sec-customer-detail h4, #tkb-sec-customer-detail .tkb-card-head, #tkb-sec-customer-detail .tkb-section-head {' +
+          'display:flex !important; align-items:center !important; justify-content:flex-start !important; gap:8px !important; flex-wrap:wrap !important;' +
         '}' +
         '#tkb-cd-history-count {' +
           'display:inline-flex !important; align-items:center !important; justify-content:center !important;' +
-          'width:auto !important; min-width:0 !important; max-width:none !important; flex:0 0 auto !important; margin:0 2px !important;' +
+          'width:auto !important; max-width:max-content !important; flex:0 0 auto !important; flex-grow:0 !important; flex-shrink:0 !important;' +
+          'margin:0 0 0 4px !important; margin-right:auto !important;' +
           'padding:2px 10px !important; border-radius:999px !important;' +
           'background:#e0f2fe !important; color:#0369a1 !important; font-size:12px !important; font-weight:700 !important;' +
-          'line-height:1.3 !important; white-space:nowrap !important;' +
+          'line-height:1.3 !important; white-space:nowrap !important; align-self:center !important;' +
         '}' +
         '#tkb-cd-history-tbody td { vertical-align:top !important; }' +
         '#tkb-cd-history-tbody .tkb-detail {' +
@@ -343,7 +344,7 @@
           'background:#f8fafc; border:1px solid #e2e8f0; border-radius:7px; padding:5px 8px;' +
           'font-size:12px; color:#1e293b; word-break:break-word; white-space:normal;' +
         '}' +
-        @media (max-width: 1024px) {' +
+        '@media (max-width: 1024px) {' +
           '#tkb-od-unified-form .tkb-em-status-grid { grid-template-columns:repeat(3,minmax(150px,1fr)); }' +
           '#tkb-od-unified-form .tkb-em-pay-grid { grid-template-columns:repeat(2,minmax(180px,1fr)); }' +
           '#tkb-od-unified-form .tkb-em-item-row { grid-template-columns:repeat(2,minmax(0,1fr)); }' +
@@ -2752,13 +2753,14 @@
     var history = allOrders.filter(function (order) { return getOrderCustomerKey(order) === customer.key; });
     if (elCdHistoryCount) {
       var histHead = elCdHistoryCount.parentElement;
-      if (histHead) {
+      if (histHead && histHead !== byId('tkb-sec-customer-detail')) {
         histHead.style.setProperty('display', 'flex', 'important');
         histHead.style.setProperty('align-items', 'center', 'important');
         histHead.style.setProperty('justify-content', 'flex-start', 'important');
-        histHead.style.setProperty('gap', '6px', 'important');
+        histHead.style.setProperty('gap', '8px', 'important');
+        histHead.style.setProperty('flex-wrap', 'wrap', 'important');
       }
-      elCdHistoryCount.style.cssText = 'display:inline-flex !important;align-items:center !important;justify-content:center !important;width:auto !important;min-width:0 !important;flex:0 0 auto !important;margin:0 2px !important;padding:2px 10px !important;border-radius:999px !important;background:#e0f2fe !important;color:#0369a1 !important;font-size:12px !important;font-weight:700 !important;line-height:1.3 !important;white-space:nowrap !important;vertical-align:middle !important;';
+      elCdHistoryCount.style.cssText = 'display:inline-flex !important;align-items:center !important;justify-content:center !important;width:auto !important;max-width:max-content !important;flex:0 0 auto !important;margin:0 0 0 4px !important;margin-right:auto !important;padding:2px 10px !important;border-radius:999px !important;background:#e0f2fe !important;color:#0369a1 !important;font-size:12px !important;font-weight:700 !important;line-height:1.3 !important;white-space:nowrap !important;vertical-align:middle !important;';
       setTextClean(elCdHistoryCount, history.length + ' đơn');
     }
     if (elCdHistoryTbody) {
