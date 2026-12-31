@@ -1345,6 +1345,19 @@
     bar.hidden = names.length === 0;
   }
 
+  function buildDraftSeedPreview(labelName, viName) {
+    var clean = decodeEntities(labelName || '').trim() || '<ten-nhan>';
+    var vi = String(viName || '').trim();
+    var title = '[Auto Label] ' + (vi ? (clean + ' - ' + vi) : clean);
+    var labelUrl = buildDefaultLabelUrl(clean) || (BLOG_BASE_URL + '/search/label/' + encodeURIComponent(clean));
+    var draftManageUrl = 'https://www.blogger.com/blog/posts/' + encodeURIComponent(BLOG_ID) + '?q=status:draft';
+    return {
+      title: title,
+      labelUrl: labelUrl,
+      draftManageUrl: draftManageUrl
+    };
+  }
+
   /* Inline Form Panel for Create / Add Label (có tùy chọn tạo kèm bài nháp giữ nhãn) */
   function ensureLabelInlineForm() {
     var sec = sections.labels;
@@ -1383,6 +1396,11 @@
           '<input id="tkb-lbl-inline-create-draft" type="checkbox" checked />' +
           '<span>Tạo kèm bài nháp giữ nhãn trên Blogger (khuyên dùng để nhãn xuất hiện thật)</span>' +
         '</label>' +
+        '<div id="tkb-lbl-inline-preview" style="padding:10px 12px;border-radius:8px;border:1px dashed #94a3b8;background:#ffffff;font-size:12.5px;color:#334155;display:flex;flex-direction:column;gap:4px;">' +
+          '<div><strong>Xem trước tên bài nháp:</strong> <code id="tkb-lbl-preview-title" style="color:#0f172a;"></code></div>' +
+          '<div><strong>Link nhãn dự kiến:</strong> <a id="tkb-lbl-preview-label-url" href="#" target="_blank" rel="noopener noreferrer" style="color:#185c98;word-break:break-all;"></a></div>' +
+          '<div><strong>Quản lý nháp Blogger:</strong> <a id="tkb-lbl-preview-draft-url" href="#" target="_blank" rel="noopener noreferrer" style="color:#475569;word-break:break-all;"></a></div>' +
+        '</div>' +
         '<div id="tkb-lbl-inline-err" style="display:none;color:#b91c1c;font-size:12.5px;"></div>' +
         '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
           '<button type="submit" id="tkb-lbl-inline-submit" class="tkb-btn tkb-btn-primary tkb-btn-sm">Lưu</button>' +
@@ -1405,6 +1423,35 @@
 
     panel.querySelector('#tkb-lbl-inline-close').addEventListener('click', closeInline);
     panel.querySelector('#tkb-lbl-inline-cancel').addEventListener('click', closeInline);
+
+    var updateInlinePreview = function () {
+      var previewBox = panel.querySelector('#tkb-lbl-inline-preview');
+      if (!previewBox) return;
+      var mode = panel.dataset.mode || 'create';
+      var draftCb = panel.querySelector('#tkb-lbl-inline-create-draft');
+      var showBox = mode !== 'add' && (!draftCb || draftCb.checked);
+      previewBox.hidden = !showBox;
+      if (!showBox) return;
+      var nameVal = (panel.querySelector('#tkb-lbl-inline-name').value || '').trim();
+      var viVal = (panel.querySelector('#tkb-lbl-inline-vi').value || '').trim();
+      var info = buildDraftSeedPreview(nameVal, viVal);
+      var titleEl = panel.querySelector('#tkb-lbl-preview-title');
+      var lblUrlEl = panel.querySelector('#tkb-lbl-preview-label-url');
+      var draftUrlEl = panel.querySelector('#tkb-lbl-preview-draft-url');
+      if (titleEl) titleEl.textContent = info.title;
+      if (lblUrlEl) {
+        lblUrlEl.textContent = info.labelUrl;
+        lblUrlEl.href = info.labelUrl;
+      }
+      if (draftUrlEl) {
+        draftUrlEl.textContent = info.draftManageUrl;
+        draftUrlEl.href = info.draftManageUrl;
+      }
+    };
+
+    panel.querySelector('#tkb-lbl-inline-name').addEventListener('input', updateInlinePreview);
+    panel.querySelector('#tkb-lbl-inline-vi').addEventListener('input', updateInlinePreview);
+    panel.querySelector('#tkb-lbl-inline-create-draft').addEventListener('change', updateInlinePreview);
 
     panel.querySelector('#tkb-lbl-inline-form-el').addEventListener('submit', function (e) {
       e.preventDefault();
@@ -1477,6 +1524,8 @@
     panel.hidden = false;
     var focusEl = isAdd ? panel.querySelector('#tkb-lbl-inline-postid') : panel.querySelector('#tkb-lbl-inline-name');
     if (focusEl) focusEl.focus();
+    var nameInp = panel.querySelector('#tkb-lbl-inline-name');
+    if (nameInp) nameInp.dispatchEvent(new Event('input'));
   }
 
   function ensureLabelDetailSection() {
