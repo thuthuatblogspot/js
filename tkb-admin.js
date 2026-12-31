@@ -297,17 +297,75 @@
     return String(loadLabelViMap()[key] || '');
   }
 
-  function setLabelVi(label, viText, skipSheetSync) {
+  var LABEL_META_KEY = 'tkb_adm_label_meta_' + BLOG_ID;
+
+  function loadLabelMetaMap() {
+    try {
+      var raw = localStorage.getItem(LABEL_META_KEY);
+      var parsed = raw ? JSON.parse(raw) : {};
+      return (parsed && typeof parsed === 'object') ? parsed : {};
+    } catch (e) { return {}; }
+  }
+
+  function saveLabelMetaMap(map) {
+    try { localStorage.setItem(LABEL_META_KEY, JSON.stringify(map || {})); } catch (e) {}
+  }
+
+  function getLabelMeta(label) {
+    var key = decodeEntities(label || '').trim();
+    if (!key) return {};
+    var meta = loadLabelMetaMap()[key];
+    return (meta && typeof meta === 'object') ? meta : {};
+  }
+
+  function setLabelMeta(label, patch, skipSheetSync) {
     var key = decodeEntities(label || '').trim();
     if (!key) return;
-    var map = loadLabelViMap();
-    var clean = String(viText || '').trim();
-    if (clean) map[key] = clean;
-    else delete map[key];
-    saveLabelViMap(map);
+    var map = loadLabelMetaMap();
+    var now = new Date().toISOString();
+    var cur = (map[key] && typeof map[key] === 'object') ? map[key] : {};
+    var next = {
+      id: cur.id || ('lbl_' + Date.now()),
+      label: key,
+      vi: (patch && patch.vi !== undefined) ? String(patch.vi || '').trim() : (cur.vi || getLabelVi(key) || ''),
+      url: (patch && patch.url !== undefined) ? String(patch.url || '').trim() : (cur.url || (BLOG_BASE_URL + '/search/label/' + encodeURIComponent(key))),
+      published: (patch && patch.published) || cur.published || now,
+      updated: now,
+      description: (patch && patch.description !== undefined) ? String(patch.description || '').trim() : (cur.description || ''),
+      seoTitle: (patch && patch.seoTitle !== undefined) ? String(patch.seoTitle || '').trim() : (cur.seoTitle || ''),
+      seoDesc: (patch && patch.seoDesc !== undefined) ? String(patch.seoDesc || '').trim() : (cur.seoDesc || '')
+    };
+    if (patch && patch.id) next.id = String(patch.id).trim();
+    map[key] = next;
+    saveLabelMetaMap(map);
+
+    var viMap = loadLabelViMap();
+    if (next.vi) viMap[key] = next.vi;
+    else delete viMap[key];
+    saveLabelViMap(viMap);
+
     if (!skipSheetSync && LABEL_VI_SHEET_URL) {
-      syncLabelViToSheet(clean ? 'save' : 'delete', key, '', clean);
+      syncLabelMetaToSheet('save', key, '', next);
     }
+    return next;
+  }
+
+  function deleteLabelMeta(label, skipSheetSync) {
+    var key = decodeEntities(label || '').trim();
+    if (!key) return;
+    var map = loadLabelMetaMap();
+    delete map[key];
+    saveLabelMetaMap(map);
+    var viMap = loadLabelViMap();
+    delete viMap[key];
+    saveLabelViMap(viMap);
+    if (!skipSheetSync && LABEL_VI_SHEET_URL) {
+      syncLabelMetaToSheet('delete', key, '', null);
+    }
+  }
+
+  function setLabelVi(label, viText, skipSheetSync) {
+    setLabelMeta(label, { vi: String(viText || '').trim() }, skipSheetSync);
   }
 
   function loadLabelViFromSheet() {
@@ -317,34 +375,64 @@
     return fetch(url, { method: 'GET' })
       .then(function (res) { return res.ok ? res.json() : null; })
       .then(function (data) {
-        if (!data || !data.ok || !data.map || typeof data.map !== 'object') return null;
-        var merged = loadLabelViMap();
-        Object.keys(data.map).forEach(function (k) {
-          var cleanK = decodeEntities(k || '').trim();
-          var cleanV = String(data.map[k] || '').trim();
-          if (!cleanK) return;
-          if (cleanV) merged[cleanK] = cleanV;
-          else delete merged[cleanK];
-        });
-        saveLabelViMap(merged);
+        if (!data || !data.ok) return null;
+        var mergedMeta = loadLabelMetaMap();
+        var mergedVi = loadLabelViMap();
+
+        if (Array.isArray(data.items)) {
+          data.items.forEach(function (it) {
+            var cleanK = decodeEntities(it.label || '').trim();
+            if (!cleanK) return;
+            mergedMeta[cleanK] = {
+              id: String(it.id || '').trim(),
+              label: cleanK,
+              vi: String(it.vi || '').trim(),
+              url: String(it.url || '').trim(),
+              published: String(it.published || '').trim(),
+              updated: String(it.updated || '').trim(),
+              description: String(it.description || '').trim(),
+              seoTitle: String(it.seoTitle || '').trim(),
+              seoDesc: String(it.seoDesc || '').trim()
+            };
+            if (it.vi) mergedVi[cleanK] = String(it.vi).trim();
+            else delete mergedVi[cleanK];
+          });
+        } else if (data.map && typeof data.map === 'object') {
+          Object.keys(data.map).forEach(function (k) {
+            var cleanK = decodeEntities(k || '').trim();
+            var cleanV = String(data.map[k] || '').trim();
+            if (!cleanK) return;
+            if (cleanV) mergedVi[cleanK] = cleanV;
+            else delete mergedVi[cleanK];
+          });
+        }
+        saveLabelMetaMap(mergedMeta);
+        saveLabelViMap(mergedVi);
         if (typeof renderLabelsPage === 'function' && activeSection === 'labels') renderLabelsPage();
         if (typeof renderLabelDetail === 'function' && activeSection === 'label-detail' && currentDetailLabel) {
           renderLabelDetail(currentDetailLabel, false);
         }
-        return merged;
+        return mergedMeta;
       })
       .catch(function () { return null; });
   }
 
-  function syncLabelViToSheet(action, label, newLabel, viText) {
+  function syncLabelMetaToSheet(action, label, newLabel, meta) {
     if (!LABEL_VI_SHEET_URL) return Promise.resolve(null);
+    var m = meta || getLabelMeta(newLabel || label);
     var payload = {
       action: action || 'save',
       blogId: BLOG_ID,
+      id: m.id || '',
       label: decodeEntities(label || '').trim(),
       newLabel: decodeEntities(newLabel || '').trim(),
-      vi: String(viText || '').trim(),
-      updatedAt: new Date().toISOString()
+      vi: String(m.vi || '').trim(),
+      url: String(m.url || '').trim(),
+      published: m.published || new Date().toISOString(),
+      updated: m.updated || new Date().toISOString(),
+      description: String(m.description || '').trim(),
+      seoTitle: String(m.seoTitle || '').trim(),
+      seoDesc: String(m.seoDesc || '').trim()
     };
     return fetch(LABEL_VI_SHEET_URL, {
       method: 'POST',
@@ -353,6 +441,10 @@
     })
       .then(function (res) { return res.ok ? res.json() : null; })
       .catch(function () { return null; });
+  }
+
+  function syncLabelViToSheet(action, label, newLabel, viText) {
+    return syncLabelMetaToSheet(action, label, newLabel, { vi: viText });
   }
 
   /* Shared blog info */
@@ -1130,12 +1222,28 @@
             '<input id="tkb-lbl-rename-input" type="text" placeholder="Tên nhãn mới..." />' +
           '</label>' +
           '<label style="display:flex;flex-direction:column;gap:4px;font-size:13px;">' +
-            '<span>Việt hóa nhãn (hiển thị nội bộ)</span>' +
+            '<span>Tên Việt hóa (hiển thị nội bộ)</span>' +
             '<input id="tkb-lbl-vi-input" type="text" placeholder="Ví dụ: Phần mềm, Giao diện..." />' +
           '</label>' +
+          '<label style="display:flex;flex-direction:column;gap:4px;font-size:13px;grid-column:1/-1;">' +
+            '<span>URL nhãn</span>' +
+            '<input id="tkb-lbl-url-input" type="url" placeholder="https://www.thietkeblogspot.com/search/label/..." />' +
+          '</label>' +
+          '<label style="display:flex;flex-direction:column;gap:4px;font-size:13px;grid-column:1/-1;">' +
+            '<span>Mô tả nhãn</span>' +
+            '<textarea id="tkb-lbl-desc-input" rows="2" placeholder="Mô tả ngắn gọn về chuyên mục / nhãn này..."></textarea>' +
+          '</label>' +
+          '<label style="display:flex;flex-direction:column;gap:4px;font-size:13px;">' +
+            '<span>SEO Title</span>' +
+            '<input id="tkb-lbl-seo-title-input" type="text" placeholder="Tiêu đề SEO cho trang nhãn..." />' +
+          '</label>' +
+          '<label style="display:flex;flex-direction:column;gap:4px;font-size:13px;">' +
+            '<span>SEO Mô tả nhãn</span>' +
+            '<input id="tkb-lbl-seo-desc-input" type="text" placeholder="Thẻ meta description cho trang nhãn..." />' +
+          '</label>' +
           '<div style="grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;">' +
-            '<button type="submit" class="tkb-btn tkb-btn-primary" id="tkb-lbl-form-save">Lưu thay đổi</button>' +
-            '<button type="button" class="tkb-btn" id="tkb-lbl-vi-save">Chỉ lưu Việt hóa</button>' +
+            '<button type="submit" class="tkb-btn tkb-btn-primary" id="tkb-lbl-form-save">Lưu thay đổi &amp; đồng bộ Sheet</button>' +
+            '<button type="button" class="tkb-btn" id="tkb-lbl-vi-save">Chỉ lưu metadata Sheet</button>' +
           '</div>' +
         '</form>' +
         '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;padding-top:10px;border-top:1px solid #e2e8f0;">' +
@@ -1177,8 +1285,9 @@
     var matching = feedState.posts.items.filter(function (it) {
       return Array.isArray(it.labels) && it.labels.indexOf(clean) !== -1;
     });
-    var viText = getLabelVi(clean);
-    var url = BLOG_BASE_URL + '/search/label/' + encodeURIComponent(clean);
+    var meta = getLabelMeta(clean);
+    var viText = meta.vi || getLabelVi(clean);
+    var url = meta.url || (BLOG_BASE_URL + '/search/label/' + encodeURIComponent(clean));
 
     var subEl = sec.querySelector('#tkb-lbl-detail-subtitle');
     if (subEl) subEl.textContent = 'Nhãn: ' + clean + (viText ? ' · Việt hóa: ' + viText : '');
@@ -1188,6 +1297,18 @@
 
     var viInput = sec.querySelector('#tkb-lbl-vi-input');
     if (viInput) viInput.value = viText;
+
+    var urlInput = sec.querySelector('#tkb-lbl-url-input');
+    if (urlInput) urlInput.value = url;
+
+    var descInput = sec.querySelector('#tkb-lbl-desc-input');
+    if (descInput) descInput.value = meta.description || '';
+
+    var seoTitleInput = sec.querySelector('#tkb-lbl-seo-title-input');
+    if (seoTitleInput) seoTitleInput.value = meta.seoTitle || '';
+
+    var seoDescInput = sec.querySelector('#tkb-lbl-seo-desc-input');
+    if (seoDescInput) seoDescInput.value = meta.seoDesc || '';
 
     var renameInput = sec.querySelector('#tkb-lbl-rename-input');
     if (renameInput) {
@@ -1265,16 +1386,25 @@
       });
     }
 
+    var readDetailMetaPatch = function () {
+      return {
+        vi: ((sec.querySelector('#tkb-lbl-vi-input') || {}).value || '').trim(),
+        url: ((sec.querySelector('#tkb-lbl-url-input') || {}).value || '').trim(),
+        description: ((sec.querySelector('#tkb-lbl-desc-input') || {}).value || '').trim(),
+        seoTitle: ((sec.querySelector('#tkb-lbl-seo-title-input') || {}).value || '').trim(),
+        seoDesc: ((sec.querySelector('#tkb-lbl-seo-desc-input') || {}).value || '').trim()
+      };
+    };
+
     var saveViBtn = sec.querySelector('#tkb-lbl-vi-save');
     if (saveViBtn) {
       saveViBtn.addEventListener('click', function () {
         if (!currentDetailLabel) return;
-        var inp = sec.querySelector('#tkb-lbl-vi-input');
-        var val = (inp && inp.value || '').trim();
-        setLabelVi(currentDetailLabel, val);
+        var patch = readDetailMetaPatch();
+        setLabelMeta(currentDetailLabel, patch);
         renderLabelsPage();
         renderLabelDetail(currentDetailLabel);
-        setMsg('success', val ? 'Đã lưu Việt hóa "' + val + '" cho nhãn "' + currentDetailLabel + '".' : 'Đã xóa Việt hóa của nhãn "' + currentDetailLabel + '".');
+        setMsg('success', 'Đã lưu metadata & đồng bộ Sheet cho nhãn "' + currentDetailLabel + '".');
       });
     }
 
@@ -1284,15 +1414,14 @@
         e.preventDefault();
         if (labelBusy || !requireAdmin(true) || !currentDetailLabel) return;
         var inp = sec.querySelector('#tkb-lbl-rename-input');
-        var viInp = sec.querySelector('#tkb-lbl-vi-input');
         var newLbl = (inp && inp.value || '').trim();
-        var viVal = (viInp && viInp.value || '').trim();
+        var patch = readDetailMetaPatch();
         if (!newLbl) {
           setMsg('error', 'Tên nhãn mới không được để trống.');
           return;
         }
         var oldLbl = currentDetailLabel;
-        var oldVi = getLabelVi(oldLbl);
+        var oldMeta = getLabelMeta(oldLbl);
         var saveBtn = sec.querySelector('#tkb-lbl-form-save');
         labelBusy = true;
         if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = 'Đang lưu...'; }
@@ -1303,22 +1432,24 @@
 
         task.then(function (res) {
           if (newLbl !== oldLbl) {
-            setLabelVi(newLbl, viVal || oldVi);
-            setLabelVi(oldLbl, '');
+            patch.id = oldMeta.id || '';
+            patch.published = oldMeta.published || '';
+            setLabelMeta(newLbl, patch);
+            deleteLabelMeta(oldLbl);
           } else {
-            setLabelVi(oldLbl, viVal);
+            setLabelMeta(oldLbl, patch);
           }
           currentDetailLabel = newLbl;
           renderLabelsPage();
           renderLabelDetail(newLbl);
           setMsg('success', newLbl === oldLbl
-            ? 'Đã lưu Việt hóa cho nhãn "' + oldLbl + '".'
-            : 'Đã đổi nhãn "' + oldLbl + '" → "' + newLbl + '" trên ' + res.count + ' bài viết.');
+            ? 'Đã lưu metadata & đồng bộ Sheet cho nhãn "' + oldLbl + '".'
+            : 'Đã đổi nhãn "' + oldLbl + '" → "' + newLbl + '" trên ' + res.count + ' bài viết & đồng bộ Sheet.');
         }).catch(function (err) {
           setMsg('error', err && err.message ? err.message : 'Lưu thay đổi thất bại.');
         }).finally(function () {
           labelBusy = false;
-          if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = 'Lưu thay đổi'; }
+          if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = 'Lưu thay đổi & đồng bộ Sheet'; }
         });
       });
     }
