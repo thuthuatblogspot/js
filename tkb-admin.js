@@ -124,7 +124,7 @@
     badgeId: 'tkb-nav-cnt-labels',
     page: 1,
     pageSize: 20,
-    colspan: 7,
+    colspan: 8,
     emptyText: 'Vui lòng đăng nhập Admin để xem nhãn.'
   };
 
@@ -1337,7 +1337,10 @@
       '#tkb-sec-labels input[type="checkbox"]{width:13px;height:13px;min-width:13px;min-height:13px;margin:0;padding:0;accent-color:#2563eb;cursor:pointer;vertical-align:middle;}' +
       '#tkb-sec-labels .tkb-icon-actions{display:inline-flex;align-items:center;gap:5px;}' +
       '#tkb-sec-labels .tkb-icon-btn{width:28px;height:28px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:6px;}' +
-      '#tkb-sec-labels .tkb-col-popover{position:relative;display:inline-block;}' +
+      '#tkb-sec-labels .tkb-label-right-tools{display:inline-flex;align-items:center;gap:8px;flex-wrap:nowrap;flex:0 0 auto;}' +
+      '#tkb-sec-labels #tkb-label-vi-filter{width:auto!important;min-width:155px;max-width:200px;flex:0 0 auto;margin:0!important;}' +
+      '#tkb-sec-labels #tkb-label-col-toggle{width:auto!important;flex:0 0 auto;white-space:nowrap;margin:0!important;}' +
+      '#tkb-sec-labels .tkb-col-popover{position:relative;display:inline-flex;flex:0 0 auto;}' +
       '#tkb-sec-labels .tkb-col-menu{position:absolute;right:0;top:calc(100% + 6px);z-index:50;min-width:190px;background:#fff;border:1px solid #cbd5e1;border-radius:8px;box-shadow:0 12px 28px rgba(15,23,42,.16);padding:8px;display:flex;flex-direction:column;gap:4px;}' +
       '#tkb-sec-labels .tkb-col-menu label{display:flex;align-items:center;gap:8px;padding:5px 6px;font-size:13px;cursor:pointer;border-radius:6px;}' +
       '#tkb-sec-labels .tkb-col-menu label:hover{background:#f1f5f9;}';
@@ -1346,6 +1349,7 @@
 
   function buildLabelHeaderHtml() {
     var html = '<th class="tkb-col-check"><input type="checkbox" id="tkb-label-select-all" aria-label="Chọn tất cả nhãn trên trang" /></th>' +
+      '<th>ID</th>' +
       '<th>Nhãn</th>' +
       '<th>Số bài</th>';
     if (labelCols.vi) html += '<th>Việt hóa</th>';
@@ -1356,7 +1360,7 @@
   }
 
   function getLabelColspan() {
-    var n = 4;
+    var n = 5;
     if (labelCols.vi) n++;
     if (labelCols.url) n++;
     if (labelCols.updated) n++;
@@ -1384,14 +1388,14 @@
           '<button type="button" id="tkb-label-scan-api-btn" class="tkb-btn">Quét nhãn API</button>' +
           '<button type="button" id="tkb-label-export-csv-btn" class="tkb-btn">Xuất CSV</button>' +
         '</div>' +
-        '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
-          '<select id="tkb-label-vi-filter" aria-label="Lọc trạng thái Việt hóa">' +
-            '<option value="all">Tất cả Việt hóa</option>' +
+        '<div class="tkb-label-right-tools">' +
+          '<select id="tkb-label-vi-filter" aria-label="Lọc tình trạng Việt hóa">' +
+            '<option value="all">Tình trạng Việt hóa</option>' +
             '<option value="translated">Đã Việt hóa</option>' +
             '<option value="untranslated">Chưa Việt hóa</option>' +
           '</select>' +
           '<div class="tkb-col-popover">' +
-            '<button type="button" id="tkb-label-col-toggle" class="tkb-btn" aria-expanded="false">+ Cột</button>' +
+            '<button type="button" id="tkb-label-col-toggle" class="tkb-btn" aria-expanded="false">Hiển thị</button>' +
             '<div id="tkb-label-col-menu" class="tkb-col-menu" hidden>' +
               LABEL_OPTIONAL_COLS.map(function (c) {
                 return '<label><input type="checkbox" data-label-col="' + c.key + '"' + (labelCols[c.key] ? ' checked' : '') + ' /> ' + esc(c.label) + '</label>';
@@ -1549,11 +1553,13 @@
     if (!slice.length) {
       tb.innerHTML = '<tr><td colspan="' + colspan + '">Chưa có nhãn nào phù hợp bộ lọc.</td></tr>';
     } else {
-      tb.innerHTML = slice.map(function (row) {
+      tb.innerHTML = slice.map(function (row, idx) {
+        var rowId = (labelState.page - 1) * size + idx + 1;
         var vi = getLabelVi(row.label);
         var checked = selectedLabels[row.label] ? ' checked' : '';
         var rowHtml = '<tr>' +
           '<td class="tkb-col-check"><input type="checkbox" data-label-check="' + esc(row.label) + '"' + checked + ' aria-label="Chọn nhãn ' + esc(row.label) + '" /></td>' +
+          '<td><button type="button" class="tkb-id-pill" data-copy="' + rowId + '">' + rowId + '</button></td>' +
           '<td><button type="button" class="tkb-id-pill" data-copy="' + esc(row.label) + '">' + esc(row.label) + '</button></td>' +
           '<td><strong>' + row.count + '</strong></td>';
 
