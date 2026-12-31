@@ -322,11 +322,11 @@
         '}' +
         /* Fix Customer Detail History header & items overflow */
         '#tkb-sec-customer-detail h3, #tkb-sec-customer-detail .tkb-card-head {' +
-          'display:flex; align-items:center; justify-content:flex-start; gap:8px; flex-wrap:wrap;' +
+          'display:inline-flex !important; align-items:center !important; justify-content:flex-start !important; gap:8px !important; flex-wrap:wrap !important; width:auto !important;' +
         '}' +
         '#tkb-cd-history-count {' +
           'display:inline-flex !important; align-items:center !important; justify-content:center !important;' +
-          'width:auto !important; flex:0 0 auto !important; margin:0 2px !important;' +
+          'width:auto !important; min-width:0 !important; max-width:none !important; flex:0 0 auto !important; margin:0 2px !important;' +
           'padding:2px 10px !important; border-radius:999px !important;' +
           'background:#e0f2fe !important; color:#0369a1 !important; font-size:12px !important; font-weight:700 !important;' +
           'line-height:1.3 !important; white-space:nowrap !important;' +
@@ -343,7 +343,7 @@
           'background:#f8fafc; border:1px solid #e2e8f0; border-radius:7px; padding:5px 8px;' +
           'font-size:12px; color:#1e293b; word-break:break-word; white-space:normal;' +
         '}' +
-        '@media (max-width: 1024px) {' +
+        @media (max-width: 1024px) {' +
           '#tkb-od-unified-form .tkb-em-status-grid { grid-template-columns:repeat(3,minmax(150px,1fr)); }' +
           '#tkb-od-unified-form .tkb-em-pay-grid { grid-template-columns:repeat(2,minmax(180px,1fr)); }' +
           '#tkb-od-unified-form .tkb-em-item-row { grid-template-columns:repeat(2,minmax(0,1fr)); }' +
@@ -2751,7 +2751,14 @@
 
     var history = allOrders.filter(function (order) { return getOrderCustomerKey(order) === customer.key; });
     if (elCdHistoryCount) {
-      elCdHistoryCount.style.cssText = 'display:inline-flex;align-items:center;justify-content:center;width:auto;flex:0 0 auto;margin:0 4px;padding:2px 10px;border-radius:999px;background:#e0f2fe;color:#0369a1;font-size:12px;font-weight:700;line-height:1.3;white-space:nowrap;vertical-align:middle;';
+      var histHead = elCdHistoryCount.parentElement;
+      if (histHead) {
+        histHead.style.setProperty('display', 'flex', 'important');
+        histHead.style.setProperty('align-items', 'center', 'important');
+        histHead.style.setProperty('justify-content', 'flex-start', 'important');
+        histHead.style.setProperty('gap', '6px', 'important');
+      }
+      elCdHistoryCount.style.cssText = 'display:inline-flex !important;align-items:center !important;justify-content:center !important;width:auto !important;min-width:0 !important;flex:0 0 auto !important;margin:0 2px !important;padding:2px 10px !important;border-radius:999px !important;background:#e0f2fe !important;color:#0369a1 !important;font-size:12px !important;font-weight:700 !important;line-height:1.3 !important;white-space:nowrap !important;vertical-align:middle !important;';
       setTextClean(elCdHistoryCount, history.length + ' đơn');
     }
     if (elCdHistoryTbody) {
