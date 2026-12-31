@@ -307,11 +307,17 @@
           'background:#f8fafc !important; border-color:#e2e8f0 !important; color:#0f172a !important; cursor:default;' +
         '}' +
         '#tkb-od-unified-form .tkb-em-item-row {' +
-          'display:grid; grid-template-columns:minmax(220px,3fr) 118px 72px minmax(170px,1.4fr) 156px 40px;' +
-          'column-gap:12px; row-gap:8px; align-items:center; padding:12px 14px; background:#fff; border:1px solid #e2e8f0; border-radius:10px;' +
+          'display:grid; grid-template-columns:minmax(180px,2fr) 110px 64px minmax(150px,1.2fr) 136px 28px;' +
+          'column-gap:10px; row-gap:8px; align-items:end; padding:12px 14px; background:#fff; border:1px solid #e2e8f0; border-radius:10px;' +
         '}' +
         '#tkb-od-unified-form:not(.is-editing) .tkb-em-item-row {' +
-          'grid-template-columns:minmax(220px,3fr) 118px 72px minmax(170px,1.4fr) 156px;' +
+          'grid-template-columns:minmax(180px,2fr) 110px 64px minmax(150px,1.2fr) 136px;' +
+        '}' +
+        '#tkb-od-unified-form .tkb-em-item-row textarea[data-f="title"] {' +
+          'resize:none; overflow:hidden; min-height:38px; line-height:1.4; white-space:pre-wrap; word-break:break-word; font-family:inherit;' +
+        '}' +
+        '#tkb-od-unified-form:not(.is-editing) .tkb-em-item-row textarea[readonly] {' +
+          'background:#f8fafc !important; border-color:#e2e8f0 !important; color:#0f172a !important; cursor:default;' +
         '}' +
         '@media (max-width: 1024px) {' +
           '#tkb-od-unified-form .tkb-em-status-grid { grid-template-columns:repeat(3,minmax(150px,1fr)); }' +
@@ -1698,7 +1704,7 @@
     unifiedFormEl.querySelectorAll('input[name="tkb-od-status-radio"]').forEach(function (r) {
       r.disabled = !isEditingOrderForm;
     });
-    unifiedFormEl.querySelectorAll('#tkb-od-edit-items input').forEach(function (inp) {
+    unifiedFormEl.querySelectorAll('#tkb-od-edit-items input, #tkb-od-edit-items textarea').forEach(function (inp) {
       inp.readOnly = !isEditingOrderForm;
     });
 
@@ -1897,15 +1903,22 @@
     row.className = 'tkb-em-item-row';
     row.dataset.id = item.id || '';
     row.dataset.image = item.image || '';
-    var inputStyle = 'width:100%;min-width:0;padding:8px 10px;border:1px solid #cbd5e1;border-radius:7px;font-size:13.5px;color:#0f172a;box-sizing:border-box;';
+    var inputStyle = 'width:100%;min-width:0;height:38px;padding:8px 10px;border:1px solid #cbd5e1;border-radius:7px;font-size:13.5px;color:#0f172a;box-sizing:border-box;margin:0;';
+    var titleStyle = 'width:100%;min-width:0;min-height:38px;padding:8px 10px;border:1px solid #cbd5e1;border-radius:7px;font-size:13.5px;color:#0f172a;box-sizing:border-box;margin:0;line-height:1.4;resize:none;overflow:hidden;font-family:inherit;white-space:pre-wrap;word-break:break-word;';
     row.innerHTML =
-      '<label style="display:flex;flex-direction:column;gap:4px;font-size:11.5px;font-weight:700;color:#64748b;min-width:0;">Tên sản phẩm<input data-f="title" type="text" value="' + esc(item.title || item.name || '') + '" style="' + inputStyle + '" /></label>' +
-      '<label style="display:flex;flex-direction:column;gap:4px;font-size:11.5px;font-weight:700;color:#64748b;min-width:0;">Đơn giá<input data-f="price" type="number" min="0" step="1000" value="' + price + '" style="' + inputStyle + '" /></label>' +
-      '<label style="display:flex;flex-direction:column;gap:4px;font-size:11.5px;font-weight:700;color:#64748b;min-width:0;">SL<input data-f="quantity" type="number" min="1" step="1" value="' + qty + '" style="' + inputStyle + '" /></label>' +
-      '<label style="display:flex;flex-direction:column;gap:4px;font-size:11.5px;font-weight:700;color:#64748b;min-width:0;">Link SP<input data-f="url" type="text" value="' + esc(item.url || item.link || '') + '" style="' + inputStyle + '" /></label>' +
-      '<div style="display:flex;flex-direction:column;gap:4px;font-size:11.5px;font-weight:700;color:#64748b;min-width:0;">Thành tiền<div data-em-line-total="1" style="' + inputStyle + 'display:flex;align-items:center;justify-content:flex-end;background:#f8fafc;border-color:#e2e8f0;color:#185c98;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;">' + esc(money(price * qty)) + '</div></div>' +
-      '<button type="button" data-em-remove="1" data-em-edit-only="1" title="Xóa dòng" style="display:inline-flex;align-items:center;justify-content:center;height:34px;width:34px;align-self:center;justify-self:center;border:0;background:transparent;color:#dc2626;font-size:16px;font-weight:700;line-height:1;padding:0;cursor:pointer;">✕</button>';
+      '<label style="display:flex;flex-direction:column;gap:4px;font-size:11.5px;font-weight:700;color:#64748b;min-width:0;margin:0;">Tên sản phẩm<textarea data-f="title" rows="1" style="' + titleStyle + '">' + esc(item.title || item.name || '') + '</textarea></label>' +
+      '<label style="display:flex;flex-direction:column;gap:4px;font-size:11.5px;font-weight:700;color:#64748b;min-width:0;margin:0;">Đơn giá<input data-f="price" type="number" min="0" step="1000" value="' + price + '" style="' + inputStyle + '" /></label>' +
+      '<label style="display:flex;flex-direction:column;gap:4px;font-size:11.5px;font-weight:700;color:#64748b;min-width:0;margin:0;">SL<input data-f="quantity" type="number" min="1" step="1" value="' + qty + '" style="' + inputStyle + '" /></label>' +
+      '<label style="display:flex;flex-direction:column;gap:4px;font-size:11.5px;font-weight:700;color:#64748b;min-width:0;margin:0;">Link SP<input data-f="url" type="text" value="' + esc(item.url || item.link || '') + '" style="' + inputStyle + '" /></label>' +
+      '<div style="display:flex;flex-direction:column;gap:4px;font-size:11.5px;font-weight:700;color:#64748b;min-width:0;margin:0;">Thành tiền<div data-em-line-total="1" style="' + inputStyle + 'display:flex;align-items:center;justify-content:flex-end;background:#f8fafc;border-color:#e2e8f0;color:#185c98;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;">' + esc(money(price * qty)) + '</div></div>' +
+      '<button type="button" data-em-remove="1" data-em-edit-only="1" title="Xóa dòng" style="display:inline-flex;align-items:center;justify-content:center;height:38px;width:28px;align-self:end;justify-self:center;border:0;background:transparent;color:#dc2626;font-size:16px;font-weight:700;line-height:1;padding:0;margin:0;cursor:pointer;">✕</button>';
     box.appendChild(row);
+    var titleEl = row.querySelector('textarea[data-f="title"]');
+    if (titleEl) {
+      var fitTitle = function () { titleEl.style.height = 'auto'; titleEl.style.height = Math.max(38, titleEl.scrollHeight) + 'px'; };
+      titleEl.addEventListener('input', fitTitle);
+      setTimeout(fitTitle, 0);
+    }
   }
 
   function collectUnifiedItems() {
