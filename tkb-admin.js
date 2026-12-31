@@ -32,7 +32,6 @@
 
   var LABEL_OPTIONAL_COLS = [
     { key: 'vi', label: 'Việt hóa' },
-    { key: 'url', label: 'URL nhãn' },
     { key: 'updated', label: 'Cập nhật' }
   ];
 
@@ -124,7 +123,7 @@
     badgeId: 'tkb-nav-cnt-labels',
     page: 1,
     pageSize: 20,
-    colspan: 8,
+    colspan: 7,
     emptyText: 'Vui lòng đăng nhập Admin để xem nhãn.'
   };
 
@@ -264,12 +263,11 @@
       if (parsed && typeof parsed === 'object') {
         return {
           vi: parsed.vi !== false,
-          url: parsed.url !== false,
           updated: parsed.updated !== false
         };
       }
     } catch (e) {}
-    return { vi: true, url: true, updated: true };
+    return { vi: true, updated: true };
   }
 
   function saveLabelCols(cols) {
@@ -1337,6 +1335,8 @@
       '#tkb-sec-labels input[type="checkbox"]{width:13px;height:13px;min-width:13px;min-height:13px;margin:0;padding:0;accent-color:#2563eb;cursor:pointer;vertical-align:middle;}' +
       '#tkb-sec-labels .tkb-icon-actions{display:inline-flex;align-items:center;gap:5px;}' +
       '#tkb-sec-labels .tkb-icon-btn{width:28px;height:28px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:6px;}' +
+      '#tkb-sec-labels .tkb-col-vi{min-width:190px;white-space:normal;}' +
+      '#tkb-sec-labels .tkb-col-vi .tkb-badge{white-space:nowrap;}' +
       '#tkb-sec-labels .tkb-label-right-tools{display:inline-flex;align-items:center;gap:8px;flex-wrap:nowrap;flex:0 0 auto;}' +
       '#tkb-sec-labels #tkb-label-vi-filter{width:auto!important;min-width:155px;max-width:200px;flex:0 0 auto;margin:0!important;}' +
       '#tkb-sec-labels #tkb-label-col-toggle{width:auto!important;flex:0 0 auto;white-space:nowrap;margin:0!important;}' +
@@ -1352,8 +1352,7 @@
       '<th>ID</th>' +
       '<th>Nhãn</th>' +
       '<th>Số bài</th>';
-    if (labelCols.vi) html += '<th>Việt hóa</th>';
-    if (labelCols.url) html += '<th>URL nhãn</th>';
+    if (labelCols.vi) html += '<th class="tkb-col-vi">Việt hóa</th>';
     if (labelCols.updated) html += '<th>Cập nhật</th>';
     html += '<th>Thao tác</th>';
     return html;
@@ -1362,7 +1361,6 @@
   function getLabelColspan() {
     var n = 5;
     if (labelCols.vi) n++;
-    if (labelCols.url) n++;
     if (labelCols.updated) n++;
     labelState.colspan = n;
     return n;
@@ -1553,21 +1551,17 @@
     if (!slice.length) {
       tb.innerHTML = '<tr><td colspan="' + colspan + '">Chưa có nhãn nào phù hợp bộ lọc.</td></tr>';
     } else {
-      tb.innerHTML = slice.map(function (row, idx) {
-        var rowId = (labelState.page - 1) * size + idx + 1;
+      tb.innerHTML = slice.map(function (row) {
         var vi = getLabelVi(row.label);
         var checked = selectedLabels[row.label] ? ' checked' : '';
         var rowHtml = '<tr>' +
           '<td class="tkb-col-check"><input type="checkbox" data-label-check="' + esc(row.label) + '"' + checked + ' aria-label="Chọn nhãn ' + esc(row.label) + '" /></td>' +
-          '<td><button type="button" class="tkb-id-pill" data-copy="' + rowId + '">' + rowId + '</button></td>' +
+          '<td><button type="button" class="tkb-id-pill" data-copy="' + esc(row.label) + '">' + esc(row.label) + '</button></td>' +
           '<td><button type="button" class="tkb-id-pill" data-copy="' + esc(row.label) + '">' + esc(row.label) + '</button></td>' +
           '<td><strong>' + row.count + '</strong></td>';
 
         if (labelCols.vi) {
-          rowHtml += '<td>' + (vi ? '<span class="tkb-badge tkb-badge--new">' + esc(vi) + '</span>' : '<span class="tkb-detail">--</span>') + '</td>';
-        }
-        if (labelCols.url) {
-          rowHtml += '<td><a class="tkb-link-detail" href="' + esc(row.url) + '" target="_blank" rel="noopener noreferrer">' + esc(row.url) + '</a></td>';
+          rowHtml += '<td class="tkb-col-vi">' + (vi ? '<span class="tkb-badge tkb-badge--new">' + esc(vi) + '</span>' : '<span class="tkb-detail">--</span>') + '</td>';
         }
         if (labelCols.updated) {
           rowHtml += '<td><span class="tkb-detail">' + esc(fmtDate(row.latestPublished) || '--') + '</span></td>';
@@ -1575,7 +1569,7 @@
 
         rowHtml += '<td>' +
           '<div class="tkb-icon-actions">' +
-            '<button type="button" class="tkb-btn tkb-btn-sm tkb-icon-btn" data-label-view="' + esc(row.label) + '" title="Xem nhãn" aria-label="Xem nhãn ' + esc(row.label) + '">' + SVG_ICONS.view + '</button>' +
+            '<a class="tkb-btn tkb-btn-sm tkb-icon-btn" href="' + esc(row.url) + '" target="_blank" rel="noopener noreferrer" title="Mở URL nhãn ' + esc(row.label) + '" aria-label="Mở URL nhãn ' + esc(row.label) + '">' + SVG_ICONS.view + '</a>' +
             '<button type="button" class="tkb-btn tkb-btn-sm tkb-icon-btn" data-label-edit="' + esc(row.label) + '" title="Sửa nhãn (form)" aria-label="Sửa nhãn ' + esc(row.label) + '">' + SVG_ICONS.edit + '</button>' +
             '<button type="button" class="tkb-btn tkb-btn-danger tkb-btn-sm tkb-icon-btn" data-label-delete="' + esc(row.label) + '" title="Xóa nhãn" aria-label="Xóa nhãn ' + esc(row.label) + '">' + SVG_ICONS.del + '</button>' +
             '<button type="button" class="tkb-btn tkb-btn-sm tkb-icon-btn" data-label-detail="' + esc(row.label) + '" title="Chi tiết nhãn" aria-label="Chi tiết nhãn ' + esc(row.label) + '">' + SVG_ICONS.detail + '</button>' +
